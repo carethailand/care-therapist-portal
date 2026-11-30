@@ -7,15 +7,18 @@ import {
   recommend, approveRecommendation, declineRecommendation, recordResult, logHours, removeHours, saveEval, promote,
   loadGroups, saveGroup, deleteGroup, setGroupMembers, saveSession, deleteSession, takeAttendance,
   uploadAssignment, workUrl, reviewSubmission, WORK_ACCEPT, removeWorkFiles, closeGroup,
+  loadCertificateRegister, certSignatureUrl,
 } from '../training-data.js';
 import { rankOf, OFFICE_ROLES } from '../labels.js';
 import { docHtml } from '../doc-text.js';
 import { listStaff, updatePerson } from '../data.js';
 import { inOnboarding, drawMine as drawOnbMine, drawTeam as drawOnbTeam, drawLed as drawOnbLed, CAREWAY_KEY } from '../onboarding.js';
-import { esc, fmtDate, todayLocal } from '../ui.js';
+import { esc, fmtDate, todayLocal, sortByName } from '../ui.js';
 import { icon } from '../icons.js';
 
 const TEAM = ['admin', 'hr', 'supervisor', 'qcd'];
+// Who sees the certificate register (every certificate ever issued).
+const REGISTER = ['admin', 'hr', 'supervisor'];
 const STATUS_LABEL = {
   recommended: 'Recommended · waiting for admin approval',
   active: 'In progress',
@@ -31,6 +34,7 @@ let mine;     // { enrollments, done, attempts, certificates }
 let teamProg = '__onb';   // the team's programme picker (onboarding first)
 
 const isTeam = () => ctx.roles.some((r) => TEAM.includes(r));
+const canRegister = () => ctx.roles.some((r) => REGISTER.includes(r));
 const isAdmin = () => ctx.roles.includes('admin');
 // Office staff with no clinical rank (admin, HR, Portal manager) only manage trainees.
 const officeOnly = () => !rankOf(ctx.roles) && ctx.roles.some((r) => OFFICE_ROLES.includes(r));
@@ -153,6 +157,16 @@ function drawHome() {
           </select>
         </div>
         <div id="team-body" aria-live="polite"><p class="muted">Loading…</p></div>
+      </section>` : ''}
+    ${canRegister() ? `
+      <section class="card" id="cert-register">
+        <div class="page-head">
+          <h2>${icon('award')} Certificate register</h2>
+          <span class="spacer"></span>
+          <button type="button" class="small-btn" id="reg-toggle" aria-expanded="false">Show</button>
+        </div>
+        <p class="muted small">Every certificate issued, including people who have left. Use it to answer certificate requests (QABA: within 10 business days).</p>
+        <div id="reg-body" hidden></div>
       </section>` : ''}
     </div>
     <dialog id="tr-dlg" class="dlg"></dialog>`;
@@ -315,6 +329,14 @@ function drawHome() {
     };
     sel.addEventListener('change', show);
     for (const b of seg.querySelectorAll('button')) b.addEventListener('click', () => { teamView = b.dataset.view; show(); });
+    const regBtn = panelEl.querySelector('#reg-toggle');
+    regBtn?.addEventListener('click', () => {
+      const body = panelEl.querySelector('#reg-body');
+      body.hidden = !body.hidden;
+      regBtn.textContent = body.hidden ? 'Show' : 'Hide';
+      regBtn.setAttribute('aria-expanded', String(!body.hidden));
+      if (!body.hidden) drawRegister(body);
+    });
     if (sel.value) show();
     else panelEl.querySelector('#team-body').innerHTML = '<p class="muted">No programmes are switched on yet.</p>';
   }
@@ -1196,22 +1218,60 @@ async function showReview(attemptId) {
 // ---------------------------------------------------------------------------
 // Certificate (view + Save as PDF)
 // ---------------------------------------------------------------------------
+// QABA's rules: name, approved-provider logo, course title, dates of attendance,
+// provider name + QABA number, hours. The QABA parts show only on certificates
+// issued on or after the "QABA approved from" date in Course settings.
+const certHours = (h) => (h == null ? '' : `${Number(h)} ${Number(h) === 1 ? 'hour' : 'hours'}`);
 function certificateHtml(c) {
   const prog = content?.programs.find((p) => p.key === c.program_key);
+  const provider = prog?.provider_name || 'CARE Learning Center Skills Enhancement School';
+  const qaba = !!prog?.certificate_provider_no && (!prog.certificate_qaba_from || c.issued_on >= prog.certificate_qaba_from);
+  const hours = certHours(c.hours ?? prog?.certificate_hours);
+  const dates = c.attended_from && c.attended_from < c.issued_on
+    ? `${fmtDate(c.attended_from)} – ${fmtDate(c.issued_on)}` : fmtDate(c.issued_on);
+  const signer = prog?.certificate_signer || prog?.certificate_signer_role;
   return `
     <div class="certificate">
-      <p class="cert-org">${esc(prog?.provider_name || 'CARE Learning Center Skills Enhancement School')}</p>
-      <p class="cert-kicker">Certificate of Completion</p>
-      <p>This certifies that</p>
-      <p class="cert-name">${esc(c.full_name)}</p>
-      <p>has successfully completed</p>
-      <p class="cert-title">${esc(c.title)}</p>
-      <div class="cert-foot">
-        <span>Date: ${esc(fmtDate(c.issued_on))}</span>
-        <span>Certificate no. ${esc(c.code)}</span>
+      <div class="cert-logos">
+        <img class="cert-logo-care" src="assets/care-logo.png" alt="CARE">
+        ${qaba ? '<img class="cert-logo-qaba" src="assets/qaba-logo.png" alt="QABA Approved Coursework Provider">' : ''}
       </div>
-      ${prog?.certificate_note ? `<p class="cert-note">${esc(prog.certificate_note)}</p>` : ''}
+      <div class="cert-mid">
+        <p class="cert-org">${esc(provider)}</p>
+        <p class="cert-kicker">Certificate of Completion</p>
+        <p>This certifies that</p>
+        <p class="cert-name">${esc(c.full_name)}</p>
+        <p>has successfully completed</p>
+        <p class="cert-title">${esc(c.title)}</p>
+        <div class="cert-facts">
+          <span><b>${c.attended_from && c.attended_from < c.issued_on ? 'Dates of attendance' : 'Date'}</b>${esc(dates)}</span>
+          ${hours ? `<span><b>Hours completed</b>${esc(hours)}</span>` : ''}
+          <span><b>Certificate no.</b>${esc(c.code)}</span>
+        </div>
+        ${prog?.certificate_note ? `<p class="cert-note">${esc(prog.certificate_note)}</p>` : ''}
+      </div>
+      <div class="cert-bottom">
+        ${signer ? `<div class="cert-sign">
+            <div class="cert-sig-box"><img class="cert-sig-img" alt="" hidden></div>
+            <div class="cert-sig-line">${prog.certificate_signer ? `${esc(prog.certificate_signer)}<br>` : ''}${esc(prog.certificate_signer_role || '')}</div>
+          </div>` : '<span></span>'}
+        <div class="cert-provider">
+          ${qaba ? '<strong>QABA Approved Coursework Provider</strong><br>' : ''}
+          ${esc(provider)}
+          ${qaba ? `<br>QABA provider no. <strong>${esc(prog.certificate_provider_no)}</strong>` : ''}
+        </div>
+      </div>
     </div>`;
+}
+
+// Puts the private signature picture into a shown certificate (if there is one).
+async function fillSignature(root) {
+  const img = root.querySelector('.cert-sig-img');
+  if (!img) return;
+  const url = await certSignatureUrl();
+  if (!url) return;
+  img.addEventListener('load', () => { img.hidden = false; }, { once: true });
+  img.src = url;
 }
 
 export function showCertificate(c, host = panelEl) {
@@ -1223,16 +1283,19 @@ export function showCertificate(c, host = panelEl) {
     dlg.className = 'dlg cert-dlg';
     host.append(dlg);
   }
-  const html = certificateHtml(c);
-  dlg.innerHTML = `${html}
+  dlg.innerHTML = `<div class="cert-scroll">${certificateHtml(c)}</div>
     <div class="dlg-actions">
-      <span class="muted small">In the print window, choose <strong>Save as PDF</strong>.</span>
+      <span class="muted small">In the print window, choose <strong>Save as PDF</strong> (landscape).</span>
       <span class="spacer"></span>
       <button type="button" data-act="close">Close</button>
       <button type="button" class="primary" data-act="print">Save as PDF / Print</button>
     </div>`;
+  const signed = fillSignature(dlg);
   dlg.querySelector('[data-act="close"]').addEventListener('click', () => dlg.close());
-  dlg.querySelector('[data-act="print"]').addEventListener('click', () => printCertificate(html, c));
+  dlg.querySelector('[data-act="print"]').addEventListener('click', async () => {
+    await signed;
+    printCertificate(dlg.querySelector('.certificate').outerHTML, c);
+  });
   if (!dlg.open) dlg.showModal();
 }
 
@@ -1311,7 +1374,78 @@ function printCertificate(html, c) {
     window.removeEventListener('afterprint', done);
   };
   window.addEventListener('afterprint', done);
-  window.print();
+  // Logos and the signature must be loaded before the print window opens.
+  Promise.all([...area.querySelectorAll('img:not([hidden])')].map((i) => i.decode().catch(() => {})))
+    .then(() => window.print());
+}
+
+// ---------------------------------------------------------------------------
+// Certificate register (admin, HR, supervisors): every certificate, A–Z
+// ---------------------------------------------------------------------------
+async function drawRegister(body) {
+  body.innerHTML = '<p class="muted">Loading…</p>';
+  let certs;
+  try {
+    certs = sortByName(await loadCertificateRegister());
+  } catch (e) {
+    body.innerHTML = `<p class="error">${esc(e.message)}</p>`;
+    return;
+  }
+  const progName = (k) => content.programs.find((p) => p.key === k)?.title || k;
+  const hoursOf = (c) => c.hours ?? content.programs.find((p) => p.key === c.program_key)?.certificate_hours ?? null;
+  const datesOf = (c) => (c.attended_from && c.attended_from < c.issued_on
+    ? `${fmtDate(c.attended_from)} – ${fmtDate(c.issued_on)}` : fmtDate(c.issued_on));
+  const courses = [...new Set(certs.map((c) => c.program_key))];
+  body.innerHTML = `
+    <div class="reg-tools">
+      <input type="search" id="reg-q" placeholder="Search name or certificate no." aria-label="Search certificates">
+      ${courses.length > 1 ? `<select id="reg-course" aria-label="Course"><option value="">All courses</option>
+        ${courses.map((k) => `<option value="${esc(k)}">${esc(progName(k))}</option>`).join('')}</select>` : ''}
+      <span class="spacer"></span>
+      <button type="button" class="small-btn" id="reg-xlsx">${icon('file-text')} Save as Excel</button>
+    </div>
+    <p class="muted small" id="reg-count"></p>
+    <div class="table-wrap"><table class="team-table">
+      <thead><tr><th>Name</th><th>Course</th><th>Certificate no.</th><th>Dates of attendance</th><th>Hours</th><th></th></tr></thead>
+      <tbody id="reg-rows"></tbody>
+    </table></div>`;
+  const shown = () => {
+    const q = body.querySelector('#reg-q').value.trim().toLowerCase();
+    const k = body.querySelector('#reg-course')?.value || '';
+    return certs.filter((c) => (!k || c.program_key === k)
+      && (!q || c.full_name.toLowerCase().includes(q) || c.code.toLowerCase().includes(q)));
+  };
+  const draw = () => {
+    const list = shown();
+    body.querySelector('#reg-count').textContent = `${list.length} certificate${list.length === 1 ? '' : 's'}`;
+    body.querySelector('#reg-rows').innerHTML = list.map((c) => `<tr>
+        <td>${esc(c.full_name)}</td><td>${esc(c.title)}</td><td><code>${esc(c.code)}</code></td>
+        <td>${esc(datesOf(c))}</td><td>${esc(hoursOf(c) == null ? '—' : String(Number(hoursOf(c))))}</td>
+        <td><button type="button" class="small-btn" data-reg-cert="${esc(c.id)}">${icon('award')} View</button></td>
+      </tr>`).join('') || '<tr><td colspan="6" class="muted">No certificates match.</td></tr>';
+  };
+  draw();
+  body.querySelector('#reg-q').addEventListener('input', draw);
+  body.querySelector('#reg-course')?.addEventListener('change', draw);
+  body.querySelector('#reg-rows').addEventListener('click', (ev) => {
+    const b = ev.target.closest('[data-reg-cert]');
+    if (b) showCertificate(certs.find((c) => c.id === b.dataset.regCert));
+  });
+  body.querySelector('#reg-xlsx').addEventListener('click', async (ev) => {
+    const btn = ev.currentTarget;
+    btn.disabled = true;
+    try {
+      const { exportCertificateRegister } = await import('../training-export.js');
+      await exportCertificateRegister(shown().map((c) => ({
+        Name: c.full_name, Course: c.title, 'Certificate no.': c.code,
+        'Attended from': c.attended_from || '', Issued: c.issued_on, Hours: hoursOf(c) == null ? '' : Number(hoursOf(c)),
+      })));
+    } catch (e) {
+      alert(e.message);
+    } finally {
+      btn.disabled = false;
+    }
+  });
 }
 
 // ---------------------------------------------------------------------------

@@ -779,3 +779,15 @@ Run `supabase/migrations/20261120005800_care_board.sql` after Step 57, then publ
 
 - The IOA (how alike the lead and second supervisor scored) is for supervisors and Admin only. They still see it on the Clinical tab and in the team list.
 - The person's own year report and kept year summary no longer include it at all.
+
+## Step 72 — QABA certificate + certificate register (added 2026-11-30)
+
+1. **Run** `supabase/migrations/20261130007200_qaba_certificate.sql` (after 071). The last lines show the course settings and how many certificates got their dates.
+2. **Upload the signature** (private, never in GitHub): Supabase dashboard → **Storage** → bucket **cert-signature** → **Upload file**. Upload the signature PNG from the private "Portal people/signatures" folder, then rename it to exactly `signature.png`. To change it later, upload a new one with the same name.
+3. **Publish** the app (Q35).
+4. **⚙️ Admin → Training content → ABAT → Course settings:** type the printed name under "Certificate: signed by", check the role, hours (40), QABA provider no. and "QABA approved from" date, then **Save course settings**.
+
+- The certificate now shows what QABA requires: name, CARE + QABA logos, course title, dates of attendance (start → finish), hours, provider name and QABA provider number, plus the signature.
+- QABA logo and provider number appear only on certificates issued on or after "QABA approved from". Older certificates keep their number and old title, in the new layout.
+- **Certificate register:** Training → My trainees → Certificate register (Admin, HR, supervisors). Every certificate, A–Z, including people who have left; search, View / reprint, Save as Excel. The Excel file has staff names: keep it in CARE's Google Drive, never GitHub.
+- Certificates are kept even if a person's record is deleted (the delete is refused).

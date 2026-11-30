@@ -93,6 +93,21 @@ function drawBody() {
         <label>Certificate: issued by <input name="provider" value="${esc(prog.provider_name ?? '')}"></label>
         <label>Certificate: course title <input name="ctitle" value="${esc(prog.certificate_title ?? '')}"></label>
         <label>Certificate: small print <input name="cnote" value="${esc(prog.certificate_note ?? '')}"></label>
+        ${'certificate_hours' in prog ? `
+        <div class="grid2">
+          <label>Certificate: hours completed <input name="chours" type="number" min="0.5" max="999" step="0.5" value="${esc(prog.certificate_hours ?? '')}" placeholder="not shown"></label>
+          <label>Certificate: QABA provider no. <input name="cqaba" maxlength="40" value="${esc(prog.certificate_provider_no ?? '')}" placeholder="not QABA approved"></label>
+        </div>
+        <div class="grid2">
+          <label>Certificate: QABA approved from <input name="cqabafrom" type="date" value="${esc(prog.certificate_qaba_from ?? '')}"></label>
+          <span></span>
+        </div>
+        <p class="muted small">Certificates issued on or after this date show the QABA logo and provider number. Earlier ones don't (the course wasn't approved yet). Hours are saved on each new certificate.</p>
+        <div class="grid2">
+          <label>Certificate: signed by (printed name) <input name="csigner" maxlength="80" value="${esc(prog.certificate_signer ?? '')}"></label>
+          <label>Certificate: signer's role <input name="csignrole" maxlength="80" value="${esc(prog.certificate_signer_role ?? '')}" placeholder="e.g. Clinical Director"></label>
+        </div>
+        <p class="muted small">The signature picture is kept privately in Supabase (not in the Portal's code). Leave both empty for no signature.</p>` : ''}
         <p><button type="submit" class="small-btn primary">Save course settings</button></p>
       </form></section>` + steps.map((s) => `<section class="card" data-step="${esc(s.id)}">
       <h3>${STEP_ICON[s.kind] ?? '•'} ${esc(s.title)}</h3>
@@ -111,6 +126,13 @@ function drawBody() {
         provider_name: cs.provider.value.trim() || null,
         certificate_title: cs.ctitle.value.trim() || null,
         certificate_note: cs.cnote.value.trim() || null,
+        ...(cs.chours ? {
+          certificate_hours: cs.chours.value ? Number(cs.chours.value) : null,
+          certificate_provider_no: cs.cqaba.value.trim() || null,
+          certificate_qaba_from: cs.cqabafrom.value || null,
+          certificate_signer: cs.csigner.value.trim() || null,
+          certificate_signer_role: cs.csignrole.value.trim() || null,
+        } : {}),
       });
       await reloadContent();
     } catch (e) { alert(e.message); }

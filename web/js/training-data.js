@@ -48,7 +48,7 @@ export async function loadMyTraining(meId) {
     supa.from('training_item_done').select('enrollment_id,item_id').in('enrollment_id', ids).then(must),
     supa.from('training_step_done').select('enrollment_id,step_id,done_at').in('enrollment_id', ids).then(must),
     supa.from('exam_attempts').select('id,enrollment_id,step_id,started_at,deadline,submitted_at,status,passed').in('enrollment_id', ids).then(must),
-    supa.from('certificates').select('id,code,program_key,enrollment_id,full_name,title,issued_on').eq('therapist_id', meId).then(must),
+    supa.from('certificates').select('*').eq('therapist_id', meId).then(must),
     // Recorded results (pass / not pass + date only), hours and practicum marks.
     // Older databases without these tables still load the page.
     supa.rpc('training_my_results').then(must).catch(() => []),
@@ -95,7 +95,7 @@ export async function loadTeamProgram(programKey) {
     ids.length ? supa.from('training_item_done').select('enrollment_id,item_id').in('enrollment_id', ids).then(must) : [],
     ids.length ? supa.from('training_step_done').select('enrollment_id,step_id,done_at').in('enrollment_id', ids).then(must) : [],
     supa.rpc('exam_results', { p_program: programKey }).then(must),
-    supa.from('certificates').select('id,code,therapist_id,program_key,enrollment_id,full_name,title,issued_on').eq('program_key', programKey).then(must),
+    supa.from('certificates').select('*').eq('program_key', programKey).then(must),
     ids.length ? supa.from('training_step_results').select('enrollment_id,step_id,held_on,score,full_score,passed,note,recorded_by,recorded_at').in('enrollment_id', ids).then(must).catch(() => []) : [],
     ids.length ? supa.from('training_hours').select(HOURS_COLS).in('enrollment_id', ids).order('held_on').then(must).catch(() => []) : [],
     ids.length ? supa.from('training_practicum_evals').select(EVAL_COLS).in('enrollment_id', ids).then(must).catch(() => []) : [],
@@ -230,6 +230,21 @@ export async function workUrl(path) {
   if (error) throw friendly(error);
   return data.signedUrl;
 }
+// Every certificate ever issued (the register). Admin, HR and supervisors;
+// Row Level Security already limits certificates to the training team.
+export const loadCertificateRegister = () => supa.from('certificates').select('*').order('issued_on', { ascending: false }).then(must);
+
+// The signature picture for certificates: a private store, not the public code.
+// A short-lived link; null when no picture has been uploaded yet.
+export async function certSignatureUrl() {
+  try {
+    const { data, error } = await supa.storage.from('cert-signature').createSignedUrl('signature.png', 600);
+    return error ? null : data?.signedUrl || null;
+  } catch {
+    return null;
+  }
+}
+
 export async function workBlob(path) {
   const res = await fetch(await workUrl(path));
   if (!res.ok) throw new Error(`Could not download ${path}`);

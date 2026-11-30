@@ -298,20 +298,41 @@ code.pw { font-size: 1.15rem; padding: 4px 8px; letter-spacing: .03em; user-sele
 .team-table th, .team-table td { text-align: left; padding: 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
 .team-table th { font-weight: 600; color: var(--muted); white-space: nowrap; }
 
-/* Certificate */
-.cert-dlg { max-width: min(860px, 96vw); }
-.certificate { text-align: center; padding: 36px 28px; border: 6px double var(--accent); border-radius: 6px;
-  background: var(--surface); color: var(--text); }
-.certificate p { margin: 6px 0; }
-.cert-org { font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
-.cert-kicker { font-size: 1.6rem; font-weight: 700; margin: 10px 0 18px !important; }
-.cert-name { font-size: 1.8rem; font-weight: 700; border-bottom: 1px solid var(--line); display: inline-block; padding: 0 24px 4px; }
+/* Certificate (A4 landscape; QABA layout) */
+.dlg.cert-dlg { width: min(980px, 96vw); max-width: none; box-sizing: border-box; }
+.cert-scroll { overflow-x: auto; }
+.certificate { text-align: center; padding: 22px 40px 20px; border: 6px double var(--accent); border-radius: 6px;
+  background: var(--surface); color: var(--text); display: flex; flex-direction: column; aspect-ratio: 297 / 190; min-width: 640px; box-sizing: border-box; }
+.certificate p { margin: 4px 0; }
+.cert-logos { display: flex; justify-content: space-between; align-items: center; min-height: 70px; }
+.cert-logos img { mix-blend-mode: multiply; }
+.cert-logo-care { height: 64px; }
+.cert-logo-qaba { height: 92px; }
+.cert-mid { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.cert-org { font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); font-size: .8rem; }
+.cert-kicker { font-size: 2rem; font-weight: 700; margin: 8px 0 12px !important; }
+.cert-name { font-size: 1.8rem; font-weight: 700; border-bottom: 1px solid var(--line); display: inline-block; padding: 0 28px 4px; }
 .cert-title { font-size: 1.25rem; font-weight: 600; }
-.cert-foot { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 28px; font-size: .85rem; color: var(--muted); }
+.cert-facts { display: flex; justify-content: center; gap: 36px; flex-wrap: wrap; margin-top: 14px; font-size: .85rem; }
+.cert-facts b { display: block; font-weight: 500; font-size: .66rem; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.cert-bottom { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; font-size: .8rem; color: var(--muted); }
+.cert-sign { width: 240px; text-align: center; }
+/* The signature sits on the paper (no white box) and dips over the line, like ink. */
+.cert-sig-box { height: 78px; display: flex; align-items: flex-end; justify-content: center; margin-bottom: -6px; position: relative; }
+.cert-sig-img { max-height: 96px; max-width: 210px; mix-blend-mode: multiply; }
+.cert-sig-line { border-top: 1px solid currentColor; padding-top: 4px; color: var(--text); line-height: 1.4; }
+.cert-provider { text-align: right; line-height: 1.5; }
+.cert-provider strong { color: var(--text); font-weight: 500; }
 @media print {
-  #print-area .certificate { border-color: #2f7d74 !important; min-height: 170mm; display: flex; flex-direction: column; justify-content: center; }
+  #print-area .certificate { border-color: #2f7d74 !important; width: 100%; height: 182mm; min-width: 0; aspect-ratio: auto; }
   #print-area .cert-org { color: #2f7d74 !important; }
+  #print-area .cert-facts b, #print-area .cert-bottom { color: #555 !important; }
 }
+
+/* Certificate register */
+.reg-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 6px; }
+.reg-tools input[type="search"] { flex: 1 1 220px; max-width: 320px; }
+#cert-register code { font-size: .8rem; white-space: nowrap; }
 
 /* Admin: training content editor */
 .tab-switch p { margin: 0; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
@@ -447,7 +468,9 @@ code.pw { background: var(--surface); }
 .cert-org { font-family: var(--font-sans); font-weight: 500; color: #5F7059; letter-spacing: .14em; }
 .cert-kicker, .cert-name, .cert-title { font-weight: 500; }
 .cert-name { border-color: #E2D9CB; }
-.cert-foot, .cert-note { font-family: var(--font-sans); color: #6B6157; }
+.cert-facts, .cert-bottom, .cert-note { font-family: var(--font-sans); color: #6B6157; }
+.cert-facts b { color: #6B6157; }
+.cert-facts span, .cert-sig-line, .cert-provider strong { color: #2C2621; }
 @media print {
   #print-area .certificate { border-color: #7A8B76 !important; }
   #print-area .cert-org { color: #5F7059 !important; }

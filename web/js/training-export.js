@@ -140,3 +140,13 @@ ${subs ? `<h2>Assignments</h2><table>${subs}</table>` : ''}
 ${pr ? `<h2>Practicum checklist</h2>${pr}` : ''}
 <p class="muted">Cases appear as 3-letter codes only. Staff data: keep in CARE's Google Drive.</p></body></html>`;
 }
+
+// The certificate register as one Excel file (for CARE's Google Drive, never GitHub).
+// rows: [{ Name, Course, 'Certificate no.', ... }] already A–Z.
+export async function exportCertificateRegister(rows) {
+  const mod = await import(XLSX_URL).catch(() => { throw new Error('Could not load the Excel tool. Check the internet connection and try again.'); });
+  const XLSX = mod.default?.utils ? mod.default : mod;
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows.length ? rows : [{ Note: 'No certificates yet' }]), 'Certificates');
+  XLSX.writeFile(wb, `CARE-certificate-register-${todayLocal()}.xlsx`);
+}
