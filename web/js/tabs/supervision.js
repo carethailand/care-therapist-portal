@@ -1125,6 +1125,7 @@ function tallySummaryHtml(list) {
     }).join('')}</tbody></table>`;
 }
 
+let changeFinalFor = null;        // person id whose saved final is being changed (lead / Portal manager, until year-end is shown)
 async function clinicalTab(d, p, head, wire) {
   let g; let body; let qcdList = [];
   try {
@@ -1180,6 +1181,9 @@ async function clinicalTab(d, p, head, wire) {
     return both.length ? Math.round((both.filter((k) => lead.scores[k] === second.scores[k]).length / both.length) * 1000) / 10 : null;
   };
   const leadCanFinal = role === 'lead' && lead?.submitted_at;
+  const canChange = fin && !p.release_end_at && (role === 'lead' || has('manager'));
+  const editing = canChange && changeFinalFor === p.id; changeFinalFor = null;
+  const editF = (!fin && role === 'lead') || editing;        // final cells + notes editable
   const finScores = { ...(fin?.scores || {}) };
   if (!fin && leadCanFinal) for (const k of keys()) {         // start from agreement / the one score there is
     const a = lead.scores?.[k]; const b = vis(second) ? second.scores[k] : undefined;
@@ -1188,15 +1192,18 @@ async function clinicalTab(d, p, head, wire) {
   let compare = '';
   if (fin || leadCanFinal || (role === 'second' && vis(lead) && vis(second))) {
     const ioa = fin?.ioa ?? ioaOf();
-    compare = `<h3>${fin ? 'Final clinical scores' : 'Compare and set the final'} ${ioa != null ? `<span class="chip">IOA ${ioa}%</span>` : '<span class="muted small">(IOA needs both scores)</span>'}</h3>
+    compare = `<h3>${fin && !editing ? 'Final clinical scores' : editing ? 'Change the final' : 'Compare and set the final'} ${ioa != null ? `<span class="chip">IOA ${ioa}%</span>` : '<span class="muted small">(IOA needs both scores)</span>'}</h3>
       ${!fin && role === 'lead' ? `<p class="muted small">Where you agree, the final is filled in. Talk through the items that <b>differ</b>, then tap the final score. ${vis(second) ? '' : 'The second supervisor hasn’t submitted; you can still set the final from your own scores.'}</p>` : ''}
       <table class="sv-compare"><thead><tr><th>Item</th><th>Lead${g.lead ? `<br><span class="muted small">${esc(g.lead)}</span>` : ''}</th><th>Second${g.second ? `<br><span class="muted small">${esc(g.second)}</span>` : ''}</th><th>Final</th></tr></thead>
         <tbody>${compareRows()}</tbody></table>
-      ${fin ? `<p>Clinical score <span class="sv-total${Number(fin.total) < LOW ? ' low' : ''}">${outOf(fin.total)}</span> <span class="muted small">· set ${esc(whenText(fin.submitted_at))} by ${esc(fin.scorer || '')}</span></p>
-        ${(body.notes || []).map((n) => (fin.notes?.[n.key] ? `<p class="small"><strong>${esc(n.label)}:</strong> ${esc(fin.notes[n.key])}</p>` : '')).join('')}` : ''}
-      ${!fin && role === 'lead' ? `${(body.notes || []).map((n) => `<label>${esc(n.label)} <span class="muted small">(final)</span><textarea data-fnote="${esc(n.key)}" rows="2" maxlength="1500">${esc(lead?.notes?.[n.key] || '')}</textarea></label>`).join('')}
+      ${editing ? '<p class="muted small">Change the final scores or notes, then save. The person won’t see the change until year-end is shown.</p>' : ''}
+      ${fin && !editing ? `<p>Clinical score <span class="sv-total${Number(fin.total) < LOW ? ' low' : ''}">${outOf(fin.total)}</span> <span class="muted small">· set ${esc(whenText(fin.submitted_at))} by ${esc(fin.scorer || '')}</span></p>
+        ${(body.notes || []).map((n) => (fin.notes?.[n.key] ? `<p class="small"><strong>${esc(n.label)}:</strong> ${esc(fin.notes[n.key])}</p>` : '')).join('')}
+        ${canChange ? '<p class="row-actions"><span class="spacer"></span><button type="button" class="small-btn" data-chfinal>Change final</button></p>' : ''}` : ''}
+      ${editF ? `${(body.notes || []).map((n) => `<label>${esc(n.label)} <span class="muted small">(final)</span><textarea data-fnote="${esc(n.key)}" rows="2" maxlength="1500">${esc((fin ? fin.notes : lead?.notes)?.[n.key] || '')}</textarea></label>`).join('')}
         <p class="row-actions"><span class="muted small" data-fmsg></span><span class="spacer"></span><span>Final <span class="sv-total" data-ftotal>—</span></span>
-        <button type="button" class="small-btn primary" data-final>${icon('check')} Save final scores</button></p>` : ''}`;
+        ${editing ? '<button type="button" class="small-btn" data-chcancel>Cancel</button>' : ''}
+        <button type="button" class="small-btn primary" data-final>${icon('check')} ${editing ? 'Save changed final' : 'Save final scores'}</button></p>` : ''}`;
   } else if (!role && (lead || second)) {
     compare = `<p class="muted">Lead ${lead?.submitted_at ? 'submitted ✓' : 'not yet'} · second ${second?.submitted_at ? 'submitted ✓' : g.second ? 'not yet' : '—'}. Scores show here once the lead sets the final.</p>`;
   } else if (role === 'second' && mine?.submitted_at && !vis(lead)) {
@@ -1211,7 +1218,7 @@ async function clinicalTab(d, p, head, wire) {
   const paintFinal = () => {
     for (const td of d.querySelectorAll('[data-fcell]')) {
       const k = td.dataset.fcell;
-      td.innerHTML = !fin && role === 'lead' ? `<span class="sv-pick">${[0, 1, 2, 3, 'na'].map((v) => `<button type="button" data-fk="${esc(k)}" data-fv="${v}" aria-pressed="${finScores[k] === v}">${v === 'na' ? 'N/A' : v}</button>`).join('')}</span>`
+      td.innerHTML = editF ? `<span class="sv-pick">${[0, 1, 2, 3, 'na'].map((v) => `<button type="button" data-fk="${esc(k)}" data-fv="${v}" aria-pressed="${finScores[k] === v}">${v === 'na' ? 'N/A' : v}</button>`).join('')}</span>`
         : `<b class="sv-score s${esc(String(finScores[k] ?? ''))}">${scoreTxt(finScores[k])}</b>`;
     }
     const t = d.querySelector('[data-ftotal]'); if (t) { const { total } = liveScore(body, level, finScores); t.textContent = fmtScore(total); }
@@ -1223,6 +1230,8 @@ async function clinicalTab(d, p, head, wire) {
     if (finScores[b.dataset.fk] === v) delete finScores[b.dataset.fk]; else finScores[b.dataset.fk] = v;
     paintFinal();
   });
+  d.querySelector('[data-chfinal]')?.addEventListener('click', () => { changeFinalFor = p.id; yearlyPerson(p, 'clinical'); });
+  d.querySelector('[data-chcancel]')?.addEventListener('click', () => yearlyPerson(p, 'clinical'));
   d.querySelector('[data-final]')?.addEventListener('click', async (e) => {
     const unset = keys().filter((k) => finScores[k] === undefined).length;
     if (unset && !confirm(`${unset} item(s) have no final score (they won't count). Save the final anyway?`)) return;
