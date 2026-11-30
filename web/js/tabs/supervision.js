@@ -1354,7 +1354,7 @@ async function yearReportHtml(rp) {
     </header>`;
   if (rp.closed && !rp.qcd?.length && !rp.clinical && !rp.admin?.length) {        // closed year: only the summary is left
     return `<article class="yr">${head(S.final)}
-      <div class="yr-nums">${num('Clinical', S.clinical, S.ioa != null ? `IOA ${Number(S.ioa)}%` : '')}${num('HR performance', S.hr_perf, [S.hr_h1 != null ? `half 1 ${fmtScore(S.hr_h1)}` : '', S.hr_h2 != null ? `half 2 ${fmtScore(S.hr_h2)}` : ''].filter(Boolean).join(' · '))}
+      <div class="yr-nums">${num('Clinical', S.clinical, '')}${num('HR performance', S.hr_perf, [S.hr_h1 != null ? `half 1 ${fmtScore(S.hr_h1)}` : '', S.hr_h2 != null ? `half 2 ${fmtScore(S.hr_h2)}` : ''].filter(Boolean).join(' · '))}
         ${num('QCD average', S.qcd_avg, `${S.qcd_sessions} session${S.qcd_sessions === 1 ? '' : 's'}`)}</div>
       <p class="yr-note">This year was closed on ${esc(dayText(S.closed_at))}. Only this summary was kept in the Portal; the full report was saved as PDF.</p>
       <footer class="yr-sign">${S.signed_at ? `<p><b>Signed by ${esc(S.name)}</b> on ${esc(dayText(S.signed_at))}${S.sign_comment ? ` · “${esc(S.sign_comment)}”` : ''}</p>` : '<p>Not signed.</p>'}</footer>
@@ -1394,7 +1394,7 @@ async function yearReportHtml(rp) {
   }
 
   return `<article class="yr">${head(fin)}
-    <div class="yr-nums">${num('Clinical', clin, rp.clinical?.ioa != null ? `IOA ${Number(rp.clinical.ioa)}%` : '')}
+    <div class="yr-nums">${num('Clinical', clin, '')}
       ${num('HR performance', hr, [h1 != null ? `half 1 ${fmtScore(h1)}` : '', h2 != null ? `half 2 ${fmtScore(h2)}` : ''].filter(Boolean).join(' · '))}
       ${num('QCD average', mean(qT), `${rp.qcd.length} session${rp.qcd.length === 1 ? '' : 's'}`)}</div>
     <p class="yr-note">Scores 0–3. Final score = average of Clinical, HR performance and QCD average.</p>
