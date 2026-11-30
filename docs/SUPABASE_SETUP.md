@@ -771,3 +771,11 @@ Run `supabase/migrations/20261120005800_care_board.sql` after Step 57, then publ
 - **Recommendations → Further assessments:** tick an assessment, then pick the test (e.g. IQ / cognitive test → WISC-V, printed as "IQ / cognitive test: WISC-V"). "Another test…" lets you type one. They print as bullets under "Further Assessment".
 - **Edit template:** the list is under **Further assessments list**, one per line as `English | ไทย | test; test; test`. The diagnosis and assessment sentences are editable too.
 - Still nothing about the child is saved in the Portal.
+
+## Step 71 — Hide the IOA from the person being reviewed (added 2026-11-30)
+
+1. **Run** `supabase/migrations/20261130007100_hide_ioa_from_person.sql` (after 070).
+2. **Publish** the app (Q33). The year report no longer shows the IOA under Clinical, on screen or in Save as PDF.
+
+- The IOA (how alike the lead and second supervisor scored) is for supervisors and Admin only. They still see it on the Clinical tab and in the team list.
+- The person's own year report and kept year summary no longer include it at all.
