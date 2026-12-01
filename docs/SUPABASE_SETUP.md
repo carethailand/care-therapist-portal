@@ -791,3 +791,16 @@ Run `supabase/migrations/20261120005800_care_board.sql` after Step 57, then publ
 - QABA logo and provider number appear only on certificates issued on or after "QABA approved from". Older certificates keep their number and old title, in the new layout.
 - **Certificate register:** Training → My trainees → Certificate register (Admin, HR, supervisors). Every certificate, A–Z, including people who have left; search, View / reprint, Save as Excel. The Excel file has staff names: keep it in CARE's Google Drive, never GitHub.
 - Certificates are kept even if a person's record is deleted (the delete is refused).
+
+## Step 73 — Direct hours + ABAT supervision hours (added 2026-12-01)
+
+1. **Run** `supabase/migrations/20261201007300_direct_hours_abat.sql` (after 072). The last lines list the 7 new tables, all with "RLS on" = true.
+2. **Publish** the app (Q36).
+3. **⚙️ Admin → Hours → ABAT track:** tick the qualified ABAT (BCBA) supervisors, add the people on the ABAT track (Candidate or Certified ABAT, and the date hours count from), then add each person's contracted supervisors.
+4. **⚙️ Admin → Hours → Monthly upload:** pick the month, add Admin's **final** monthly hours sheet, check the preview, **Save**.
+
+- **Privacy:** the sheet is read inside Admin's browser. Only each person's totals are saved: Therapy, Shadow, Clinic (= direct hours) and Supervision. No children's names, no sessions, no rates. The Portal refuses a file that only has the full data sheet (a column for children's names).
+- **Direct hours** = Therapy + Shadow + Clinic. Office hours and other types (Overlap, QCD, Observe, Skill, Office billing) are ignored.
+- **Uploading a month again replaces it.** To fix a mistake, fix the Excel and upload that month again. "Remove month" takes a month out completely.
+- **Who sees what:** everyone sees their own hours on **My Journey** (badges at 100, 250, 500, 1,000 h …). Supervisors also see the Supervision hours they gave. Admin, HR and supervisors see everyone's (Admin → Hours → Everyone, or Supervision → Team → Direct hours). Admin adds **past years** as one total per person per year.
+- **ABAT hours** (Supervision → My supervision → My ABAT hours): each month needs 20–140 direct hours (over 140 counts as 140; under 20 means the month doesn't count) and supervision of at least 5% of them. The person types their supervision (date, supervisor, hours); the supervisor named on it confirms or sends it back (My supervision → ABAT supervision to confirm). **Print for QABA log** gives every month and session with signature lines.

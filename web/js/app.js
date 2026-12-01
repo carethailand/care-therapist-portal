@@ -36,6 +36,7 @@ const HOME = { key: 'home', label: 'Home', enabled: true };
 const ADMIN_PAGES = {
   staff: { label: 'People', load: () => import(`./admin/staff.js?v=${APP_VERSION}`), roles: ['admin', 'hr'] },
   training: { label: 'Training content', load: () => import(`./admin/training.js?v=${APP_VERSION}`), roles: ['admin'] },
+  hours: { label: 'Hours', load: () => import(`./admin/hours.js?v=${APP_VERSION}`), roles: ['admin', 'hr'] },
 };
 const canAdmin = () => state.ui.some((r) => r === 'admin' || r === 'hr');
 

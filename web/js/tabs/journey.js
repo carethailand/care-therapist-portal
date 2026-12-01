@@ -9,6 +9,7 @@ import { icon } from '../icons.js';
 import { directory, setProfile, photoUrls, squarePhoto, uploadPhoto, removePhoto, badges as loadBadges, setShowcase, tabSeen } from '../team-data.js';
 import { trees as loadTrees } from '../learning-data.js';
 import { cardHtml, wireAbout } from '../team-card.js';
+import { drawMyHours } from '../hours-ui.js';
 
 const ABOUT_MAX = 280;
 // My card's data while on this page: { row, url, badge, tree, picked, chosen }
@@ -59,12 +60,10 @@ export async function render(panel, { me, roles = [], menuTabs = [] }) {
       <h2>Timeline</h2>
       <div class="timeline" aria-live="polite"><p class="muted">Loading…</p></div>
     </section>
-    ${staff ? `<section class="card muted-card">
-      <h2>Hours summary</h2>
-      <p class="muted">Your hours will appear here once the Hours module is switched on.</p>
-    </section>` : ''}`;
+    ${staff && rankOf(roles) ? '<div id="my-hours"></div>' : ''}`;
 
   if (milestoneEligible(me, roles)) loadMyCard(panel, me, roles, menuTabs);
+  if (staff && rankOf(roles)) drawMyHours(panel.querySelector('#my-hours'), me, roles);
 
   const list = panel.querySelector('.timeline');
   try {

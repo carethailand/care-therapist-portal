@@ -1,0 +1,226 @@
+// ⚙️ Admin → Hours (Portal 073)
+//   Monthly upload ... Admin: add Admin's FINAL monthly hours sheet (one summary sheet
+//                      for everyone), check the preview, save. Saving a month again
+//                      replaces it. Only totals are saved (Therapy, Shadow, Clinic,
+//                      Supervision); the file never leaves this browser.
+//   Everyone ......... Admin + HR: everyone's direct hours; Admin adds past years.
+//   ABAT track ....... Admin: qualified ABAT (BCBA) supervisors, who is on the ABAT
+//                      track, and each person's contracted supervisors.
+import { esc, todayLocal, sortByName } from '../ui.js';
+import { icon } from '../icons.js';
+import { hoursApi as api, readHoursSheet, matchPeople, fmtH, monthLabel, nameOf } from '../hours-data.js';
+import { drawTeamHours, abatMonthsDialog } from '../hours-ui.js';
+
+const ALIAS_KEY = 'care-hours-aliases';
+const VIEW_KEY = 'care-hours-view';
+const getAliases = () => { try { return JSON.parse(localStorage.getItem(ALIAS_KEY) || '{}'); } catch { return {}; } };
+const setAliases = (a) => { try { localStorage.setItem(ALIAS_KEY, JSON.stringify(a)); } catch { /* private mode */ } };
+const low = (s) => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
+const dayText = (iso) => (iso ? new Date(`${String(iso).slice(0, 10)}T00:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
+
+let root; let roles; let year;
+const isAdmin = () => roles.includes('admin');
+
+export async function render(panel, { roles: r }) {
+  root = panel; roles = r;
+  year = year ?? Number(todayLocal().slice(0, 4));
+  const views = [isAdmin() && ['upload', 'Monthly upload'], ['team', 'Everyone'], isAdmin() && ['abat', 'ABAT track']].filter(Boolean);
+  let view = (() => { try { return localStorage.getItem(VIEW_KEY); } catch { return null; } })();
+  if (!views.some(([k]) => k === view)) view = views[0][0];
+  panel.innerHTML = `<div class="page-head"><h1 class="page-title">Hours</h1></div>
+    <div class="seg tr-tabs" role="tablist" id="hr-views">${views.map(([k, l]) => `<button type="button" role="tab" data-v="${k}">${esc(l)}</button>`).join('')}</div>
+    <div id="hr-view"></div>`;
+  const set = (v) => {
+    view = v; try { localStorage.setItem(VIEW_KEY, v); } catch { /* private mode */ }
+    panel.querySelectorAll('[data-v]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.v === v)));
+    const box = panel.querySelector('#hr-view');
+    if (v === 'upload') drawUpload(box);
+    if (v === 'team') drawTeam(box);
+    if (v === 'abat') drawAbat(box);
+  };
+  panel.querySelector('#hr-views').addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (b) set(b.dataset.v); });
+  set(view);
+}
+
+// ---------------------------------------------------------------------------
+// Monthly upload
+// ---------------------------------------------------------------------------
+const lastMonth = () => {
+  const [y, m] = todayLocal().slice(0, 7).split('-').map(Number);
+  return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, '0')}`;
+};
+
+async function drawUpload(box) {
+  box.innerHTML = `<section class="card">
+      <h2>Add a month</h2>
+      <p class="muted small">Use Admin's <b>final</b> monthly hours sheet (the summary: one row per person, then one row per type). It is read here in your browser. Only each person's totals for Therapy, Shadow, Clinic and Supervision are saved: no children's names, no sessions, no rates.</p>
+      <div class="grid2">
+        <label>Month <input type="month" id="hr-month" max="${todayLocal().slice(0, 7)}" value="${lastMonth()}"></label>
+        <label>Final hours sheet (Excel) <input type="file" id="hr-file" accept=".xlsx,.xls,.xlsm"></label>
+      </div>
+      <p class="hr-msg small" id="hr-upmsg" aria-live="polite"></p>
+      <div id="hr-preview"></div>
+    </section>
+    <section class="card"><h2>Saved months</h2><div id="hr-saved"><p class="muted">Loading…</p></div></section>`;
+  drawSaved(box);
+  const msg = box.querySelector('#hr-upmsg');
+  box.querySelector('#hr-file').addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    box.querySelector('#hr-preview').innerHTML = '';
+    if (!file) return;
+    msg.textContent = 'Reading the sheet…'; msg.className = 'hr-msg small';
+    try {
+      const [sheet, people] = await Promise.all([readHoursSheet(file), api.people()]);
+      e.target.value = '';                       // nothing of the file is kept
+      if (!sheet.people.length) throw new Error('No people found in the sheet.');
+      msg.textContent = '';
+      drawPreview(box, sheet, sortByName(people));
+    } catch (err) { msg.textContent = err.message; msg.className = 'hr-msg small error'; e.target.value = ''; }
+  });
+}
+
+async function drawSaved(box) {
+  const el = box.querySelector('#hr-saved');
+  let ups;
+  try { ups = (await api.uploads()).sort((a, b) => b.month.localeCompare(a.month)); } catch (e) { el.innerHTML = `<p class="error">${esc(e.message)}</p>`; return; }
+  el.innerHTML = ups.length ? `<div class="table-wrap"><table class="team-table"><thead><tr><th>Month</th><th>People</th><th>Saved</th><th></th></tr></thead><tbody>
+    ${ups.map((u) => `<tr><td>${esc(monthLabel(u.month))}</td><td>${u.people}</td><td>${esc(dayText(u.saved_at))}</td>
+      <td><button type="button" class="small-btn" data-clear="${esc(u.month)}">Remove month</button></td></tr>`).join('')}
+    </tbody></table></div>` : '<p class="muted">No months saved yet.</p>';
+  el.querySelectorAll('[data-clear]').forEach((b) => b.addEventListener('click', async () => {
+    if (!confirm(`Remove all hours for ${monthLabel(b.dataset.clear)}? (Upload it again to bring them back.)`)) return;
+    try { await api.clearMonth(b.dataset.clear); drawSaved(box); } catch (e) { alert(e.message); }
+  }));
+}
+
+function drawPreview(box, sheet, portal) {
+  const month = `${box.querySelector('#hr-month').value}-01`;
+  const aliases = getAliases();
+  const rows = matchPeople(sheet.people, portal, aliases)
+    .map((p) => ({ ...p, direct: Math.round((p.therapy + p.shadow + p.clinic) * 100) / 100 }))
+    .map((p) => ({ ...p, skip: !p.direct && !p.supervision }))
+    .sort((a, b) => (a.nick || a.full).localeCompare(b.nick || b.full));
+  const el = box.querySelector('#hr-preview');
+  const opts = (sel) => `<option value="">Skip (don't save)</option>${portal.map((x) => `<option value="${esc(x.id)}"${x.id === sel ? ' selected' : ''}>${esc(nameOf(x))}${x.status === 'exited' ? ' (left)' : ''}</option>`).join('')}`;
+  const draw = async () => {
+    let saved = null;
+    try { saved = (await api.uploads()).find((u) => u.month === month) || null; } catch { /* ignore */ }
+    const n = rows.filter((r) => !r.skip && r.who).length;
+    el.innerHTML = `
+      <h3 class="hr-sub">Check before saving: ${esc(monthLabel(month))}</h3>
+      ${saved ? `<p class="chip warn">${esc(monthLabel(month))} is already saved (${saved.people} people). Saving replaces it.</p>` : ''}
+      ${sheet.ignored.length ? `<p class="muted small">Not counted (ignored): ${sheet.ignored.map(esc).join(', ')}.</p>` : ''}
+      <div class="table-wrap"><table class="team-table hr-prev"><thead><tr><th>In the sheet</th><th>Portal person</th><th>Therapy</th><th>Shadow</th><th>Clinic</th><th>Direct</th><th>Supervision</th><th>Status</th></tr></thead><tbody>
+      ${rows.map((r, i) => `<tr${r.skip ? ' class="hr-skip"' : ''}>
+        <td>${esc(r.nick || r.full)}${r.nick ? `<div class="muted small">${esc(r.full)}</div>` : ''}</td>
+        <td><select data-i="${i}" aria-label="Portal person for ${esc(r.nick || r.full)}">${opts(r.skip ? '' : r.who)}</select></td>
+        <td>${fmtH(r.therapy, 2)}</td><td>${fmtH(r.shadow, 2)}</td><td>${fmtH(r.clinic, 2)}</td><td><b>${fmtH(r.direct, 2)}</b></td><td>${r.supervision ? fmtH(r.supervision, 2) : '–'}</td>
+        <td>${r.skip ? `<span class="chip">${r.direct || r.supervision ? 'Skipped' : 'No direct hours'}</span>`
+          : !r.who ? `<span class="chip warn">${r.how === 'many' ? 'Pick one' : 'No match'}</span>`
+          : '<span class="chip ok">Matched</span>'}${r.check ? ' <span class="chip warn" title="The person’s total in the sheet is not the sum of their rows">Check total</span>' : ''}</td></tr>`).join('')}
+      </tbody></table></div>
+      <div class="dlg-actions hr-actions"><button type="button" class="primary" id="hr-save">Save ${esc(monthLabel(month))} (${n} people)</button><button type="button" id="hr-cancel">Cancel</button><span class="hr-msg small" id="hr-savemsg"></span></div>`;
+    el.querySelectorAll('select[data-i]').forEach((s) => s.addEventListener('change', () => {
+      const r = rows[Number(s.dataset.i)];
+      r.who = s.value || null; r.skip = !s.value;
+      if (s.value) { aliases[low(r.label)] = s.value; setAliases(aliases); r.how = 'alias'; }
+      draw();
+    }));
+    el.querySelector('#hr-cancel').onclick = () => { el.innerHTML = ''; };
+    el.querySelector('#hr-save').onclick = async () => {
+      const msg = el.querySelector('#hr-savemsg');
+      const pick = rows.filter((r) => !r.skip && r.who);
+      const unsure = rows.filter((r) => !r.skip && !r.who);
+      if (unsure.length) { msg.textContent = `Pick a Portal person (or Skip) for: ${unsure.map((r) => r.nick || r.full).join(', ')}.`; msg.className = 'hr-msg small error'; return; }
+      const dup = pick.find((r, i) => pick.findIndex((x) => x.who === r.who) !== i);
+      if (dup) { msg.textContent = `${nameOf(portal.find((x) => x.id === dup.who))} is picked twice.`; msg.className = 'hr-msg small error'; return; }
+      if (!pick.length) { msg.textContent = 'Nothing to save.'; msg.className = 'hr-msg small error'; return; }
+      msg.textContent = 'Saving…'; msg.className = 'hr-msg small';
+      try {
+        const saved = await api.saveMonth(month, pick.map((r) => ({ therapist_id: r.who, therapy: r.therapy, shadow: r.shadow, clinic: r.clinic, supervision: r.supervision })));
+        el.innerHTML = `<p class="chip ok">${icon('check')} Saved ${esc(monthLabel(month))}: ${saved} people.</p>`;
+        drawSaved(box);
+      } catch (e) { msg.textContent = e.message; msg.className = 'hr-msg small error'; }
+    };
+  };
+  box.querySelector('#hr-month').onchange = () => { el.innerHTML = '<p class="muted small">Month changed: add the sheet again.</p>'; };
+  draw();
+}
+
+// ---------------------------------------------------------------------------
+// Everyone
+// ---------------------------------------------------------------------------
+function drawTeam(box) {
+  const thisYear = Number(todayLocal().slice(0, 4));
+  box.innerHTML = `<div class="reg-tools"><label class="hr-inline">Year <select id="hr-year">${[thisYear - 2, thisYear - 1, thisYear].map((y) => `<option${y === year ? ' selected' : ''}>${y}</option>`).join('')}</select></label></div><div id="hr-teambox"></div>`;
+  const go = () => drawTeamHours(box.querySelector('#hr-teambox'), { year, canEditYears: isAdmin() });
+  box.querySelector('#hr-year').addEventListener('change', (e) => { year = Number(e.target.value); go(); });
+  go();
+}
+
+// ---------------------------------------------------------------------------
+// ABAT track set-up
+// ---------------------------------------------------------------------------
+async function drawAbat(box) {
+  box.innerHTML = '<p class="muted">Loading…</p>';
+  let ov; let people;
+  try { [ov, people] = await Promise.all([api.abatOverview(), api.people()]); } catch (e) { box.innerHTML = `<p class="error">${esc(e.message)}</p>`; return; }
+  const current = sortByName(people.filter((p) => p.status !== 'exited'));
+  const supRole = (p) => (p.staff_roles || []).some((r) => r.role === 'supervisor');
+  const qualified = new Set(ov.supervisors.map((s) => s.id));
+  const onTrack = sortByName(ov.people);
+  const onIds = new Set(onTrack.map((p) => p.id));
+  const qualList = sortByName(ov.supervisors);
+  box.innerHTML = `
+    <section class="card">
+      <h2>Qualified ABAT supervisors</h2>
+      <p class="muted small">Tick the supervisors who can supervise ABAT hours (BCBA). Only supervisors are listed.</p>
+      <div class="hr-checks">${current.filter(supRole).map((p) => `<label class="check"><input type="checkbox" data-qual="${esc(p.id)}"${qualified.has(p.id) ? ' checked' : ''}> ${esc(nameOf(p))}</label>`).join('') || '<p class="muted">No supervisors.</p>'}</div>
+    </section>
+    <section class="card">
+      <h2>People on the ABAT track</h2>
+      <p class="muted small">Candidates (before certification) and certified ABATs. Each month needs 20–140 direct hours and supervision of at least 5%, by one of their contracted supervisors. Hours count from the start date.</p>
+      ${onTrack.length ? `<div class="table-wrap"><table class="team-table"><thead><tr><th>Name</th><th>Track</th><th>From</th><th>Contracted supervisors</th><th></th></tr></thead><tbody>
+        ${onTrack.map((p) => `<tr>
+          <td><button type="button" class="linklike" data-months="${esc(p.id)}">${esc(nameOf(p))}</button></td>
+          <td><select data-kind="${esc(p.id)}"><option value="candidate"${p.kind === 'candidate' ? ' selected' : ''}>Candidate</option><option value="certified"${p.kind === 'certified' ? ' selected' : ''}>Certified ABAT</option></select></td>
+          <td><input type="date" data-since="${esc(p.id)}" value="${esc(p.since)}" aria-label="Hours count from"></td>
+          <td><div class="chips">${sortByName(p.supervisors).map((s) => `<span class="chip">${esc(nameOf(s))} · from ${esc(dayText(s.since))} <button type="button" class="linklike" data-unlink="${esc(p.id)}|${esc(s.id)}" aria-label="Remove ${esc(nameOf(s))}">×</button></span>`).join('')}</div>
+            ${qualList.filter((s) => s.id !== p.id && !p.supervisors.some((x) => x.id === s.id)).length ? `<div class="hr-link"><select data-linksup="${esc(p.id)}" aria-label="Add a supervisor"><option value="">Add supervisor…</option>${qualList.filter((s) => s.id !== p.id && !p.supervisors.some((x) => x.id === s.id)).map((s) => `<option value="${esc(s.id)}">${esc(nameOf(s))}</option>`).join('')}</select>
+              <input type="date" data-linksince="${esc(p.id)}" value="${esc(p.since)}" aria-label="Contract from"><button type="button" class="small-btn" data-link="${esc(p.id)}">Add</button></div>` : ''}</td>
+          <td><button type="button" class="small-btn" data-off="${esc(p.id)}">Take off track</button></td></tr>`).join('')}
+      </tbody></table></div>` : '<p class="muted">No one yet.</p>'}
+      <h3 class="hr-sub">Add a person</h3>
+      <div class="grid2">
+        <label>Person <select id="ab-who"><option value="">Pick…</option>${current.filter((p) => !onIds.has(p.id)).map((p) => `<option value="${esc(p.id)}">${esc(nameOf(p))}</option>`).join('')}</select></label>
+        <label>Track <select id="ab-kind"><option value="candidate">Candidate</option><option value="certified">Certified ABAT</option></select></label>
+        <label>Hours count from <input type="date" id="ab-since" value="${todayLocal()}"></label>
+      </div>
+      <div class="dlg-actions"><button type="button" class="primary" id="ab-add">${icon('plus')} Add to ABAT track</button></div>
+    </section>
+    <p class="hr-msg small" id="ab-msg" aria-live="polite"></p>`;
+  const msg = box.querySelector('#ab-msg');
+  const run = async (fn) => { msg.textContent = 'Saving…'; msg.className = 'hr-msg small'; try { await fn(); drawAbat(box); } catch (e) { msg.textContent = e.message; msg.className = 'hr-msg small error'; } };
+  const sinceOf = (id) => box.querySelector(`[data-since="${id}"]`).value;
+  box.querySelectorAll('[data-qual]').forEach((c) => c.addEventListener('change', () => run(() => api.abatSetSupervisor(c.dataset.qual, c.checked))));
+  box.querySelectorAll('[data-kind]').forEach((s) => s.addEventListener('change', () => run(() => api.abatSetPerson(s.dataset.kind, s.value, sinceOf(s.dataset.kind)))));
+  box.querySelectorAll('[data-since]').forEach((s) => s.addEventListener('change', () => run(() => api.abatSetPerson(s.dataset.since, box.querySelector(`[data-kind="${s.dataset.since}"]`).value, s.value))));
+  box.querySelectorAll('[data-unlink]').forEach((b) => b.addEventListener('click', () => {
+    const [cand, sup] = b.dataset.unlink.split('|');
+    if (confirm('Remove this contracted supervisor? Supervision already logged stays.')) run(() => api.abatSetContract(cand, sup, false, null));
+  }));
+  box.querySelectorAll('[data-link]').forEach((b) => b.addEventListener('click', () => {
+    const id = b.dataset.link; const sup = box.querySelector(`[data-linksup="${id}"]`).value;
+    if (!sup) { msg.textContent = 'Pick a supervisor first.'; msg.className = 'hr-msg small error'; return; }
+    run(() => api.abatSetContract(id, sup, true, box.querySelector(`[data-linksince="${id}"]`).value));
+  }));
+  box.querySelectorAll('[data-off]').forEach((b) => b.addEventListener('click', () => {
+    if (confirm('Take this person off the ABAT track? Their hours and supervision records stay.')) run(() => api.abatSetPerson(b.dataset.off, null, null));
+  }));
+  box.querySelectorAll('[data-months]').forEach((b) => b.addEventListener('click', () => abatMonthsDialog(box, onTrack.find((p) => p.id === b.dataset.months))));
+  box.querySelector('#ab-add').addEventListener('click', () => {
+    const who = box.querySelector('#ab-who').value;
+    if (!who) { msg.textContent = 'Pick a person first.'; msg.className = 'hr-msg small error'; return; }
+    run(() => api.abatSetPerson(who, box.querySelector('#ab-kind').value, box.querySelector('#ab-since').value));
+  });
+}
