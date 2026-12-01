@@ -25,7 +25,7 @@ const openDlg = (root, html, wide = false) => { const d = dialog(root); d.classL
 // The hours card (own, or anyone's for the team)
 // ---------------------------------------------------------------------------
 export function hoursCardHtml(t, { title = 'Direct hours', showSup = false, empty = 'No hours yet. Admin adds them once a month from the final hours sheet.' } = {}) {
-  if (!t.lifetime && !t.supervision) {
+  if (!t.lifetime && !t.supervision && !t.qcd) {
     return `<section class="card hr-card"><h2>${esc(title)}</h2><p class="muted">${esc(empty)}</p></section>`;
   }
   const next = HOUR_MILESTONES.find((m) => m > t.lifetime);
@@ -53,7 +53,8 @@ export function hoursCardHtml(t, { title = 'Direct hours', showSup = false, empt
         <span class="muted small">${y.year}</span></div>`).join('')}</div>
       <p class="muted small hr-legend"><span class="hr-key hr-mon"></span> monthly from Admin <span class="hr-key hr-sum"></span> past-year summary</p>` : ''}
     ${t.best ? `<p class="small">Best month: <b>${esc(monthLabel(t.best.month))}</b> · ${fmtH(t.best.direct)} h</p>` : ''}
-    ${showSup && t.supervision ? `<p class="small hr-supline">${icon('users')} Supervision you gave: <b>${fmtH(t.supervision)} h</b> <span class="muted">(thank you, not counted in direct hours)</span></p>` : ''}
+    ${showSup && t.supervision ? `<p class="small hr-supline">${icon('users')} Supervision you gave: <b>${fmtH(t.supervision)} h</b> <span class="muted">(incl. overlap and clinic as supervisor; not counted in direct hours)</span></p>` : ''}
+    ${t.qcd ? `<p class="small hr-supline">${icon('user-check')} QCD hours (quality checks for therapists): <b>${fmtH(t.qcd)} h</b> <span class="muted">(not counted in direct hours)</span></p>` : ''}
   </section>`;
 }
 
@@ -84,16 +85,17 @@ export async function drawTeamHours(el, { year, canEditYears = false, note = '' 
       <td>${r.year_direct ? fmtH(r.year_direct) : '<span class="muted">–</span>'}</td>
       <td>${r.lifetime ? fmtH(r.lifetime) : '<span class="muted">–</span>'}</td>
       <td>${r.year_supervision ? fmtH(r.year_supervision) : '<span class="muted">–</span>'}</td>
+      <td>${r.year_qcd ? fmtH(r.year_qcd) : '<span class="muted">–</span>'}</td>
       <td>${r.last_month ? esc(monthLabel(r.last_month, true)) : '<span class="muted">–</span>'}</td></tr>`).join('')
-      : '<tr><td colspan="5" class="muted">No one matches.</td></tr>';
+      : '<tr><td colspan="6" class="muted">No one matches.</td></tr>';
   };
   el.innerHTML = `<section class="card">
     <h2>Direct hours <span class="chip">${year}</span></h2>
     ${note ? `<p class="muted small">${esc(note)}</p>` : ''}
-    <p class="muted small">Direct = Therapy + Shadow + Clinic. Months saved for ${year}: ${yearUploads.length ? yearUploads.map((u) => esc(monthLabel(u.month, true).split(' ')[0])).join(', ') : 'none yet'}.</p>
+    <p class="muted small">Direct = Therapy + Shadow + Clinic (supervisors: Therapy + Shadow). Months saved for ${year}: ${yearUploads.length ? yearUploads.map((u) => esc(monthLabel(u.month, true).split(' ')[0])).join(', ') : 'none yet'}.</p>
     <div class="reg-tools"><input type="search" id="hr-q" placeholder="Search a name" aria-label="Search a name"></div>
     <div class="table-wrap"><table class="team-table">
-      <thead><tr><th>Name</th><th>${year} direct h</th><th>All direct h</th><th>${year} supervision h</th><th>Last month</th></tr></thead>
+      <thead><tr><th>Name</th><th>${year} direct h</th><th>All direct h</th><th>${year} supervision h</th><th>${year} QCD h</th><th>Last month</th></tr></thead>
       <tbody id="hr-team-body"></tbody></table></div>
   </section>`;
   draw();
@@ -114,18 +116,19 @@ async function personHours(root, p, { canEditYears, onChange }) {
   d.innerHTML = `<div class="hr-dlg-head"><h2>${esc(nameOf(p))}</h2><span class="spacer"></span><button type="button" class="small-btn" data-close>Close</button></div>
     ${hoursCardHtml(t, { title: 'Direct hours', showSup: true, empty: 'No hours saved yet.' })}
     <section class="card"><h2>Month by month</h2>
-      ${months.length ? `<div class="table-wrap"><table class="team-table"><thead><tr><th>Month</th><th>Therapy</th><th>Shadow</th><th>Clinic</th><th>Direct</th><th>Supervision</th></tr></thead><tbody>
-        ${months.map((m) => `<tr><td>${esc(monthLabel(m.month, true))}</td><td>${fmtH(m.therapy, 2)}</td><td>${fmtH(m.shadow, 2)}</td><td>${fmtH(m.clinic, 2)}</td><td><b>${fmtH(m.direct, 2)}</b></td><td>${n(m.supervision) ? fmtH(m.supervision, 2) : '–'}</td></tr>`).join('')}
+      ${months.length ? `<div class="table-wrap"><table class="team-table"><thead><tr><th>Month</th><th>Therapy</th><th>Shadow</th><th>Clinic</th><th>Direct</th><th>Supervision</th><th>QCD</th></tr></thead><tbody>
+        ${months.map((m) => `<tr><td>${esc(monthLabel(m.month, true))}</td><td>${fmtH(m.therapy, 2)}</td><td>${fmtH(m.shadow, 2)}</td><td>${fmtH(m.clinic, 2)}</td><td><b>${fmtH(m.direct, 2)}</b></td><td>${n(m.supervision) ? fmtH(m.supervision, 2) : '–'}</td><td>${n(m.qcd) ? fmtH(m.qcd, 2) : '–'}</td></tr>`).join('')}
       </tbody></table></div>` : '<p class="muted">No months saved yet.</p>'}
     </section>
     <section class="card"><h2>Past years (summaries)</h2>
       <p class="muted small">For years before the monthly uploads. One total per year; it never changes the monthly hours.</p>
-      ${years.length ? `<ul class="hr-yearlist">${years.map((y) => `<li><b>${y.year}</b>: ${fmtH(y.direct)} direct h${n(y.supervision) ? `, ${fmtH(y.supervision)} supervision h` : ''}${y.note ? ` <span class="muted">· ${esc(y.note)}</span>` : ''}
+      ${years.length ? `<ul class="hr-yearlist">${years.map((y) => `<li><b>${y.year}</b>: ${fmtH(y.direct)} direct h${n(y.supervision) ? `, ${fmtH(y.supervision)} supervision h` : ''}${n(y.qcd) ? `, ${fmtH(y.qcd)} QCD h` : ''}${y.note ? ` <span class="muted">· ${esc(y.note)}</span>` : ''}
         ${canEditYears ? ` <button type="button" class="small-btn" data-year="${y.year}">Edit</button>` : ''}</li>`).join('')}</ul>` : '<p class="muted small">None added.</p>'}
       ${canEditYears ? `<form class="hr-yearform grid2" hidden>
         <label>Year <input name="year" type="number" min="2000" max="${todayLocal().slice(0, 4)}" required></label>
         <label>Direct hours <input name="direct" type="number" min="0" max="5000" step="0.1" required></label>
         <label>Supervision hours (supervisors) <input name="sup" type="number" min="0" max="5000" step="0.1" value="0"></label>
+        <label>QCD hours (QCDs and supervisors) <input name="qcd" type="number" min="0" max="5000" step="0.1" value="0"></label>
         <label>Note (optional) <input name="note" maxlength="200" placeholder="From the 2024 timesheet"></label>
         <div class="dlg-actions"><button type="submit" class="primary">Save year</button><button type="button" data-remove hidden>Remove this year</button><button type="button" data-cancel>Cancel</button><span class="hr-msg small"></span></div>
       </form><button type="button" class="small-btn" data-addyear>${icon('plus')} Add a past year</button>` : ''}
@@ -136,7 +139,7 @@ async function personHours(root, p, { canEditYears, onChange }) {
   const show = (y) => {
     f.hidden = false; f.reset(); msg.textContent = '';
     f.year.readOnly = !!y; f.querySelector('[data-remove]').hidden = !y;
-    if (y) { f.year.value = y.year; f.direct.value = y.direct; f.sup.value = y.supervision; f.note.value = y.note || ''; }
+    if (y) { f.year.value = y.year; f.direct.value = y.direct; f.sup.value = y.supervision; f.qcd.value = y.qcd || 0; f.note.value = y.note || ''; }
     f.year.focus();
   };
   d.querySelector('[data-addyear]').onclick = () => show(null);
@@ -145,7 +148,7 @@ async function personHours(root, p, { canEditYears, onChange }) {
   const save = async (remove) => {
     msg.textContent = 'Saving…';
     try {
-      await api.saveYear(p.id, Number(f.year.value), remove ? null : Number(f.direct.value), Number(f.sup.value) || 0, f.note.value);
+      await api.saveYear(p.id, Number(f.year.value), remove ? null : Number(f.direct.value), Number(f.sup.value) || 0, Number(f.qcd.value) || 0, f.note.value);
       onChange?.(); personHours(root, p, { canEditYears, onChange });
     } catch (e) { msg.textContent = e.message; msg.className = 'hr-msg small error'; }
   };

@@ -11,13 +11,13 @@ const must = ({ data, error }) => { if (error) throw new Error(error.message || 
 const XLSX_URL = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/+esm';
 
 export const hoursApi = {
-  myMonths: (who) => supa.from('hours_months').select('month,therapy,shadow,clinic,supervision,direct').eq('therapist_id', who).then(must),
-  myYears: (who) => supa.from('hours_year_summaries').select('year,direct,supervision,note').eq('therapist_id', who).then(must),
+  myMonths: (who) => supa.from('hours_months').select('month,therapy,shadow,clinic,supervision,qcd,rank,direct').eq('therapist_id', who).then(must),
+  myYears: (who) => supa.from('hours_year_summaries').select('year,direct,supervision,qcd,note').eq('therapist_id', who).then(must),
   uploads: () => supa.from('hours_uploads').select('month,people,saved_at').then(must),
-  monthRows: (month) => supa.from('hours_months').select('therapist_id,therapy,shadow,clinic,supervision,direct').eq('month', month).then(must),
+  monthRows: (month) => supa.from('hours_months').select('therapist_id,therapy,shadow,clinic,supervision,qcd,direct').eq('month', month).then(must),
   saveMonth: (month, rows) => supa.rpc('hours_month_save', { p_month: month, p_rows: rows }).then(must),
   clearMonth: (month) => supa.rpc('hours_month_clear', { p_month: month }).then(must),
-  saveYear: (who, year, direct, supervision, note) => supa.rpc('hours_year_save', { p_who: who, p_year: year, p_direct: direct, p_supervision: supervision, p_note: note }).then(must),
+  saveYear: (who, year, direct, supervision, qcd, note) => supa.rpc('hours_year_save', { p_who: who, p_year: year, p_direct: direct, p_supervision: supervision, p_qcd: qcd, p_note: note }).then(must),
   team: (year) => supa.rpc('hours_team', { p_year: year }).then(must),
   people: () => supa.from('therapists').select('id,full_name,nickname,status,staff_roles!staff_roles_therapist_id_fkey(role)').then(must),
   // ABAT
@@ -49,17 +49,17 @@ export const nameOf = (p) => p?.nickname || p?.full_name || '';
 
 // Totals for one person: { lifetime, therapy, shadow, clinic, supervision, years: [{year, monthly, summary, note}], best }
 export function hoursTotals(months = [], years = []) {
-  const t = { lifetime: 0, therapy: 0, shadow: 0, clinic: 0, supervision: 0, summaryDirect: 0, best: null, byYear: new Map() };
+  const t = { lifetime: 0, therapy: 0, shadow: 0, clinic: 0, supervision: 0, qcd: 0, summaryDirect: 0, best: null, byYear: new Map() };
   const yr = (y) => { if (!t.byYear.has(y)) t.byYear.set(y, { year: y, monthly: 0, summary: 0, note: null, supervision: 0 }); return t.byYear.get(y); };
   for (const m of months) {
     const d = n(m.therapy) + n(m.shadow) + n(m.clinic);
-    t.therapy += n(m.therapy); t.shadow += n(m.shadow); t.clinic += n(m.clinic); t.supervision += n(m.supervision);
+    t.therapy += n(m.therapy); t.shadow += n(m.shadow); t.clinic += n(m.clinic); t.supervision += n(m.supervision); t.qcd += n(m.qcd);
     t.lifetime += d;
     const y = yr(Number(String(m.month).slice(0, 4))); y.monthly += d; y.supervision += n(m.supervision);
     if (d > 0 && (!t.best || d > t.best.direct)) t.best = { month: m.month, direct: d };
   }
   for (const s of years) {
-    t.lifetime += n(s.direct); t.summaryDirect += n(s.direct); t.supervision += n(s.supervision);
+    t.lifetime += n(s.direct); t.summaryDirect += n(s.direct); t.supervision += n(s.supervision); t.qcd += n(s.qcd);
     const y = yr(Number(s.year)); y.summary += n(s.direct); y.note = s.note; y.supervision += n(s.supervision);
   }
   t.years = [...t.byYear.values()].sort((a, b) => a.year - b.year);
@@ -71,10 +71,10 @@ export function hoursTotals(months = [], years = []) {
 // Layout: a header row with "... Actual Hours ..." (and usually "Plan Hours"),
 // then for each person a row "Full name ( Nickname )" followed by one row per
 // type (Therapy, Shadow, Clinic, Supervision, Office hour, Overlap, ...).
-// Returns { people: [{ label, nick, full, total, therapy, shadow, clinic, supervision, other, check }], ignored: [type labels] }
+// Returns { people: [{ label, nick, full, total, therapy, shadow, clinic, supervision, overlap, qcd, other, check }], ignored: [type labels] }
 // ---------------------------------------------------------------------------
-const COUNTED = [['therapy', 'therapy'], ['shadow', 'shadow'], ['clinic', 'clinic'], ['supervision', 'supervision']];
-const KNOWN_OTHER = ['overlap', 'qcd', 'observe', 'skill', 'office', 'travel', 'meeting', 'training', 'assessment', 'parent', 'makeup', 'make up', 'cancel'];
+const COUNTED = [['therapy', 'therapy'], ['shadow', 'shadow'], ['clinic', 'clinic'], ['supervision', 'supervision'], ['overlap', 'overlap'], ['qcd', 'qcd']];
+const KNOWN_OTHER = ['observe', 'skill', 'office', 'travel', 'meeting', 'training', 'assessment', 'parent', 'makeup', 'make up', 'cancel'];
 const BAD_HEADER = /kid|child|client|student|เด็ก|ผู้รับบริการ|address|ที่อยู่/i;
 const TOTAL_ROW = /^(grand\s*total|total|ผลรวมทั้งหมด|ผลรวม)$/i;
 
@@ -121,13 +121,13 @@ function parseRows(rows, labelCol, actualCol) {
     }
     if (!type) {                                  // a person row
       const m = label.match(/^(.*?)\s*\(\s*([^()]*?)\s*\)\s*$/);
-      cur = { label, full: (m ? m[1] : label).trim(), nick: (m ? m[2] : '').trim(), total: val, therapy: 0, shadow: 0, clinic: 0, supervision: 0, other: 0, sum: 0 };
+      cur = { label, full: (m ? m[1] : label).trim(), nick: (m ? m[2] : '').trim(), total: val, therapy: 0, shadow: 0, clinic: 0, supervision: 0, overlap: 0, qcd: 0, other: 0, sum: 0 };
       people.push(cur);
     }
   }
   const r2 = (x) => Math.round(x * 100) / 100;
   for (const p of people) {
-    for (const k of ['therapy', 'shadow', 'clinic', 'supervision', 'other', 'total', 'sum']) p[k] = r2(p[k]);
+    for (const k of ['therapy', 'shadow', 'clinic', 'supervision', 'overlap', 'qcd', 'other', 'total', 'sum']) p[k] = r2(p[k]);
     p.check = Math.abs(p.total - p.sum) > 0.05;      // the person's total should equal their type rows
     delete p.sum;
   }
@@ -147,4 +147,24 @@ export function matchPeople(sheetPeople, portal, aliases = {}) {
     if (byFull.length === 1) return { ...p, who: byFull[0].id, how: 'full' };
     return { ...p, who: null, how: byNick.length > 1 ? 'many' : 'none' };
   });
+}
+
+// Rank rules (Portal 075). The database applies them when saving; this copy is
+// only for the preview, so Admin sees what will be saved.
+//   therapist: direct = Therapy + Shadow + Clinic (QCD / Overlap not counted)
+//   qcd:       same, plus QCD hours
+//   supervisor: direct = Therapy + Shadow; Supervision = Supervision + Overlap + Clinic; plus QCD hours
+export const rankFor = (roles = []) => (roles.includes('supervisor') ? 'supervisor' : roles.includes('qcd') ? 'qcd' : 'therapist');
+export const RANK_WORD = { therapist: 'Therapist', qcd: 'QCD', supervisor: 'Supervisor' };
+export function classify(p, rank) {
+  const r2 = (x) => Math.round(x * 100) / 100;
+  const sup = rank === 'supervisor';
+  const out = {
+    therapy: p.therapy, shadow: p.shadow,
+    clinic: sup ? 0 : p.clinic,
+    supervision: r2(p.supervision + (sup ? p.overlap + p.clinic : 0)),
+    qcd: rank === 'qcd' || sup ? p.qcd : 0,
+  };
+  out.direct = r2(out.therapy + out.shadow + out.clinic);
+  return out;
 }

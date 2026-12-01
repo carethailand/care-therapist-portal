@@ -8,7 +8,7 @@
 //                      track, and each person's contracted supervisors.
 import { esc, todayLocal, sortByName } from '../ui.js';
 import { icon } from '../icons.js';
-import { hoursApi as api, readHoursSheet, matchPeople, fmtH, monthLabel, nameOf } from '../hours-data.js';
+import { hoursApi as api, readHoursSheet, matchPeople, fmtH, monthLabel, nameOf, rankFor, classify, RANK_WORD } from '../hours-data.js';
 import { drawTeamHours, abatMonthsDialog } from '../hours-ui.js';
 
 const ALIAS_KEY = 'care-hours-aliases';
@@ -96,12 +96,22 @@ async function drawSaved(box) {
 function drawPreview(box, sheet, portal) {
   const month = `${box.querySelector('#hr-month').value}-01`;
   const aliases = getAliases();
-  const rows = matchPeople(sheet.people, portal, aliases)
-    .map((p) => ({ ...p, direct: Math.round((p.therapy + p.shadow + p.clinic) * 100) / 100 }))
-    .map((p) => ({ ...p, skip: !p.direct && !p.supervision }))
+  const rolesOf = (id) => (portal.find((x) => x.id === id)?.staff_roles || []).map((r) => r.role);
+  // What will be saved for this row (the database applies the same rank rules).
+  const work = (r) => { r.rank = rankFor(r.who ? rolesOf(r.who) : []); Object.assign(r, { out: classify(r, r.rank) }); return r; };
+  const nothing = (r) => !r.out.direct && !r.out.supervision && !r.out.qcd;
+  const rows = matchPeople(sheet.people, portal, aliases).map(work)
+    .map((r) => ({ ...r, skip: nothing(r) }))
     .sort((a, b) => (a.nick || a.full).localeCompare(b.nick || b.full));
   const el = box.querySelector('#hr-preview');
-  const opts = (sel) => `<option value="">Skip (don't save)</option>${portal.map((x) => `<option value="${esc(x.id)}"${x.id === sel ? ' selected' : ''}>${esc(nameOf(x))}${x.status === 'exited' ? ' (left)' : ''}</option>`).join('')}`;
+  // A row with no match yet starts on "Pick a person or Skip", so choosing Skip really skips it.
+  const opts = (sel, open = false) => `${open ? '<option value="?" selected disabled>Pick a person or Skip…</option>' : ''}<option value="">Skip (don't save)</option>${portal.map((x) => `<option value="${esc(x.id)}"${x.id === sel ? ' selected' : ''}>${esc(nameOf(x))}${x.status === 'exited' ? ' (left)' : ''}</option>`).join('')}`;
+  const h = (v) => (v ? fmtH(v, 2) : '–');
+  const say = (text, kind = 'error') => {
+    // Show the message next to the button AND above the table, and bring it into view.
+    for (const m of el.querySelectorAll('.hr-say')) { m.textContent = text; m.className = `hr-say hr-msg small ${kind}`; }
+    el.querySelector('.hr-say')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  };
   const draw = async () => {
     let saved = null;
     try { saved = (await api.uploads()).find((u) => u.month === month) || null; } catch { /* ignore */ }
@@ -109,38 +119,43 @@ function drawPreview(box, sheet, portal) {
     el.innerHTML = `
       <h3 class="hr-sub">Check before saving: ${esc(monthLabel(month))}</h3>
       ${saved ? `<p class="chip warn">${esc(monthLabel(month))} is already saved (${saved.people} people). Saving replaces it.</p>` : ''}
-      ${sheet.ignored.length ? `<p class="muted small">Not counted (ignored): ${sheet.ignored.map(esc).join(', ')}.</p>` : ''}
-      <div class="table-wrap"><table class="team-table hr-prev"><thead><tr><th>In the sheet</th><th>Portal person</th><th>Therapy</th><th>Shadow</th><th>Clinic</th><th>Direct</th><th>Supervision</th><th>Status</th></tr></thead><tbody>
+      <p class="muted small">Direct = Therapy + Shadow + Clinic. Supervisors: Overlap and Clinic count as Supervision. QCD hours count for QCDs and supervisors only.${sheet.ignored.length ? ` Not counted: ${sheet.ignored.map(esc).join(', ')}.` : ''}</p>
+      <p class="hr-say hr-msg small" aria-live="polite"></p>
+      <div class="table-wrap"><table class="team-table hr-prev"><thead><tr><th>In the sheet</th><th>Portal person</th><th>Therapy</th><th>Shadow</th><th>Clinic</th><th>Direct</th><th>Supervision</th><th>QCD</th><th>Status</th></tr></thead><tbody>
       ${rows.map((r, i) => `<tr${r.skip ? ' class="hr-skip"' : ''}>
         <td>${esc(r.nick || r.full)}${r.nick ? `<div class="muted small">${esc(r.full)}</div>` : ''}</td>
-        <td><select data-i="${i}" aria-label="Portal person for ${esc(r.nick || r.full)}">${opts(r.skip ? '' : r.who)}</select></td>
-        <td>${fmtH(r.therapy, 2)}</td><td>${fmtH(r.shadow, 2)}</td><td>${fmtH(r.clinic, 2)}</td><td><b>${fmtH(r.direct, 2)}</b></td><td>${r.supervision ? fmtH(r.supervision, 2) : '–'}</td>
-        <td>${r.skip ? `<span class="chip">${r.direct || r.supervision ? 'Skipped' : 'No direct hours'}</span>`
+        <td><select data-i="${i}" aria-label="Portal person for ${esc(r.nick || r.full)}">${opts(r.skip ? '' : r.who, !r.skip && !r.who)}</select>${r.who && !r.skip ? `<div class="muted small">${esc(RANK_WORD[r.rank])}</div>` : ''}</td>
+        <td>${h(r.out.therapy)}</td><td>${h(r.out.shadow)}</td><td>${h(r.out.clinic)}</td><td><b>${h(r.out.direct)}</b></td><td>${h(r.out.supervision)}</td><td>${h(r.out.qcd)}</td>
+        <td>${r.skip ? `<span class="chip">${nothing(r) ? 'Nothing to count' : 'Skipped'}</span>`
           : !r.who ? `<span class="chip warn">${r.how === 'many' ? 'Pick one' : 'No match'}</span>`
           : '<span class="chip ok">Matched</span>'}${r.check ? ' <span class="chip warn" title="The person’s total in the sheet is not the sum of their rows">Check total</span>' : ''}</td></tr>`).join('')}
       </tbody></table></div>
-      <div class="dlg-actions hr-actions"><button type="button" class="primary" id="hr-save">Save ${esc(monthLabel(month))} (${n} people)</button><button type="button" id="hr-cancel">Cancel</button><span class="hr-msg small" id="hr-savemsg"></span></div>`;
+      <div class="dlg-actions hr-actions"><button type="button" class="primary" id="hr-save">Save ${esc(monthLabel(month))} (${n} people)</button><button type="button" id="hr-cancel">Cancel</button><span class="hr-say hr-msg small" aria-live="polite"></span></div>`;
     el.querySelectorAll('select[data-i]').forEach((s) => s.addEventListener('change', () => {
       const r = rows[Number(s.dataset.i)];
       r.who = s.value || null; r.skip = !s.value;
-      if (s.value) { aliases[low(r.label)] = s.value; setAliases(aliases); r.how = 'alias'; }
+      if (s.value) { aliases[low(r.label)] = s.value; setAliases(aliases); r.how = 'alias'; work(r); }
       draw();
     }));
     el.querySelector('#hr-cancel').onclick = () => { el.innerHTML = ''; };
-    el.querySelector('#hr-save').onclick = async () => {
-      const msg = el.querySelector('#hr-savemsg');
-      const pick = rows.filter((r) => !r.skip && r.who);
-      const unsure = rows.filter((r) => !r.skip && !r.who);
-      if (unsure.length) { msg.textContent = `Pick a Portal person (or Skip) for: ${unsure.map((r) => r.nick || r.full).join(', ')}.`; msg.className = 'hr-msg small error'; return; }
-      const dup = pick.find((r, i) => pick.findIndex((x) => x.who === r.who) !== i);
-      if (dup) { msg.textContent = `${nameOf(portal.find((x) => x.id === dup.who))} is picked twice.`; msg.className = 'hr-msg small error'; return; }
-      if (!pick.length) { msg.textContent = 'Nothing to save.'; msg.className = 'hr-msg small error'; return; }
-      msg.textContent = 'Saving…'; msg.className = 'hr-msg small';
+    const btn = el.querySelector('#hr-save');
+    btn.onclick = async () => {
       try {
-        const saved = await api.saveMonth(month, pick.map((r) => ({ therapist_id: r.who, therapy: r.therapy, shadow: r.shadow, clinic: r.clinic, supervision: r.supervision })));
-        el.innerHTML = `<p class="chip ok">${icon('check')} Saved ${esc(monthLabel(month))}: ${saved} people.</p>`;
+        const pick = rows.filter((r) => !r.skip && r.who);
+        const unsure = rows.filter((r) => !r.skip && !r.who);
+        if (unsure.length) return say(`Pick a Portal person, or "Skip (don't save)", for: ${unsure.map((r) => r.nick || r.full).join(', ')}.`);
+        const dup = pick.find((r, i) => pick.findIndex((x) => x.who === r.who) !== i);
+        if (dup) return say(`${nameOf(portal.find((x) => x.id === dup.who))} is picked for two rows. Change one of them.`);
+        if (!pick.length) return say('Nothing to save: every row is skipped.');
+        btn.disabled = true; say('Saving…', '');
+        const n2 = await api.saveMonth(month, pick.map((r) => ({ therapist_id: r.who, therapy: r.therapy, shadow: r.shadow, clinic: r.clinic, overlap: r.overlap, qcd: r.qcd, supervision: r.supervision })));
+        el.innerHTML = `<p class="chip ok hr-done">${icon('check')} Saved ${esc(monthLabel(month))}: ${n2} people.</p>`;
+        el.querySelector('.hr-done').scrollIntoView({ block: 'center', behavior: 'smooth' });
         drawSaved(box);
-      } catch (e) { msg.textContent = e.message; msg.className = 'hr-msg small error'; }
+      } catch (e) {
+        btn.disabled = false;
+        say(`Not saved: ${e.message || e}`);
+      }
     };
   };
   box.querySelector('#hr-month').onchange = () => { el.innerHTML = '<p class="muted small">Month changed: add the sheet again.</p>'; };

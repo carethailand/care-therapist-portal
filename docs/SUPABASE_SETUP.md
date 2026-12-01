@@ -813,3 +813,15 @@ Run `supabase/migrations/20261120005800_care_board.sql` after Step 57, then publ
 - **Admin** (and the Portal manager) see everyone's hours.
 - **Supervisors** see their own hours and the therapists' hours, but not other supervisors'. They also always see the people they are contracted to supervise for ABAT.
 - **Everyone else** sees only their own. **HR** no longer has Admin → Hours.
+
+## Step 75 — Hours: QCD hours + supervisors' overlap / clinic (added 2026-12-01)
+
+1. **Run** `supabase/migrations/20261201007500_hours_qcd_supervision.sql` (after 074). The last lines list 3 new columns.
+2. **Publish** the app (Q38).
+3. **Upload any month you already saved again** (Admin → Hours → Monthly upload), so the new rules are applied to it.
+
+- **Therapists (Junior / Senior):** direct = Therapy + Shadow + Clinic. QCD and Overlap are not counted (that's their therapy with an extra person watching, already counted as therapy).
+- **QCD:** direct = Therapy + Shadow + Clinic, plus a separate **QCD hours** line (quality checks they did).
+- **Supervisors:** direct = Therapy + Shadow. Overlap and Clinic count as **Supervision**. Plus the separate **QCD hours** line.
+- Observe and Office hours are not counted for anyone. The preview shows each person's rank and exactly what will be saved.
+- **Fixed:** a person the Portal can't match (for example a part-time therapist with no Portal account) now starts on "Pick a person or Skip…". Choose **Skip (don't save)** and Save works. Save now always shows a message (saved, or why not).
