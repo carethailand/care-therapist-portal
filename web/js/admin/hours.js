@@ -3,13 +3,13 @@
 //                      for everyone), check the preview, save. Saving a month again
 //                      replaces it. Only totals are saved (Therapy, Shadow, Clinic,
 //                      Supervision); the file never leaves this browser.
-//   Everyone ......... Admin (+ Portal manager): everyone's direct hours; Admin adds past years.
+//   (Everyone's hours + past years are in the Hours tab → Team.)
 //   ABAT track ....... Admin: qualified ABAT (BCBA) supervisors, who is on the ABAT
 //                      track, and each person's contracted supervisors.
 import { esc, todayLocal, sortByName } from '../ui.js';
 import { icon } from '../icons.js';
 import { hoursApi as api, readHoursSheet, matchPeople, fmtH, monthLabel, nameOf, rankFor, classify, RANK_WORD } from '../hours-data.js';
-import { drawTeamHours, abatMonthsDialog } from '../hours-ui.js';
+import { abatMonthsDialog } from '../hours-ui.js';
 
 const ALIAS_KEY = 'care-hours-aliases';
 const VIEW_KEY = 'care-hours-view';
@@ -18,13 +18,11 @@ const setAliases = (a) => { try { localStorage.setItem(ALIAS_KEY, JSON.stringify
 const low = (s) => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
 const dayText = (iso) => (iso ? new Date(`${String(iso).slice(0, 10)}T00:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
 
-let root; let roles; let year;
-const isAdmin = () => roles.includes('admin');
+let root;
 
-export async function render(panel, { roles: r }) {
-  root = panel; roles = r;
-  year = year ?? Number(todayLocal().slice(0, 4));
-  const views = [['upload', 'Monthly upload'], ['team', 'Everyone'], ['abat', 'ABAT track']];
+export async function render(panel) {
+  root = panel;
+  const views = [['upload', 'Monthly upload'], ['abat', 'ABAT track']];
   let view = (() => { try { return localStorage.getItem(VIEW_KEY); } catch { return null; } })();
   if (!views.some(([k]) => k === view)) view = views[0][0];
   panel.innerHTML = `<div class="page-head"><h1 class="page-title">Hours</h1></div>
@@ -35,7 +33,6 @@ export async function render(panel, { roles: r }) {
     panel.querySelectorAll('[data-v]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.v === v)));
     const box = panel.querySelector('#hr-view');
     if (v === 'upload') drawUpload(box);
-    if (v === 'team') drawTeam(box);
     if (v === 'abat') drawAbat(box);
   };
   panel.querySelector('#hr-views').addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (b) set(b.dataset.v); });
@@ -59,6 +56,7 @@ async function drawUpload(box) {
         <label>Final hours sheet (Excel) <input type="file" id="hr-file" accept=".xlsx,.xls,.xlsm"></label>
       </div>
       <p class="hr-msg small" id="hr-upmsg" aria-live="polite"></p>
+      <p class="muted small">Everyone's hours and past years: <a class="text-link" href="#/hours">Hours tab → Team</a>.</p>
       <div id="hr-preview"></div>
     </section>
     <section class="card"><h2>Saved months</h2><div id="hr-saved"><p class="muted">Loading…</p></div></section>`;
@@ -160,17 +158,6 @@ function drawPreview(box, sheet, portal) {
   };
   box.querySelector('#hr-month').onchange = () => { el.innerHTML = '<p class="muted small">Month changed: add the sheet again.</p>'; };
   draw();
-}
-
-// ---------------------------------------------------------------------------
-// Everyone
-// ---------------------------------------------------------------------------
-function drawTeam(box) {
-  const thisYear = Number(todayLocal().slice(0, 4));
-  box.innerHTML = `<div class="reg-tools"><label class="hr-inline">Year <select id="hr-year">${[thisYear - 2, thisYear - 1, thisYear].map((y) => `<option${y === year ? ' selected' : ''}>${y}</option>`).join('')}</select></label></div><div id="hr-teambox"></div>`;
-  const go = () => drawTeamHours(box.querySelector('#hr-teambox'), { year, canEditYears: isAdmin() });
-  box.querySelector('#hr-year').addEventListener('change', (e) => { year = Number(e.target.value); go(); });
-  go();
 }
 
 // ---------------------------------------------------------------------------

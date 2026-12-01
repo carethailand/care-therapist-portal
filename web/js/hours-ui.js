@@ -1,6 +1,6 @@
 // Direct hours + ABAT supervision hours (Portal 073): the screens shared by
 // My Journey, Supervision and Admin → Hours.
-//   drawMyHours ....... My Journey card (own hours; supervisors also see Supervision given)
+//   drawHoursSummary .. My Journey small card (links to the Hours tab); hoursCardHtml = the full card
 //   drawTeamHours ..... Admin: everyone's hours (adds past years); supervisors: own + therapists' (Portal 074)
 //   drawMyAbat ........ My supervision → My ABAT hours (person on the ABAT track)
 //   drawAbatConfirm ... My supervision → ABAT hours to confirm (their contracted supervisor)
@@ -58,14 +58,19 @@ export function hoursCardHtml(t, { title = 'Direct hours', showSup = false, empt
   </section>`;
 }
 
-export async function drawMyHours(el, me, roles = []) {
-  el.innerHTML = '<section class="card"><h2>Direct hours</h2><p class="muted">Loading…</p></section>';
+// My Journey: a small summary that links to the Hours tab.
+export async function drawHoursSummary(el, me) {
   try {
     const [months, years] = await Promise.all([api.myMonths(me.id), api.myYears(me.id)]);
-    el.innerHTML = hoursCardHtml(hoursTotals(months, years), { showSup: roles.includes('supervisor') });
-  } catch (e) {
-    el.innerHTML = `<section class="card"><h2>Direct hours</h2><p class="muted small">Not available yet (${esc(e.message)}).</p></section>`;
-  }
+    const t = hoursTotals(months, years);
+    const next = HOUR_MILESTONES.find((m) => m > t.lifetime);
+    el.innerHTML = `<section class="card hr-card">
+      <div class="hr-dlg-head"><h2>Direct hours</h2><span class="spacer"></span><a class="text-link small" href="#/hours">See my hours ${icon('arrow-right')}</a></div>
+      ${t.lifetime ? `<div class="hr-kpis"><div class="hr-kpi hr-main"><span>All direct hours</span><b>${fmtH(t.lifetime)} h</b></div>
+        ${next ? `<div class="hr-kpi"><span>Next badge</span><b>${next.toLocaleString('en-GB')} h</b></div>` : ''}</div>`
+      : '<p class="muted">No hours yet. Admin adds them once a month from the final hours sheet.</p>'}
+    </section>`;
+  } catch { el.innerHTML = ''; }
 }
 
 // ---------------------------------------------------------------------------
@@ -316,10 +321,10 @@ export async function drawAbatConfirm(el) {
 const sortByNameKey = (list) => [...list].sort((a, b) => a.candidate.localeCompare(b.candidate) || a.held_on.localeCompare(b.held_on));
 
 // Team: who is on the ABAT track, each opens their months (Admin; supervisors see therapists').
-export async function drawAbatTeam(el) {
+export async function drawAbatTeam(el, { empty = false } = {}) {
   let ov;
   try { ov = await api.abatOverview(); } catch { el.innerHTML = ''; return; }
-  if (!ov || !ov.people.length) { el.innerHTML = ''; return; }
+  if (!ov || !ov.people.length) { el.innerHTML = empty ? '<section class="card"><h2>ABAT track</h2><p class="muted">No one you can see is on the ABAT track yet. Admin adds people in ⚙️ Admin → Hours → ABAT track.</p></section>' : ''; return; }
   const list = sortByName(ov.people);
   el.innerHTML = `<section class="card"><h2>ABAT track</h2>
     <p class="muted small">${esc(ABAT_RULE)} Tap a name to see their months.</p>

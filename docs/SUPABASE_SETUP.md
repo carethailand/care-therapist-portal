@@ -825,3 +825,14 @@ Run `supabase/migrations/20261120005800_care_board.sql` after Step 57, then publ
 - **Supervisors:** direct = Therapy + Shadow. Overlap and Clinic count as **Supervision**. Plus the separate **QCD hours** line.
 - Observe and Office hours are not counted for anyone. The preview shows each person's rank and exactly what will be saved.
 - **Fixed:** a person the Portal can't match (for example a part-time therapist with no Portal account) now starts on "Pick a person or Skip…". Choose **Skip (don't save)** and Save works. Save now always shows a message (saved, or why not).
+
+## Step 76 — Hours tab switched on (added 2026-12-01)
+
+1. **Run** `supabase/migrations/20261201007600_hours_tab_on.sql` (after 075). The last line shows the Hours tab with enabled = true.
+2. **Publish** the app (Q39).
+
+- **Hours tab → My hours** (applicant, therapist, senior, QCD, supervisor): direct hours total, by type, badges, by year, month by month, past years. Supervisors also see Supervision; QCDs and supervisors see QCD hours.
+- **Hours tab → Team:** Admin and the Portal manager see everyone (and add past years); supervisors see their own and the therapists'. HR doesn't have the tab.
+- **My Journey** now shows a small "Direct hours" card with a "See my hours" link.
+- **Supervision** keeps ABAT hours, QCD and evaluations. Team → **ABAT hours** lists the people on the ABAT track.
+- **⚙️ Admin → Hours** is now just **Monthly upload** and **ABAT track**.

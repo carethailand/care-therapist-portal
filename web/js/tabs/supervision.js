@@ -10,7 +10,7 @@ import { rankOf } from '../labels.js';
 import { esc, fmtDate, todayLocal, byName } from '../ui.js';
 import { icon } from '../icons.js';
 import { supRole, drawSupTeam, drawMySup } from './sup-eval.js';
-import { drawMyAbat, drawAbatConfirm, drawTeamHours, drawAbatTeam } from '../hours-ui.js';
+import { drawMyAbat, drawAbatConfirm, drawAbatTeam } from '../hours-ui.js';
 
 const must = ({ data, error }) => { if (error) throw new Error(error.message || String(error)); return data; };
 const api = {
@@ -122,11 +122,11 @@ function draw() {
     <div data-pane="mine"${mine ? '' : ' hidden'}><div id="sv-mine"><p class="muted">Loading…</p></div></div>
     <div data-pane="team"${team ? '' : ' hidden'}>
       ${isTeam() && yearlyTeam() ? `<div class="seg sv-teamview" role="tablist" id="sv-teamview">
-        <button type="button" role="tab" data-tv="qcd">QCD sessions</button><button type="button" role="tab" data-tv="yearly">Yearly review</button><button type="button" role="tab" data-tv="hours">Direct hours</button>${supEval ? '<button type="button" role="tab" data-tv="supeval">Supervisor evaluations</button>' : ''}</div>` : ''}
+        <button type="button" role="tab" data-tv="qcd">QCD sessions</button><button type="button" role="tab" data-tv="yearly">Yearly review</button><button type="button" role="tab" data-tv="hours">ABAT hours</button>${supEval ? '<button type="button" role="tab" data-tv="supeval">Supervisor evaluations</button>' : ''}</div>` : ''}
       <div id="sv-team"${isTeam() ? '' : ' hidden'}><p class="muted">Loading…</p></div>
       <div id="sv-yearly" hidden></div>
       <div id="sv-supeval" hidden></div>
-      <div id="sv-hours" hidden><div id="sv-hours-team"></div><div id="sv-hours-abat"></div></div>
+      <div id="sv-hours" hidden><div id="sv-hours-abat"></div></div>
     </div>
     <dialog id="sv-dlg" class="dlg"></dialog>`;
   panelEl.querySelector('#sv-year').addEventListener('change', (e) => { year = Number(e.target.value); draw(); });
@@ -155,8 +155,7 @@ function draw() {
       panelEl.querySelector('#sv-supeval').hidden = v !== 'supeval';
       panelEl.querySelector('#sv-hours').hidden = v !== 'hours';
       if (v === 'hours') {
-        drawTeamHours(panelEl.querySelector('#sv-hours-team'), { year, canEditYears: false, note: has('admin') ? '' : 'You see your own hours and the therapists’ hours. Other supervisors’ hours are private (Admin sees everyone’s).' });
-        drawAbatTeam(panelEl.querySelector('#sv-hours-abat'));
+        drawAbatTeam(panelEl.querySelector('#sv-hours-abat'), { empty: true });
       }
       if (v === 'yearly') drawYearly();
       if (v === 'supeval') drawSupTeam(panelEl.querySelector('#sv-supeval'), { panelEl, ctx, openDlg, closeDlg, printReports, role: supEval });

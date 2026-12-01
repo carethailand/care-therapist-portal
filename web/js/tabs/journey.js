@@ -9,7 +9,7 @@ import { icon } from '../icons.js';
 import { directory, setProfile, photoUrls, squarePhoto, uploadPhoto, removePhoto, badges as loadBadges, setShowcase, tabSeen } from '../team-data.js';
 import { trees as loadTrees } from '../learning-data.js';
 import { cardHtml, wireAbout } from '../team-card.js';
-import { drawMyHours } from '../hours-ui.js';
+import { drawHoursSummary } from '../hours-ui.js';
 
 const ABOUT_MAX = 280;
 // My card's data while on this page: { row, url, badge, tree, picked, chosen }
@@ -63,7 +63,7 @@ export async function render(panel, { me, roles = [], menuTabs = [] }) {
     ${staff && rankOf(roles) ? '<div id="my-hours"></div>' : ''}`;
 
   if (milestoneEligible(me, roles)) loadMyCard(panel, me, roles, menuTabs);
-  if (staff && rankOf(roles)) drawMyHours(panel.querySelector('#my-hours'), me, roles);
+  if (staff && rankOf(roles)) drawHoursSummary(panel.querySelector('#my-hours'), me);
 
   const list = panel.querySelector('.timeline');
   try {
