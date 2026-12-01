@@ -802,5 +802,14 @@ Run `supabase/migrations/20261120005800_care_board.sql` after Step 57, then publ
 - **Privacy:** the sheet is read inside Admin's browser. Only each person's totals are saved: Therapy, Shadow, Clinic (= direct hours) and Supervision. No children's names, no sessions, no rates. The Portal refuses a file that only has the full data sheet (a column for children's names).
 - **Direct hours** = Therapy + Shadow + Clinic. Office hours and other types (Overlap, QCD, Observe, Skill, Office billing) are ignored.
 - **Uploading a month again replaces it.** To fix a mistake, fix the Excel and upload that month again. "Remove month" takes a month out completely.
-- **Who sees what:** everyone sees their own hours on **My Journey** (badges at 100, 250, 500, 1,000 h …). Supervisors also see the Supervision hours they gave. Admin, HR and supervisors see everyone's (Admin → Hours → Everyone, or Supervision → Team → Direct hours). Admin adds **past years** as one total per person per year.
+- **Who sees what:** everyone sees their own hours on **My Journey** (badges at 100, 250, 500, 1,000 h …). Supervisors also see the Supervision hours they gave. Admin sees everyone's (Admin → Hours → Everyone); supervisors see their own and the therapists' (Supervision → Team → Direct hours). See Step 74. Admin adds **past years** as one total per person per year.
 - **ABAT hours** (Supervision → My supervision → My ABAT hours): each month needs 20–140 direct hours (over 140 counts as 140; under 20 means the month doesn't count) and supervision of at least 5% of them. The person types their supervision (date, supervisor, hours); the supervisor named on it confirms or sends it back (My supervision → ABAT supervision to confirm). **Print for QABA log** gives every month and session with signature lines.
+
+## Step 74 — Hours: who sees whose hours (added 2026-12-01)
+
+1. **Run** `supabase/migrations/20261201007400_hours_who_sees.sql` (after 073). The last lines list 5 rules ending in "who can see".
+2. **Publish** the app (Q37). This also fixes the error on **Admin → Hours → ABAT track** ("more than one relationship was found").
+
+- **Admin** (and the Portal manager) see everyone's hours.
+- **Supervisors** see their own hours and the therapists' hours, but not other supervisors'. They also always see the people they are contracted to supervise for ABAT.
+- **Everyone else** sees only their own. **HR** no longer has Admin → Hours.

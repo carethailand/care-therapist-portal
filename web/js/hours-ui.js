@@ -1,7 +1,7 @@
 // Direct hours + ABAT supervision hours (Portal 073): the screens shared by
 // My Journey, Supervision and Admin → Hours.
 //   drawMyHours ....... My Journey card (own hours; supervisors also see Supervision given)
-//   drawTeamHours ..... everyone's hours (Admin, HR, supervisors); Admin adds past years
+//   drawTeamHours ..... Admin: everyone's hours (adds past years); supervisors: own + therapists' (Portal 074)
 //   drawMyAbat ........ My supervision → My ABAT hours (person on the ABAT track)
 //   drawAbatConfirm ... My supervision → ABAT hours to confirm (their contracted supervisor)
 //   abatMonthsDialog .. read-only month table for the team
@@ -68,9 +68,9 @@ export async function drawMyHours(el, me, roles = []) {
 }
 
 // ---------------------------------------------------------------------------
-// Everyone's hours (Admin, HR, supervisors)
+// Team hours: Admin sees everyone; supervisors see own + therapists' (not other supervisors')
 // ---------------------------------------------------------------------------
-export async function drawTeamHours(el, { year, canEditYears = false } = {}) {
+export async function drawTeamHours(el, { year, canEditYears = false, note = '' } = {}) {
   el.innerHTML = '<p class="muted">Loading…</p>';
   let rows; let uploads = [];
   try { [rows, uploads] = await Promise.all([api.team(year), api.uploads().catch(() => [])]); } catch (e) { el.innerHTML = `<p class="error">${esc(e.message)}</p>`; return; }
@@ -88,7 +88,8 @@ export async function drawTeamHours(el, { year, canEditYears = false } = {}) {
       : '<tr><td colspan="5" class="muted">No one matches.</td></tr>';
   };
   el.innerHTML = `<section class="card">
-    <h2>Everyone's direct hours <span class="chip">${year}</span></h2>
+    <h2>Direct hours <span class="chip">${year}</span></h2>
+    ${note ? `<p class="muted small">${esc(note)}</p>` : ''}
     <p class="muted small">Direct = Therapy + Shadow + Clinic. Months saved for ${year}: ${yearUploads.length ? yearUploads.map((u) => esc(monthLabel(u.month, true).split(' ')[0])).join(', ') : 'none yet'}.</p>
     <div class="reg-tools"><input type="search" id="hr-q" placeholder="Search a name" aria-label="Search a name"></div>
     <div class="table-wrap"><table class="team-table">
@@ -99,7 +100,7 @@ export async function drawTeamHours(el, { year, canEditYears = false } = {}) {
   el.querySelector('#hr-q').addEventListener('input', (e) => { q = e.target.value.trim().toLowerCase(); draw(); });
   el.querySelector('#hr-team-body').addEventListener('click', (e) => {
     const b = e.target.closest('[data-open]'); if (!b) return;
-    personHours(el, rows.find((r) => r.id === b.dataset.open), { canEditYears, onChange: () => drawTeamHours(el, { year, canEditYears }) });
+    personHours(el, rows.find((r) => r.id === b.dataset.open), { canEditYears, onChange: () => drawTeamHours(el, { year, canEditYears, note }) });
   });
 }
 
@@ -311,7 +312,7 @@ export async function drawAbatConfirm(el) {
 }
 const sortByNameKey = (list) => [...list].sort((a, b) => a.candidate.localeCompare(b.candidate) || a.held_on.localeCompare(b.held_on));
 
-// Team: who is on the ABAT track, each opens their months (Admin, HR, supervisors).
+// Team: who is on the ABAT track, each opens their months (Admin; supervisors see therapists').
 export async function drawAbatTeam(el) {
   let ov;
   try { ov = await api.abatOverview(); } catch { el.innerHTML = ''; return; }

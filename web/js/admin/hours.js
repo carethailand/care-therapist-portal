@@ -3,7 +3,7 @@
 //                      for everyone), check the preview, save. Saving a month again
 //                      replaces it. Only totals are saved (Therapy, Shadow, Clinic,
 //                      Supervision); the file never leaves this browser.
-//   Everyone ......... Admin + HR: everyone's direct hours; Admin adds past years.
+//   Everyone ......... Admin (+ Portal manager): everyone's direct hours; Admin adds past years.
 //   ABAT track ....... Admin: qualified ABAT (BCBA) supervisors, who is on the ABAT
 //                      track, and each person's contracted supervisors.
 import { esc, todayLocal, sortByName } from '../ui.js';
@@ -24,7 +24,7 @@ const isAdmin = () => roles.includes('admin');
 export async function render(panel, { roles: r }) {
   root = panel; roles = r;
   year = year ?? Number(todayLocal().slice(0, 4));
-  const views = [isAdmin() && ['upload', 'Monthly upload'], ['team', 'Everyone'], isAdmin() && ['abat', 'ABAT track']].filter(Boolean);
+  const views = [['upload', 'Monthly upload'], ['team', 'Everyone'], ['abat', 'ABAT track']];
   let view = (() => { try { return localStorage.getItem(VIEW_KEY); } catch { return null; } })();
   if (!views.some(([k]) => k === view)) view = views[0][0];
   panel.innerHTML = `<div class="page-head"><h1 class="page-title">Hours</h1></div>

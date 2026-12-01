@@ -19,7 +19,7 @@ export const hoursApi = {
   clearMonth: (month) => supa.rpc('hours_month_clear', { p_month: month }).then(must),
   saveYear: (who, year, direct, supervision, note) => supa.rpc('hours_year_save', { p_who: who, p_year: year, p_direct: direct, p_supervision: supervision, p_note: note }).then(must),
   team: (year) => supa.rpc('hours_team', { p_year: year }).then(must),
-  people: () => supa.from('therapists').select('id,full_name,nickname,status,staff_roles(role)').then(must),
+  people: () => supa.from('therapists').select('id,full_name,nickname,status,staff_roles!staff_roles_therapist_id_fkey(role)').then(must),
   // ABAT
   abatOverview: () => supa.rpc('abat_overview').then(must),
   abatMe: () => supa.rpc('abat_me').then(must),

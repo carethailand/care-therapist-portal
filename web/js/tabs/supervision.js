@@ -155,7 +155,7 @@ function draw() {
       panelEl.querySelector('#sv-supeval').hidden = v !== 'supeval';
       panelEl.querySelector('#sv-hours').hidden = v !== 'hours';
       if (v === 'hours') {
-        drawTeamHours(panelEl.querySelector('#sv-hours-team'), { year, canEditYears: false });
+        drawTeamHours(panelEl.querySelector('#sv-hours-team'), { year, canEditYears: false, note: has('admin') ? '' : 'You see your own hours and the therapists’ hours. Other supervisors’ hours are private (Admin sees everyone’s).' });
         drawAbatTeam(panelEl.querySelector('#sv-hours-abat'));
       }
       if (v === 'yearly') drawYearly();
