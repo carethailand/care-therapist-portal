@@ -836,3 +836,13 @@ Run `supabase/migrations/20261120005800_care_board.sql` after Step 57, then publ
 - **My Journey** now shows a small "Direct hours" card with a "See my hours" link.
 - **Supervision** keeps ABAT hours, QCD and evaluations. Team → **ABAT hours** lists the people on the ABAT track.
 - **⚙️ Admin → Hours** is now just **Monthly upload** and **ABAT track**.
+
+## Step 77 — ABAT: QABA month check (group + live contact) (added 2026-12-02)
+
+1. **Run** `supabase/migrations/20261202007700_abat_qaba_extras.sql` (after 076). The last lines show the two new columns, `format` and `mode`.
+2. **Publish** the app (Q41).
+
+- Each ABAT supervision line now says **Individual or Group** and **In person, Live video or Other**. Lines saved before this count as Individual + In person.
+- A month is valid for QABA when: 20–140 direct hours (over 140 counts as 140), supervision at least 5% and confirmed, group supervision at most half, and at least one live contact (in person or live video) of 1 hour or more.
+- **My ABAT hours** (and the team's ABAT months window) show a month summary with ticks and ‹ › to move between months. The printed QABA log has Type, Group h and Live 1 h+ columns.
+- Hours tab: a supervisor's main number, badges and By year now count direct + supervision hours.

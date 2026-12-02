@@ -36,13 +36,14 @@ export function hoursCardHtml(t, { title = 'Direct hours', showSup = false, empt
     <h2>${esc(title)}</h2>
     <p class="muted small">${showSup ? 'Therapy and school shadow' : 'Therapy, school shadow and clinic'} hours with children, from Admin's final monthly hours sheet.</p>
     <div class="hr-kpis">
-      <div class="hr-kpi hr-main"><span>All direct hours</span><b>${fmtH(t.lifetime)} h</b></div>
+      <div class="hr-kpi hr-main"><span>${t.sup ? 'All hours' : 'All direct hours'}</span><b>${fmtH(t.lifetime)} h</b>${t.sup ? '<small class="muted">direct + supervision</small>' : ''}</div>
       <div class="hr-kpi"><span>Therapy</span><b>${fmtH(t.therapy)} h</b></div>
       <div class="hr-kpi"><span>Shadow</span><b>${fmtH(t.shadow)} h</b></div>
       ${!showSup || t.clinic ? `<div class="hr-kpi"><span>Clinic</span><b>${fmtH(t.clinic)} h</b></div>` : ''}
-      ${showSup ? `<div class="hr-kpi hr-supkpi"><span>Supervision</span><b>${fmtH(t.supervision)} h</b><small class="muted">not in direct hours</small></div>` : ''}
+      ${showSup ? `<div class="hr-kpi hr-supkpi"><span>Supervision</span><b>${fmtH(t.supervision)} h</b><small class="muted">${t.sup ? 'overlap, clinic, supervision' : 'not in direct hours'}</small></div>` : ''}
     </div>
     ${t.summaryDirect ? `<p class="muted small">Includes ${fmtH(t.summaryDirect)} h from past-year summaries (not split by type).</p>` : ''}
+    ${t.sup ? '<p class="muted small">As a supervisor, your badges count direct hours plus supervision hours.</p>' : ''}
     ${next ? `<p class="small hr-next">Next badge: <b>${next.toLocaleString('en-GB')} h</b> · ${fmtH(next - t.lifetime)} h to go</p>
       <div class="hr-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="Progress to ${next} hours"><span style="width:${pct}%"></span></div>`
     : '<p class="small hr-next"><b>Every hours badge earned.</b> Amazing work.</p>'}
@@ -65,8 +66,8 @@ export async function drawHoursSummary(el, me) {
     const t = hoursTotals(months, years);
     const next = HOUR_MILESTONES.find((m) => m > t.lifetime);
     el.innerHTML = `<section class="card hr-card">
-      <div class="hr-dlg-head"><h2>Direct hours</h2><span class="spacer"></span><a class="text-link small" href="#/hours">See my hours ${icon('arrow-right')}</a></div>
-      ${t.lifetime ? `<div class="hr-kpis"><div class="hr-kpi hr-main"><span>All direct hours</span><b>${fmtH(t.lifetime)} h</b></div>
+      <div class="hr-dlg-head"><h2>${t.sup ? 'My hours' : 'Direct hours'}</h2><span class="spacer"></span><a class="text-link small" href="#/hours">See my hours ${icon('arrow-right')}</a></div>
+      ${t.lifetime ? `<div class="hr-kpis"><div class="hr-kpi hr-main"><span>${t.sup ? 'All hours (direct + supervision)' : 'All direct hours'}</span><b>${fmtH(t.lifetime)} h</b></div>
         ${next ? `<div class="hr-kpi"><span>Next badge</span><b>${next.toLocaleString('en-GB')} h</b></div>` : ''}</div>`
       : '<p class="muted">No hours yet. Admin adds them once a month from the final hours sheet.</p>'}
     </section>`;
@@ -173,8 +174,71 @@ const STATUS = {
   short: ['warn', 'Needs more supervision'],
   under_20: ['bad', 'Under 20 h: month doesn’t count'],
   no_hours: ['', 'Waiting for Admin’s hours'],
+  group_over: ['warn', 'Too much group supervision'],
+  no_contact: ['warn', 'Needs a 1 h live contact'],
 };
-export const ABAT_RULE = 'Each month needs 20–140 direct hours (over 140 counts as 140; under 20 means the month doesn’t count), and supervision of at least 5% of those hours by your contracted ABAT supervisor, confirmed by them.';
+const FORMAT = { individual: 'Individual', group: 'Group' };
+const MODE = { in_person: 'In person', video: 'Live video', other: 'Other' };
+const lineType = (l) => `${FORMAT[l.format] || 'Individual'} · ${MODE[l.mode] || 'In person'}`;
+export const ABAT_RULE = 'QABA rules for each month: 20–140 direct hours (over 140 counts as 140; under 20 means the month doesn’t count); supervision of at least 5% of those hours by your contracted ABAT supervisor, confirmed by them; at most half of the supervision in a group; and at least one live contact (in person or live video) of 1 hour or more.';
+
+// One month against the QABA rules: four numbers + two boxes of ticks (Portal 077).
+function abatSummaryHtml(m) {
+  const tick = (state, text) => `<li class="hr-tick ${state}"><span class="hr-tick-i" aria-hidden="true">${state === 'ok' ? icon('check') : state === 'wait' ? icon('clock') : '!'}</span>${text}<span class="sr-only"> (${state === 'ok' ? 'met' : state === 'wait' ? 'waiting' : 'not met yet'})</span></li>`;
+  const conf = n(m.confirmed); const all = conf + n(m.waiting);
+  const gC = n(m.group_confirmed); const gAll = gC + n(m.group_waiting);
+  const pct = n(m.counted) ? (conf / n(m.counted)) * 100 : 0;
+  const hours = m.status === 'no_hours' ? [tick('wait', 'Waiting for Admin’s hours for this month')]
+    : [tick(n(m.direct) >= 20 ? 'ok' : 'bad', `At least 20 direct hours${n(m.direct) < 20 ? ` (only ${fmtH(m.direct, 2)} h: this month doesn’t count)` : ''}`),
+      tick('ok', n(m.direct) > 140 ? `Up to 140 h count (${fmtH(m.direct, 2)} h worked, 140 count)` : 'Up to 140 h count')];
+  const need = n(m.needed);
+  const five = m.status === 'no_hours' ? tick('wait', 'At least 5% supervised (needs Admin’s hours)')
+    : conf >= need ? tick('ok', `At least 5% supervised (${fmtH(need, 2)} h needed)`)
+    : all >= need ? tick('wait', `At least 5% supervised: ${fmtH(n(m.waiting), 2)} h waiting for your supervisor`)
+    : tick('bad', `At least 5% supervised: needs ${fmtH(need - all, 2)} h more`);
+  const group = !all ? tick('wait', 'Group at most 50% (no supervision added yet)')
+    : conf && gC * 2 <= conf ? tick('ok', `Group at most 50%${gC ? ` (${fmtH(gC, 2)} of ${fmtH(conf, 2)} h)` : ' (all individual)'}`)
+    : gAll * 2 <= all ? tick('wait', 'Group at most 50% (once your supervisor confirms)')
+    : tick('bad', `Group at most 50%: ${fmtH(gAll, 2)} of ${fmtH(all, 2)} h are group. Add ${fmtH(gAll * 2 - all, 2)} h individual`);
+  const live = m.live_confirmed ? tick('ok', 'One live contact of 1 h or more (in person or video)')
+    : m.live_waiting ? tick('wait', 'One live contact of 1 h or more (waiting for your supervisor)')
+    : tick('bad', 'One live contact of 1 h or more (in person or video): none yet');
+  return `<div class="hr-kpis">
+      <div class="hr-kpi"><span>Direct hours (counted)</span><b>${m.status === 'no_hours' ? '–' : fmtH(m.counted, 2)}</b></div>
+      <div class="hr-kpi"><span>Supervised (confirmed)</span><b>${fmtH(conf, 2)}</b>${n(m.waiting) ? `<small class="muted">+ ${fmtH(m.waiting, 2)} waiting</small>` : ''}</div>
+      <div class="hr-kpi"><span>Needed (5%)</span><b>${m.status === 'no_hours' ? '–' : fmtH(need, 2)}</b></div>
+      <div class="hr-kpi"><span>% supervised</span><b>${m.status === 'no_hours' ? '–' : `${pct.toFixed(1)}%`}</b></div>
+    </div>
+    <div class="hr-reqs">
+      <div class="hr-req"><h3>Hours</h3><ul>${hours.join('')}</ul></div>
+      <div class="hr-req"><h3>Supervision</h3><ul>${five}${group}${live}</ul></div>
+    </div>`;
+}
+
+// Summary card with ‹ › to move between months (newest first).
+function abatSummaryCard(months) {
+  if (!months.length) return '';
+  return `<div class="hr-sum-card" data-i="0">
+    <div class="hr-sum-head"><button type="button" class="small-btn" data-prev aria-label="Older month">‹</button>
+      <b class="hr-sum-month"></b><button type="button" class="small-btn" data-next aria-label="Newer month">›</button>
+      <span class="spacer"></span><span class="hr-sum-chip"></span></div>
+    <div class="hr-sum-body"></div></div>`;
+}
+function wireSummary(el, months) {
+  const card = el.querySelector('.hr-sum-card'); if (!card) return;
+  let i = 0;
+  const show = () => {
+    const m = months[i];
+    card.querySelector('.hr-sum-month').textContent = monthLabel(m.month);
+    card.querySelector('.hr-sum-chip').innerHTML = statusChip(m);
+    card.querySelector('.hr-sum-body').innerHTML = abatSummaryHtml(m);
+    card.querySelector('[data-prev]').disabled = i >= months.length - 1;
+    card.querySelector('[data-next]').disabled = i <= 0;
+  };
+  card.querySelector('[data-prev]').onclick = () => { if (i < months.length - 1) { i += 1; show(); } };
+  card.querySelector('[data-next]').onclick = () => { if (i > 0) { i -= 1; show(); } };
+  show();
+}
 
 function statusChip(m) {
   const [cls, label] = STATUS[m.status] || ['', m.status];
@@ -224,6 +288,8 @@ export async function drawMyAbat(el, me) {
       <div class="hr-kpi"><span>Direct h in valid months</span><b>${fmtH(tot.hours)}</b></div>
       <div class="hr-kpi"><span>Supervised h (confirmed)</span><b>${fmtH(tot.sup, 2)}</b></div>
     </div>
+    ${abatSummaryCard(months)}
+    <h3 class="hr-sub">All months</h3>
     ${monthsTableHtml(months)}
     <div class="dlg-actions hr-actions">
       ${sups.length ? `<button type="button" class="primary" data-add>${icon('plus')} Add supervision</button>` : ''}
@@ -233,6 +299,7 @@ export async function drawMyAbat(el, me) {
   const redraw = () => drawMyAbat(el, me);
   el.querySelector('[data-add]')?.addEventListener('click', () => lineDialog(el, null, sups, redraw));
   el.querySelector('[data-print]').addEventListener('click', () => printAbatLog(me.id));
+  wireSummary(el, months);
   wireMonthRows(el, (month) => monthDialog(el, me.id, month, months.find((m) => m.month === month), { own: true, sups, redraw }));
 }
 
@@ -248,9 +315,9 @@ async function monthDialog(root, who, month, m, { own = false, sups = [], redraw
   let lines;
   try { lines = await api.abatLines(who, month); } catch (e) { d.innerHTML = `<p class="error">${esc(e.message)}</p>`; return; }
   d.innerHTML = `<div class="hr-dlg-head"><h2>${esc(monthLabel(month))}</h2><span class="spacer"></span><button type="button" class="small-btn" data-close>Close</button></div>
-    ${m ? `<p class="small">Direct hours: <b>${m.status === 'no_hours' ? 'waiting for Admin' : `${fmtH(m.direct, 2)} h`}</b>${n(m.direct) > 140 ? ' (counts as 140)' : ''} · Supervision needed: <b>${fmtH(m.needed, 2)} h</b> · ${statusChip(m)}</p>` : ''}
-    ${lines.length ? `<div class="table-wrap"><table class="team-table"><thead><tr><th>Date</th><th>Supervisor</th><th>Hours</th><th>Note</th><th>Status</th>${own ? '<th></th>' : ''}</tr></thead><tbody>
-      ${lines.map((l) => `<tr><td>${esc(dayText(l.held_on))}</td><td>${esc(l.supervisor)}</td><td>${fmtH(l.hours, 2)}</td><td>${esc(l.note || '')}</td>
+    ${m ? `<p>${statusChip(m)}</p>${abatSummaryHtml(m)}<h3 class="hr-sub">Supervision this month</h3>` : ''}
+    ${lines.length ? `<div class="table-wrap"><table class="team-table"><thead><tr><th>Date</th><th>Supervisor</th><th>Type</th><th>Hours</th><th>Note</th><th>Status</th>${own ? '<th></th>' : ''}</tr></thead><tbody>
+      ${lines.map((l) => `<tr><td>${esc(dayText(l.held_on))}</td><td>${esc(l.supervisor)}</td><td>${esc(lineType(l))}</td><td>${fmtH(l.hours, 2)}</td><td>${esc(l.note || '')}</td>
         <td>${l.confirmed_at ? '<span class="chip ok">Confirmed</span>' : l.returned_note ? `<span class="chip warn">Sent back</span> <span class="small">${esc(l.returned_note)}</span>` : '<span class="chip">Waiting</span>'}</td>
         ${own ? `<td>${l.confirmed_at ? '' : `<button type="button" class="small-btn" data-edit="${esc(l.id)}">Edit</button> <button type="button" class="small-btn" data-del="${esc(l.id)}">Remove</button>`}</td>` : ''}</tr>`).join('')}
     </tbody></table></div>` : '<p class="muted">No supervision added for this month.</p>'}
@@ -281,8 +348,10 @@ function lineDialog(root, line, sups, redraw) {
       <label>Date <input name="on" type="date" max="${todayLocal()}" value="${esc(l.held_on || todayLocal())}" required></label>
       <label>Supervisor <select name="sup" required>${sups.map((s) => `<option value="${esc(s.id)}"${s.id === l.supervisor_id ? ' selected' : ''}>${esc(nameOf(s))}</option>`).join('')}</select></label>
       <label>Hours <input name="hours" type="number" min="0.25" max="12" step="0.25" value="${esc(l.hours ?? '')}" required></label>
+      <label>Individual or group <select name="format">${Object.entries(FORMAT).map(([k, v]) => `<option value="${k}"${(l.format || 'individual') === k ? ' selected' : ''}>${v}</option>`).join('')}</select></label>
+      <label>How <select name="mode">${Object.entries(MODE).map(([k, v]) => `<option value="${k}"${(l.mode || 'in_person') === k ? ' selected' : ''}>${v}</option>`).join('')}</select></label>
       <label>Note (optional) <input name="note" maxlength="300" value="${esc(l.note || '')}" placeholder="Overlap at school, case ABC"></label>
-      <p class="muted small" style="grid-column:1/-1">Case codes only (3 letters). Never a child's name.</p>
+      <p class="muted small" style="grid-column:1/-1">QABA: at most half of each month's supervision can be group, and each month needs one live contact (in person or live video) of 1 hour or more. Case codes only (3 letters). Never a child's name.</p>
       <div class="dlg-actions" style="grid-column:1/-1"><button type="submit" class="primary">Save and send to supervisor</button><button type="button" data-cancel>Cancel</button><span class="hr-msg small"></span></div>
     </form>`);
   const f = d.querySelector('form'); const msg = d.querySelector('.hr-msg');
@@ -291,7 +360,7 @@ function lineDialog(root, line, sups, redraw) {
     e.preventDefault();
     msg.textContent = 'Saving…'; msg.className = 'hr-msg small';
     try {
-      await api.abatLineSave({ id: l.id, supervisor_id: f.sup.value, held_on: f.on.value, hours: Number(f.hours.value), note: f.note.value.trim() });
+      await api.abatLineSave({ id: l.id, supervisor_id: f.sup.value, held_on: f.on.value, hours: Number(f.hours.value), note: f.note.value.trim(), format: f.format.value, mode: f.mode.value });
       d.close(); redraw();
     } catch (err) { msg.textContent = err.message; msg.className = 'hr-msg small error'; }
   });
@@ -306,9 +375,9 @@ export async function drawAbatConfirm(el) {
   if (!list.length) { el.innerHTML = ''; return; }
   el.innerHTML = `<section class="card">
     <h2>ABAT supervision to confirm <span class="chip warn">${list.length}</span></h2>
-    <p class="muted small">Confirm only supervision you really gave. "Send back" asks the person to fix it.</p>
-    <div class="table-wrap"><table class="team-table"><thead><tr><th>Person</th><th>Date</th><th>Hours</th><th>Note</th><th></th></tr></thead><tbody>
-      ${sortByNameKey(list).map((l) => `<tr><td>${esc(l.candidate)}</td><td>${esc(dayText(l.held_on))}</td><td>${fmtH(l.hours, 2)}</td><td>${esc(l.note || '')}</td>
+    <p class="muted small">Confirm only supervision you really gave, with the right type (individual or group, in person or video). "Send back" asks the person to fix it.</p>
+    <div class="table-wrap"><table class="team-table"><thead><tr><th>Person</th><th>Date</th><th>Type</th><th>Hours</th><th>Note</th><th></th></tr></thead><tbody>
+      ${sortByNameKey(list).map((l) => `<tr><td>${esc(l.candidate)}</td><td>${esc(dayText(l.held_on))}</td><td>${esc(lineType(l))}</td><td>${fmtH(l.hours, 2)}</td><td>${esc(l.note || '')}</td>
         <td class="hr-btns"><button type="button" class="small-btn primary" data-ok="${esc(l.id)}">${icon('check')} Confirm</button> <button type="button" class="small-btn" data-back="${esc(l.id)}">Send back</button></td></tr>`).join('')}
     </tbody></table></div><p class="hr-msg small"></p>
   </section>`;
@@ -347,7 +416,10 @@ export async function abatMonthsDialog(root, p) {
   d.innerHTML = `<div class="hr-dlg-head"><h2>${esc(nameOf(p))}: ABAT hours</h2><span class="spacer"></span>
       <button type="button" class="small-btn" data-print>Print</button><button type="button" class="small-btn" data-close>Close</button></div>
     <p class="small">${tot.months} valid months · ${fmtH(tot.hours)} direct h · ${fmtH(tot.sup, 2)} supervised h confirmed</p>
+    ${abatSummaryCard(months)}
+    <h3 class="hr-sub">All months</h3>
     ${monthsTableHtml(months)}`;
+  wireSummary(d, months);
   d.querySelector('[data-close]').onclick = () => d.close();
   d.querySelector('[data-print]').onclick = () => printAbatLog(p.id);
   wireMonthRows(d, (month) => monthDialog(root, p.id, month, months.find((m) => m.month === month)));
@@ -366,13 +438,13 @@ export async function printAbatLog(who) {
     <h2>ABAT supervised fieldwork log</h2>
     <p class="rec-sub">${esc(info.full_name)}${info.nickname ? ` (${esc(info.nickname)})` : ''} · ${esc(KIND[info.kind])} · hours from ${esc(dayText(info.since))} · printed ${esc(dayText(todayLocal()))}</p>
     <p class="small">${esc(ABAT_RULE)} Transfer these numbers to QABA's own monthly supervision log / verification form.</p>
-    <table><thead><tr><th>Month</th><th>Direct h</th><th>Counted h</th><th>Supervision needed</th><th>Supervision confirmed</th><th>Status</th></tr></thead><tbody>
-      ${asc.map((m) => `<tr><td>${esc(monthLabel(m.month))}</td><td>${m.status === 'no_hours' ? '–' : fmtH(m.direct, 2)}</td><td>${m.status === 'no_hours' ? '–' : fmtH(m.counted, 2)}</td><td>${fmtH(m.needed, 2)}</td><td>${fmtH(m.confirmed, 2)}</td><td>${esc((STATUS[m.status] || ['', m.status])[1])}</td></tr>`).join('')}
-      <tr><td><b>Valid months: ${tot.months}</b></td><td></td><td><b>${fmtH(tot.hours, 2)}</b></td><td></td><td><b>${fmtH(tot.sup, 2)}</b></td><td></td></tr>
+    <table><thead><tr><th>Month</th><th>Direct h</th><th>Counted h</th><th>Supervision needed</th><th>Supervision confirmed</th><th>Group h</th><th>Live 1 h+</th><th>Status</th></tr></thead><tbody>
+      ${asc.map((m) => `<tr><td>${esc(monthLabel(m.month))}</td><td>${m.status === 'no_hours' ? '–' : fmtH(m.direct, 2)}</td><td>${m.status === 'no_hours' ? '–' : fmtH(m.counted, 2)}</td><td>${fmtH(m.needed, 2)}</td><td>${fmtH(m.confirmed, 2)}</td><td>${fmtH(m.group_confirmed, 2)}</td><td>${m.live_confirmed ? 'Yes' : 'No'}</td><td>${esc((STATUS[m.status] || ['', m.status])[1])}</td></tr>`).join('')}
+      <tr><td><b>Valid months: ${tot.months}</b></td><td></td><td><b>${fmtH(tot.hours, 2)}</b></td><td></td><td><b>${fmtH(tot.sup, 2)}</b></td><td></td><td></td><td></td></tr>
     </tbody></table>
     <h3>Supervision sessions</h3>
-    <table><thead><tr><th>Date</th><th>Supervisor</th><th>Hours</th><th>Note</th><th>Confirmed</th></tr></thead><tbody>
-      ${lines.length ? lines.map((l) => `<tr><td>${esc(dayText(l.held_on))}</td><td>${esc(l.supervisor)}</td><td>${fmtH(l.hours, 2)}</td><td>${esc(l.note || '')}</td><td>${l.confirmed_at ? esc(dayText(l.confirmed_at)) : 'Not yet'}</td></tr>`).join('') : '<tr><td colspan="5">None</td></tr>'}
+    <table><thead><tr><th>Date</th><th>Supervisor</th><th>Type</th><th>Hours</th><th>Note</th><th>Confirmed</th></tr></thead><tbody>
+      ${lines.length ? lines.map((l) => `<tr><td>${esc(dayText(l.held_on))}</td><td>${esc(l.supervisor)}</td><td>${esc(lineType(l))}</td><td>${fmtH(l.hours, 2)}</td><td>${esc(l.note || '')}</td><td>${l.confirmed_at ? esc(dayText(l.confirmed_at)) : 'Not yet'}</td></tr>`).join('') : '<tr><td colspan="6">None</td></tr>'}
     </tbody></table>
     <div class="hr-signs"><p>${info.kind === 'candidate' ? 'ABAT candidate' : 'ABAT'}: ______________________ Date: __________</p><p>Supervisor: ______________________ Date: __________</p></div>
   </div>`;

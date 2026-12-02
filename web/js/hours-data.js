@@ -26,7 +26,7 @@ export const hoursApi = {
   abatSetSupervisor: (who, on) => supa.rpc('abat_set_supervisor', { p_who: who, p_on: on }).then(must),
   abatSetPerson: (who, kind, since) => supa.rpc('abat_set_person', { p_who: who, p_kind: kind, p_since: since }).then(must),
   abatSetContract: (cand, sup, on, since) => supa.rpc('abat_set_contract', { p_candidate: cand, p_supervisor: sup, p_on: on, p_since: since }).then(must),
-  abatLineSave: (l) => supa.rpc('abat_line_save', { p_id: l.id || null, p_supervisor: l.supervisor_id, p_on: l.held_on, p_hours: l.hours, p_note: l.note || null }).then(must),
+  abatLineSave: (l) => supa.rpc('abat_line_save', { p_id: l.id || null, p_supervisor: l.supervisor_id, p_on: l.held_on, p_hours: l.hours, p_note: l.note || null, p_format: l.format || 'individual', p_mode: l.mode || 'in_person' }).then(must),
   abatLineDelete: (id) => supa.rpc('abat_line_delete', { p_id: id }).then(must),
   abatConfirm: (id, ok, note = null) => supa.rpc('abat_line_confirm', { p_id: id, p_ok: ok, p_note: note }).then(must),
   abatLines: (who, month = null) => supa.rpc('abat_lines', { p_who: who, p_month: month }).then(must),
@@ -47,20 +47,24 @@ export const monthLabel = (iso, short = false) => new Date(`${String(iso).slice(
   .toLocaleDateString('en-GB', { month: short ? 'short' : 'long', year: 'numeric' });
 export const nameOf = (p) => p?.nickname || p?.full_name || '';
 
-// Totals for one person: { lifetime, therapy, shadow, clinic, supervision, years: [{year, monthly, summary, note}], best }
+// Totals for one person: { lifetime, therapy, shadow, clinic, supervision, years: [{year, monthly, summary, note}], best, sup }
+// Supervisors (Songg, 2026-12-02): their main number, badges and By year count
+// direct + supervision (a month saved with rank 'supervisor' adds its supervision).
 export function hoursTotals(months = [], years = []) {
-  const t = { lifetime: 0, therapy: 0, shadow: 0, clinic: 0, supervision: 0, qcd: 0, summaryDirect: 0, best: null, byYear: new Map() };
+  const sup = months.some((m) => m.rank === 'supervisor');
+  const t = { lifetime: 0, therapy: 0, shadow: 0, clinic: 0, supervision: 0, qcd: 0, summaryDirect: 0, best: null, byYear: new Map(), sup };
   const yr = (y) => { if (!t.byYear.has(y)) t.byYear.set(y, { year: y, monthly: 0, summary: 0, note: null, supervision: 0 }); return t.byYear.get(y); };
   for (const m of months) {
-    const d = n(m.therapy) + n(m.shadow) + n(m.clinic);
+    const d = n(m.therapy) + n(m.shadow) + n(m.clinic) + (m.rank === 'supervisor' ? n(m.supervision) : 0);
     t.therapy += n(m.therapy); t.shadow += n(m.shadow); t.clinic += n(m.clinic); t.supervision += n(m.supervision); t.qcd += n(m.qcd);
     t.lifetime += d;
     const y = yr(Number(String(m.month).slice(0, 4))); y.monthly += d; y.supervision += n(m.supervision);
     if (d > 0 && (!t.best || d > t.best.direct)) t.best = { month: m.month, direct: d };
   }
   for (const s of years) {
-    t.lifetime += n(s.direct); t.summaryDirect += n(s.direct); t.supervision += n(s.supervision); t.qcd += n(s.qcd);
-    const y = yr(Number(s.year)); y.summary += n(s.direct); y.note = s.note; y.supervision += n(s.supervision);
+    const d = n(s.direct) + (sup ? n(s.supervision) : 0);
+    t.lifetime += d; t.summaryDirect += d; t.supervision += n(s.supervision); t.qcd += n(s.qcd);
+    const y = yr(Number(s.year)); y.summary += d; y.note = s.note; y.supervision += n(s.supervision);
   }
   t.years = [...t.byYear.values()].sort((a, b) => a.year - b.year);
   return t;

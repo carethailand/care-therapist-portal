@@ -2050,6 +2050,19 @@ a.lh-tool:hover { border-color: var(--line-strong); background: var(--surface-ra
 .hr-kpi.hr-main b { color: var(--accent); }
 .hr-kpi.hr-supkpi { border: 1px dashed var(--line); }
 .hr-kpi small { font-size: .72rem; }
+.hr-sum-card { border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 10px 12px; margin: 10px 0; }
+.hr-sum-head { display: flex; align-items: center; gap: 8px; }
+.hr-reqs { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+.hr-req { background: var(--bg); border-radius: var(--radius-sm); padding: 10px 12px; }
+.hr-req h3 { margin: 0 0 6px; font-size: .95rem; }
+.hr-req ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.hr-tick { display: flex; gap: 8px; align-items: flex-start; font-size: .9rem; }
+.hr-tick-i { flex: none; width: 20px; height: 20px; border-radius: 50%; display: inline-grid; place-items: center; font-weight: 700; font-size: .8rem; }
+.hr-tick-i svg { width: 14px; height: 14px; }
+.hr-tick.ok .hr-tick-i { background: color-mix(in srgb, var(--ok) 18%, transparent); color: var(--ok); }
+.hr-tick.wait .hr-tick-i { background: var(--warn-bg); color: var(--warn-ink); }
+.hr-tick.bad .hr-tick-i { background: color-mix(in srgb, var(--error) 14%, transparent); color: var(--error); }
+.hr-tick.bad { color: var(--error); }
 .hr-next { margin: 8px 0 4px; }
 .hr-bar { height: 8px; border-radius: 999px; background: var(--line); overflow: hidden; }
 .hr-bar span { display: block; height: 100%; background: var(--accent-fill, var(--accent)); }
