@@ -34,12 +34,13 @@ export function hoursCardHtml(t, { title = 'Direct hours', showSup = false, empt
   const maxYear = Math.max(1, ...t.years.map((y) => y.monthly + y.summary));
   return `<section class="card hr-card">
     <h2>${esc(title)}</h2>
-    <p class="muted small">Therapy, school shadow and clinic hours with children, from Admin's final monthly hours sheet.</p>
+    <p class="muted small">${showSup ? 'Therapy and school shadow' : 'Therapy, school shadow and clinic'} hours with children, from Admin's final monthly hours sheet.</p>
     <div class="hr-kpis">
       <div class="hr-kpi hr-main"><span>All direct hours</span><b>${fmtH(t.lifetime)} h</b></div>
       <div class="hr-kpi"><span>Therapy</span><b>${fmtH(t.therapy)} h</b></div>
       <div class="hr-kpi"><span>Shadow</span><b>${fmtH(t.shadow)} h</b></div>
-      <div class="hr-kpi"><span>Clinic</span><b>${fmtH(t.clinic)} h</b></div>
+      ${!showSup || t.clinic ? `<div class="hr-kpi"><span>Clinic</span><b>${fmtH(t.clinic)} h</b></div>` : ''}
+      ${showSup ? `<div class="hr-kpi hr-supkpi"><span>Supervision</span><b>${fmtH(t.supervision)} h</b><small class="muted">not in direct hours</small></div>` : ''}
     </div>
     ${t.summaryDirect ? `<p class="muted small">Includes ${fmtH(t.summaryDirect)} h from past-year summaries (not split by type).</p>` : ''}
     ${next ? `<p class="small hr-next">Next badge: <b>${next.toLocaleString('en-GB')} h</b> · ${fmtH(next - t.lifetime)} h to go</p>
@@ -53,7 +54,6 @@ export function hoursCardHtml(t, { title = 'Direct hours', showSup = false, empt
         <span class="muted small">${y.year}</span></div>`).join('')}</div>
       <p class="muted small hr-legend"><span class="hr-key hr-mon"></span> monthly from Admin <span class="hr-key hr-sum"></span> past-year summary</p>` : ''}
     ${t.best ? `<p class="small">Best month: <b>${esc(monthLabel(t.best.month))}</b> · ${fmtH(t.best.direct)} h</p>` : ''}
-    ${showSup && t.supervision ? `<p class="small hr-supline">${icon('users')} Supervision you gave: <b>${fmtH(t.supervision)} h</b> <span class="muted">(incl. overlap and clinic as supervisor; not counted in direct hours)</span></p>` : ''}
     ${t.qcd ? `<p class="small hr-supline">${icon('user-check')} QCD hours (quality checks for therapists): <b>${fmtH(t.qcd)} h</b> <span class="muted">(not counted in direct hours)</span></p>` : ''}
   </section>`;
 }
@@ -118,11 +118,14 @@ async function personHours(root, p, { canEditYears, onChange }) {
   months.sort((a, b) => b.month.localeCompare(a.month));
   years.sort((a, b) => b.year - a.year);
   const t = hoursTotals(months, years);
+  const sup = months.some((m) => m.rank === 'supervisor');
+  const clin = !sup || months.some((m) => n(m.clinic));
+  const supCol = sup || months.some((m) => n(m.supervision));
   d.innerHTML = `<div class="hr-dlg-head"><h2>${esc(nameOf(p))}</h2><span class="spacer"></span><button type="button" class="small-btn" data-close>Close</button></div>
-    ${hoursCardHtml(t, { title: 'Direct hours', showSup: true, empty: 'No hours saved yet.' })}
+    ${hoursCardHtml(t, { title: 'Direct hours', showSup: sup, empty: 'No hours saved yet.' })}
     <section class="card"><h2>Month by month</h2>
-      ${months.length ? `<div class="table-wrap"><table class="team-table"><thead><tr><th>Month</th><th>Therapy</th><th>Shadow</th><th>Clinic</th><th>Direct</th><th>Supervision</th><th>QCD</th></tr></thead><tbody>
-        ${months.map((m) => `<tr><td>${esc(monthLabel(m.month, true))}</td><td>${fmtH(m.therapy, 2)}</td><td>${fmtH(m.shadow, 2)}</td><td>${fmtH(m.clinic, 2)}</td><td><b>${fmtH(m.direct, 2)}</b></td><td>${n(m.supervision) ? fmtH(m.supervision, 2) : '–'}</td><td>${n(m.qcd) ? fmtH(m.qcd, 2) : '–'}</td></tr>`).join('')}
+      ${months.length ? `<div class="table-wrap"><table class="team-table"><thead><tr><th>Month</th><th>Therapy</th><th>Shadow</th>${clin ? '<th>Clinic</th>' : ''}<th>Direct</th>${supCol ? '<th>Supervision</th>' : ''}<th>QCD</th></tr></thead><tbody>
+        ${months.map((m) => `<tr><td>${esc(monthLabel(m.month, true))}</td><td>${fmtH(m.therapy, 2)}</td><td>${fmtH(m.shadow, 2)}</td>${clin ? `<td>${fmtH(m.clinic, 2)}</td>` : ''}<td><b>${fmtH(m.direct, 2)}</b></td>${supCol ? `<td>${n(m.supervision) ? fmtH(m.supervision, 2) : '–'}</td>` : ''}<td>${n(m.qcd) ? fmtH(m.qcd, 2) : '–'}</td></tr>`).join('')}
       </tbody></table></div>` : '<p class="muted">No months saved yet.</p>'}
     </section>
     <section class="card"><h2>Past years (summaries)</h2>

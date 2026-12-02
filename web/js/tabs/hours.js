@@ -68,10 +68,11 @@ async function drawMine(el, me, roles) {
   const t = hoursTotals(months, years);
   const showSup = roles.includes('supervisor');
   const showQcd = showSup || roles.includes('qcd') || t.qcd > 0;
+  const clin = !showSup || months.some((m) => n(m.clinic));         // a supervisor's clinic counts as supervision
   el.innerHTML = `${hoursCardHtml(t, { showSup })}
     <section class="card"><h2>Month by month</h2>
-      ${months.length ? `<div class="table-wrap"><table class="team-table"><thead><tr><th>Month</th><th>Therapy</th><th>Shadow</th><th>Clinic</th><th>Direct</th>${showSup ? '<th>Supervision</th>' : ''}${showQcd ? '<th>QCD</th>' : ''}</tr></thead><tbody>
-        ${months.map((m) => `<tr><td>${esc(monthLabel(m.month))}</td><td>${fmtH(m.therapy, 2)}</td><td>${fmtH(m.shadow, 2)}</td><td>${fmtH(m.clinic, 2)}</td><td><b>${fmtH(m.direct, 2)}</b></td>
+      ${months.length ? `<div class="table-wrap"><table class="team-table"><thead><tr><th>Month</th><th>Therapy</th><th>Shadow</th>${clin ? '<th>Clinic</th>' : ''}<th>Direct</th>${showSup ? '<th>Supervision</th>' : ''}${showQcd ? '<th>QCD</th>' : ''}</tr></thead><tbody>
+        ${months.map((m) => `<tr><td>${esc(monthLabel(m.month))}</td><td>${fmtH(m.therapy, 2)}</td><td>${fmtH(m.shadow, 2)}</td>${clin ? `<td>${fmtH(m.clinic, 2)}</td>` : ''}<td><b>${fmtH(m.direct, 2)}</b></td>
           ${showSup ? `<td>${n(m.supervision) ? fmtH(m.supervision, 2) : '–'}</td>` : ''}${showQcd ? `<td>${n(m.qcd) ? fmtH(m.qcd, 2) : '–'}</td>` : ''}</tr>`).join('')}
       </tbody></table></div>` : '<p class="muted">No months yet. Admin adds them once a month from the final hours sheet.</p>'}
       ${showSup ? '<p class="muted small">As a supervisor, your Overlap and Clinic hours count as Supervision.</p>' : ''}

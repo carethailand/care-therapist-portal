@@ -2048,6 +2048,8 @@ a.lh-tool:hover { border-color: var(--line-strong); background: var(--surface-ra
 .hr-kpi b { font-size: 1.25rem; font-weight: 600; }
 .hr-kpi.hr-main { background: var(--accent-soft); }
 .hr-kpi.hr-main b { color: var(--accent); }
+.hr-kpi.hr-supkpi { border: 1px dashed var(--line); }
+.hr-kpi small { font-size: .72rem; }
 .hr-next { margin: 8px 0 4px; }
 .hr-bar { height: 8px; border-radius: 999px; background: var(--line); overflow: hidden; }
 .hr-bar span { display: block; height: 100%; background: var(--accent-fill, var(--accent)); }
