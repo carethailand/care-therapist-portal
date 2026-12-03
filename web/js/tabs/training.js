@@ -390,7 +390,8 @@ const domainOf = (it) => (/domain\s+([A-Z])\b/i.exec(it.note ?? '') || [])[1]?.t
 const hoursOf = (it) => Number((/([\d.]+)\s*h\b/.exec(it.note ?? '') || [])[1] || 0);
 const metaOf = (it) => (domainOf(it) ? String(it.note ?? '') : '');
 
-function lessonAction(it) {
+function lessonAction(it, enr) {
+  if (it.locked) return `<span class="muted small nowrap" title="${enr ? 'The course time has ended' : 'Opens when an admin assigns you to the course'}">${icon('lock')} ${enr ? 'Closed' : 'Assigned learners only'}</span>`;
   const url = safeUrl(it.url);
   if (it.kind === 'video' && !url) return '<span class="muted small nowrap">Link from Admin</span>';
   if (it.kind === 'document' && it.body) return `<button type="button" class="small-btn" data-read="${esc(it.id)}">Read</button>`;
@@ -417,7 +418,7 @@ function lessonRow(it, enr, ico = null) {
       ${sub ? `<span class="lesson-sub">${esc(sub)}</span>` : ''}
       ${meta ? `<span class="lesson-meta">${esc(meta)}</span>` : ''}
     </span>
-    <span class="lesson-act">${lessonAction(it)}${tick}</span>
+    <span class="lesson-act">${lessonAction(it, enr)}${tick}</span>
   </li>`;
 }
 

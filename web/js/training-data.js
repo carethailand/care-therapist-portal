@@ -19,11 +19,15 @@ function friendly(error) {
 // Content (everyone signed in)
 // ---------------------------------------------------------------------------
 export async function loadContent() {
-  const [programs, steps, items] = await Promise.all([
+  const [programs, steps, items, links] = await Promise.all([
     supa.from('training_programs').select('*').order('sort_order').then(must),
     supa.from('training_steps').select('id,program_key,sort_order,kind,title,details,config').order('sort_order').then(must),
-    supa.from('training_items').select('id,step_id,sort_order,title,url,kind,note,body').order('sort_order').then(must),
+    supa.from('training_items').select('id,step_id,sort_order,title,kind,note,body').order('sort_order').then(must),
+    // Links come separately (Portal 078): ABAT links only for people who may watch.
+    supa.rpc('training_item_links').then(must),
   ]);
+  const byId = new Map((links ?? []).map((l) => [l.id, l]));
+  for (const it of items) { const l = byId.get(it.id); it.url = l?.url ?? null; it.locked = !!l?.locked; }
   return { programs, steps, items };
 }
 

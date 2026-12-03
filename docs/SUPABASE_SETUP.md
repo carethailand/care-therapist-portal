@@ -846,3 +846,14 @@ Run `supabase/migrations/20261120005800_care_board.sql` after Step 57, then publ
 - A month is valid for QABA when: 20–140 direct hours (over 140 counts as 140), supervision at least 5% and confirmed, group supervision at most half, and at least one live contact (in person or live video) of 1 hour or more.
 - **My ABAT hours** (and the team's ABAT months window) show a month summary with ticks and ‹ › to move between months. The printed QABA log has Type, Group h and Live 1 h+ columns.
 - Hours tab: a supervisor's main number, badges and By year now count direct + supervision hours.
+
+## Step 78 — ABAT course links locked (added 2026-12-03)
+
+1. **Run** `supabase/migrations/20261203007800_abat_links_locked.sql` (after 077). The last lines list the columns the browser can read. `url` should **not** be in the list.
+2. **Publish** the app (Q42).
+
+- ABAT lesson links (Canva videos and any other links) open only for **Admin**, **supervisors** (for teaching) and **learners on ABAT Coursework that is still running** (not finished, finish date not passed).
+- Everyone else still sees the lesson titles, with 🔒 **Assigned learners only** (preview) or 🔒 **Closed** (finished or finish date passed). An admin extension of the finish date opens the links again.
+- The database no longer sends ABAT links to anyone else, so they can't be found by looking behind the page.
+- Readings and policies (text inside the Portal) stay open. Other programmes are unchanged.
+- **Canva:** anyone who already copied a link can still open it while the design is set to "Anyone with the link". The Portal can't change that.
