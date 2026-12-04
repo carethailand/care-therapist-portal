@@ -126,7 +126,8 @@ async function chosenBadges(me) {
     const row = people.find((p) => p.id === me.id);
     const badge = all.find((b) => b.id === me.id) || {};
     if (!row || !(badge.showcase || []).length) return [];
-    return cardBadges(row, badge).shown.filter((b) => badge.showcase.includes(b.key));
+    return cardBadges(row, badge).shown.filter((b) => badge.showcase.includes(b.key)
+      || (b.key.startsWith('hours-') && badge.showcase.some((k) => k.startsWith('hours-'))));
   } catch {
     return [];
   }

@@ -27,6 +27,8 @@ From **Vecteezy.com** (free licence: credit "Vecteezy.com" with a link where pos
 | `../milestones/*.svg` (years, probation, longest) | "A set of blason icons" (Vecteezy 122800) | Shapes taken from the vector file, recoloured for CARE; stars (= years), numbers, ribbon words, crowns and the check mark added |
 | `../stickers/*.png` | "Kids motivational school reward stickers and encouragement" (Vecteezy 48915603) and "Set of motivational reward stickers with cartoon characters" (Vecteezy 79455394) | Each sticker cut out as a round transparent image |
 | `../milestones/senior-training.svg`, `qcd-training.svg`, `supervisor.svg` | "Award certificate vector icon" (Vecteezy 2413310) | Redrawn in CARE's thin-line style from the vector file: silver (Senior), gold (QCD) and prism (Supervisor); background and thick outlines removed |
+| `../milestones/hours-100.svg` … `hours-750.svg` (rosettes) | "Anniversary badges" (Vecteezy 114168) | Rosette shape taken from the vector file, recoloured iron / bronze / silver / gold; numbers, "HOURS" ribbon, light and shadow added |
+| `../milestones/hours-1000.svg` … `hours-10000.svg` (wings) | "Awarding a quality seal of approval graphic" (Vecteezy 55262624) | Emblem taken from the vector file and recoloured for each level; the feathers redrawn so the wings grow, glowing stars, gold rays, ribbon words, light and shadow added |
 
 ## Learning Hub tree art (added 2026-11-17)
 

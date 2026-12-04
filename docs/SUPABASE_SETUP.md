@@ -857,3 +857,14 @@ Run `supabase/migrations/20261120005800_care_board.sql` after Step 57, then publ
 - The database no longer sends ABAT links to anyone else, so they can't be found by looking behind the page.
 - Readings and policies (text inside the Portal) stay open. Other programmes are unchanged.
 - **Canva:** anyone who already copied a link can still open it while the design is set to "Anyone with the link". The Portal can't change that.
+
+## Step 79 — Hours badges (added 2026-12-04)
+
+1. **Run** `supabase/migrations/20261204007900_hours_badges.sql` (after 078). The last lines list each person with hours: their field hours and highest hours badge (0 = none yet).
+2. **Publish** the app (Q45).
+
+- Field hours (Therapy + Shadow + Clinic; supervisors also count Supervision, same as the Hours tab) now earn real badges: **rosettes** at 100 (iron), 250 (bronze), 500 (silver), 750 (gold), then **wings** every 1,000 hours up to 10,000 (Teal, Emerald, Platinum, Sky, Diamond, Amethyst, Royal purple, Ruby, Crimson, Radiant). Each 1,000 hours one more star lights up and the wings grow.
+- **My Journey → My badges** shows every hours badge earned, plus the next one (locked). The **Hours tab** shows them too.
+- **Edit my card** offers only your highest hours badge. Once it's on your card it moves up by itself.
+- **CARE board** announces the first rosette (100 h) and every new pair of wings. Hours badges people already had on the day this ran are saved quietly (no news).
+- The database only shares each person's highest hours badge, never their actual hours.

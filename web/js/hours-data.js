@@ -35,8 +35,16 @@ export const hoursApi = {
   abatPrintInfo: (who) => supa.rpc('abat_print_info', { p_who: who }).then(must),
 };
 
-// Badges for direct hours.
-export const HOUR_MILESTONES = [100, 250, 500, 1000, 1500, 2000, 3000, 4000, 5000];
+// Hours badges (Portal 079): rosettes 100–750, then wings every 1,000 up to 10,000.
+// Same list as private.hours_badge() in the database.
+export const HOUR_MILESTONES = [100, 250, 500, 750, 1000, 2000, 3000, 4000, 5000, 6000, 7000, 8000, 9000, 10000];
+export const HOUR_NAMES = {
+  100: 'Iron rosette', 250: 'Bronze rosette', 500: 'Silver rosette', 750: 'Gold rosette',
+  1000: 'Teal wings', 2000: 'Emerald wings', 3000: 'Platinum wings', 4000: 'Sky wings', 5000: 'Diamond wings',
+  6000: 'Amethyst wings', 7000: 'Royal purple wings', 8000: 'Ruby wings', 9000: 'Crimson wings', 10000: 'Radiant wings',
+};
+// What a badge says under its name, e.g. "Teal wings · 1 star lit".
+export const hoursAbout = (n) => (n >= 1000 ? `${HOUR_NAMES[n]} · ${n / 1000} star${n > 1000 ? 's' : ''} lit` : HOUR_NAMES[n]);
 
 export const n = (v) => Number(v) || 0;
 export const fmtH = (v, d = 1) => {

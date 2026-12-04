@@ -1,4 +1,4 @@
-// Milestone badges: Passed probation, years at CARE, Longest-serving therapist.
+// Milestone badges: Passed probation, years at CARE, Longest-serving therapist, hours (Portal 079).
 // They unlock by themselves from what the Staff screen already keeps:
 //   * Passed probation: journey stage is "Therapist" (active)
 //   * 1, 2, 3, 4, 5, 7, 10 years: counted from the Start date
@@ -9,6 +9,7 @@
 import { supa } from './supabase.js';
 import { todayLocal } from './ui.js';
 import { rankOf } from './labels.js';
+import { HOUR_MILESTONES, hoursAbout } from './hours-data.js';
 
 export const YEARS = [1, 2, 3, 4, 5, 7, 10];
 const WORD = { 3: 'Hat trick', 5: 'High five', 10: 'Legend' };
@@ -66,6 +67,12 @@ function achievements(a = {}, clinical = true) {
   for (const g of GIVEN) {
     if (Number(a.gifts?.[g.key]) > 0) out.push({ key: g.key, label: g.label, img: file(g.key), earned: true, on: null, lockText: 'Given', about: g.about });
   }
+  // Hours badges (Portal 079): a.hours = the highest one reached (0 = none). All earned
+  // ones show in My Journey, plus the next one (locked) for therapist ranks or anyone with hours.
+  const hrs = Number(a.hours) || 0;
+  for (const n of HOUR_MILESTONES.filter((m) => m <= hrs)) out.push(hoursBadge(n, true));
+  const hNext = HOUR_MILESTONES.find((m) => m > hrs);
+  if (hNext && (clinical || hrs)) out.push(hoursBadge(hNext, false));
   for (const f of FAMILY) {
     const have = Number(a[f.key]) || 0;
     const next = TIER.find((n) => n > have);
@@ -74,6 +81,12 @@ function achievements(a = {}, clinical = true) {
   }
   return out;
 }
+
+function hoursBadge(n, earned) {
+  return { key: `hours-${n}`, hours: n, label: hoursLabel(n), img: file(`hours-${n}`), earned, on: null, about: hoursAbout(n),
+    lockText: `Reach ${n.toLocaleString('en-GB')} field hours (Therapy + Shadow + Clinic)` };
+}
+const hoursLabel = (n) => `${n.toLocaleString('en-GB')} field hours`;
 
 // ISO date + n years (29 Feb → 1 Mar in other years).
 function addYears(iso, n) {
@@ -164,7 +177,7 @@ export async function isLongest(me) {
 // 5 to show; badges not earned are never shown, even if chosen.
 // ---------------------------------------------------------------------------
 export const SHOW_MAX = 5;
-const ACH_KEY = /^(explorer|all-set|abat|safmeds|(resources|logs|kudos|thanked)-\d+|school-shadow|supporter|stimuli-master|unshakable|scheduler|centre-manager|assistant)$/;   // newest is shown with longest
+const ACH_KEY = /^(explorer|all-set|abat|safmeds|(resources|logs|kudos|thanked|hours)-\d+|school-shadow|supporter|stimuli-master|unshakable|scheduler|centre-manager|assistant)$/;   // newest is shown with longest
 const TRAINING = [
   { key: 'supervisor', label: 'Supervisor Training' },
   { key: 'qcd-training', label: 'QCD Training' },
@@ -186,7 +199,10 @@ export function earnedBadges(p, extra = {}) {
     if (p.years != null && p.years >= n) out.push({ key: `year-${n}`, years: n, img: file(`year-${n}`), label: `${n} year${n > 1 ? 's' : ''} at CARE`, word: WORD[n] || '' });
   }
   if (p.probation_passed) out.push({ key: 'probation', img: file('probation'), label: 'Passed probation' });
-  out.push(...achievements(extra, THERAPIST_RANKS.includes(r)).filter((m) => m.earned).map(({ key, img, label, word, about }) => ({ key, img, label, word, about })));
+  const ach = achievements(extra, THERAPIST_RANKS.includes(r)).filter((m) => m.earned);
+  // Hours: only the highest one can be shown or picked (Songg, 2026-12-04).
+  const topHours = Math.max(0, ...ach.filter((m) => m.hours).map((m) => m.hours));
+  out.push(...ach.filter((m) => !m.hours || m.hours === topHours).map(({ key, img, label, word, about }) => ({ key, img, label, word, about })));
   return out;
 }
 
@@ -195,7 +211,9 @@ export function earnedBadges(p, extra = {}) {
 // { shown, more } where more = how many earned badges aren't shown.
 export function cardBadges(p, extra = {}) {
   const all = earnedBadges(p, extra);
-  const pick = (extra.showcase || []).map((k) => all.find((b) => b.key === k)).filter(Boolean);
+  // A chosen hours badge always shows the person's highest one (it moves up by itself).
+  const topH = all.find((b) => b.key.startsWith('hours-'));
+  const pick = (extra.showcase || []).map((k) => all.find((b) => b.key === k) || (k.startsWith('hours-') ? topH : null)).filter(Boolean);
   let shown = pick;
   if (!pick.length) {
     const latestYear = all.find((b) => b.years);
@@ -220,6 +238,8 @@ export function badgeInfo(key) {
   if (NAMED[key]) return { label: NAMED[key], img: file(key), about: NAMED_ABOUT[key] };
   let m = /^year-(\d+)$/.exec(key);
   if (m) { const n = Number(m[1]); return { label: `${n} year${n > 1 ? 's' : ''} at CARE`, img: file(key), word: WORD[n] || '' }; }
+  m = /^hours-(\d+)$/.exec(key);
+  if (m) { const n = Number(m[1]); return { label: hoursLabel(n), img: file(key), about: hoursAbout(n) }; }
   m = /^(resources|logs|kudos|thanked)-(\d+)$/.exec(key);
   if (m) { const f = FAMILY.find((x) => x.key === m[1]); return { label: f.label(Number(m[2])), img: file(key) }; }
   return { label: key, img: file(key) };

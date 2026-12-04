@@ -8,7 +8,7 @@
 // The database decides who sees what; these pages only show it.
 import { esc, todayLocal, sortByName } from './ui.js';
 import { icon } from './icons.js';
-import { hoursApi as api, hoursTotals, HOUR_MILESTONES, fmtH, monthLabel, nameOf, n } from './hours-data.js';
+import { hoursApi as api, hoursTotals, HOUR_MILESTONES, hoursAbout, fmtH, monthLabel, nameOf, n } from './hours-data.js';
 
 const dayText = (iso) => (iso ? new Date(`${String(iso).slice(0, 10)}T00:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
 const KIND = { candidate: 'ABAT candidate', certified: 'Certified ABAT' };
@@ -44,10 +44,13 @@ export function hoursCardHtml(t, { title = 'Direct hours', showSup = false, empt
     </div>
     ${t.summaryDirect ? `<p class="muted small">Includes ${fmtH(t.summaryDirect)} h from past-year summaries (not split by type).</p>` : ''}
     ${t.sup ? '<p class="muted small">As a supervisor, your badges count direct hours plus supervision hours.</p>' : ''}
-    ${next ? `<p class="small hr-next">Next badge: <b>${next.toLocaleString('en-GB')} h</b> · ${fmtH(next - t.lifetime)} h to go</p>
+    ${next ? `<p class="small hr-next">Next badge: <b>${next.toLocaleString('en-GB')} h</b> (${esc(hoursAbout(next))}) · ${fmtH(next - t.lifetime)} h to go</p>
       <div class="hr-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="Progress to ${next} hours"><span style="width:${pct}%"></span></div>`
     : '<p class="small hr-next"><b>Every hours badge earned.</b> Amazing work.</p>'}
-    <div class="hr-badges">${HOUR_MILESTONES.map((m) => `<span class="chip${t.lifetime >= m ? ' ok' : ''}">${t.lifetime >= m ? icon('award') : ''}${m.toLocaleString('en-GB')} h</span>`).join('')}</div>
+    <div class="hr-badges">${HOUR_MILESTONES.filter((m) => m <= t.lifetime || m === next).map((m) => {
+      const lbl = `${m.toLocaleString('en-GB')} field hours · ${hoursAbout(m)}`;
+      return `<figure class="hr-badge${t.lifetime >= m ? '' : ' locked'}" title="${esc(t.lifetime >= m ? lbl : `Next: ${lbl}`)}"><img src="assets/milestones/hours-${m}.svg" alt="${esc(lbl)}" loading="lazy"><figcaption>${m.toLocaleString('en-GB')} h</figcaption></figure>`;
+    }).join('')}</div>
     ${t.years.length ? `<h3 class="hr-sub">By year</h3>
       <div class="hr-years">${t.years.map((y) => `<div class="hr-year" title="${esc(`${y.year}: ${fmtH(y.monthly + y.summary)} h`)}">
         <b>${fmtH(y.monthly + y.summary, 0)}</b>
