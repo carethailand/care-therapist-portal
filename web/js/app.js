@@ -7,6 +7,16 @@ import { loadMe, loadRoles, loadModules } from './data.js';
 import { $, esc, showView, setMessage } from './ui.js';
 import { icon } from './icons.js';
 import * as theme from './theme.js';
+import './dialog-close.js';
+
+// Fixed page frame (Q43): tab content scrolls inside #page-scroll. If a browser
+// still has an older index.html without it, build it here.
+if (!document.getElementById('page-scroll')) {
+  const box = document.createElement('div');
+  box.id = 'page-scroll';
+  $('#panel').before(box);
+  box.append($('#panel'), $('#view-app > footer'));
+}
 
 // Built tabs. Anything not listed here renders the "coming soon" card.
 // ?v=<version> makes the browser fetch a page's new code after each update
@@ -254,6 +264,7 @@ async function route() {
   if (!state.me) return;
   const want = window.location.hash.startsWith('#/') ? window.location.hash.slice(2) : '';
   const panel = $('#panel');
+  $('#page-scroll').scrollTop = 0;   // a new tab starts at the top
 
   if (want.startsWith('admin/')) {
     const page = ADMIN_PAGES[want.slice(6)];

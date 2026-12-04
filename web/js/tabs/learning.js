@@ -366,7 +366,7 @@ function topicCard(t, manage) {
 }
 
 function wireTopics(body) {
-  for (const b of body.querySelectorAll('[data-topic]')) b.addEventListener('click', () => { openTopic = b.dataset.topic; draw(); window.scrollTo(0, 0); });
+  for (const b of body.querySelectorAll('[data-topic]')) b.addEventListener('click', () => { openTopic = b.dataset.topic; draw(); document.getElementById('page-scroll')?.scrollTo(0, 0); });
   for (const b of body.querySelectorAll('[data-done]')) b.addEventListener('click', () => doneDialog(b.dataset.done));
 }
 
