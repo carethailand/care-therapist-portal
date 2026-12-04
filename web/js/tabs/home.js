@@ -4,7 +4,7 @@
 import { esc, fmtDate, todayLocal } from '../ui.js';
 import { rankOf, RANK_LABEL, OFFICE_ROLES, roleLabel, BADGE_FILE } from '../labels.js';
 import { icon } from '../icons.js';
-import { milestones, showcase, isLongest, milestoneEligible } from '../milestones.js';
+import { milestones, showcase, isLongest, milestoneEligible, cardBadges } from '../milestones.js';
 import { ART_CREDIT } from '../stickers.js';
 
 const LEVELS = {
@@ -104,13 +104,32 @@ export async function render(panel, { me, roles, visible = [], canAdmin = false 
 
 async function drawMilestones(panel, me, roles) {
   const el = panel.querySelector('#home-ms');
-  const { shown, next } = showcase(milestones(me, roles, await isLongest(me)));
+  const [longest, chosen] = await Promise.all([isLongest(me), chosenBadges(me)]);
+  const auto = showcase(milestones(me, roles, longest));
+  const next = auto.next;
+  // The badges picked on My Journey for the team card; if none, the usual set.
+  const shown = chosen.length ? chosen : auto.shown;
   if (!shown.length && !next) return;
   el.innerHTML = `
     ${shown.map((m) => `<img class="ms-badge" src="${esc(m.img)}" alt="${esc(m.label)}" title="${esc(m.label)}${m.word ? ` · ${esc(m.word)}` : ''}" width="64" height="64">`).join('')}
     <span class="ms-next muted small">${shown.length ? '' : 'Milestones: '}${next ? `Next: ${esc(next.label)} on ${esc(fmtDate(next.on))}` : 'All year badges collected 👑'}</span>`;
   el.hidden = false;
   if (shown.length) panel.querySelector('#home-credit2').hidden = false;
+}
+
+// Badges this person chose to show on their Our Team card (My Journey → My
+// badges), in their order. Empty if none chosen or Our Team can't load.
+async function chosenBadges(me) {
+  try {
+    const { directory, badges } = await import('../team-data.js');
+    const [people, all] = await Promise.all([directory(), badges()]);
+    const row = people.find((p) => p.id === me.id);
+    const badge = all.find((b) => b.id === me.id) || {};
+    if (!row || !(badge.showcase || []).length) return [];
+    return cardBadges(row, badge).shown.filter((b) => badge.showcase.includes(b.key));
+  } catch {
+    return [];
+  }
 }
 
 async function drawKudos(el) {

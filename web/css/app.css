@@ -2119,3 +2119,26 @@ a.lh-tool:hover { border-color: var(--line-strong); background: var(--surface-ra
 .hr-print h3 { margin: 14px 0 6px; }
 .hr-print td, .hr-print th { padding: 4px 6px; border: 1px solid #bbb; }
 .hr-signs { margin-top: 28px; display: grid; gap: 18px; }
+
+/* My Journey → My team card editor (Q44): fill the space beside the garden.
+   Scoped to .mc-preview so Our Team cards stay as they are. */
+.mc-preview .tm-card { align-items: stretch; gap: 18px; }
+.mc-preview .tm-main { grid-template-columns: 72px minmax(0, 1fr); grid-template-rows: auto auto auto 1fr; column-gap: 14px; align-content: start; }
+.mc-preview .tm-left .tm-photo { width: 68px; height: 68px; }
+.mc-preview .tm-left .tm-initials { font-size: 1.6rem; }
+.mc-preview .tm-main .tm-name { font-size: 1.35rem; }
+.mc-preview .tm-card .tm-badges { margin: 14px 0 0; gap: 6px; }
+.mc-preview .tm-card .tm-ms { width: 44px; height: 44px; }
+.mc-preview .tm-card .tm-more { min-width: 36px; height: 36px; }
+.mc-preview .mc-about-wrap { align-self: stretch; grid-template-rows: minmax(0, 1fr) auto; margin-top: 12px; gap: 6px; }
+.mc-preview .mc-about { height: 100%; min-height: 6.5em; overflow-y: auto; }
+.mc-preview .tm-tree { align-self: center; }
+@media (max-width: 560px) {
+  .mc-preview .tm-main { grid-template-columns: 60px minmax(0, 1fr); }
+  .mc-preview .tm-left .tm-photo { width: 56px; height: 56px; }
+}
+/* Home name card (Q44): up to 5 chosen badges in one row on a phone */
+@media (max-width: 560px) {
+  #home-ms { column-gap: 4px; }
+  #home-ms .ms-badge { width: 48px; height: 48px; }
+}

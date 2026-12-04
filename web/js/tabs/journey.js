@@ -162,7 +162,8 @@ function drawPreview(panel) {
   const say = (t, k = 'error') => { msg.hidden = !t; msg.dataset.kind = k; msg.textContent = t || ''; };
   const dirty = () => !!pend.blob || pend.drop || (ta.value.trim() !== (p.about || ''));
   const sync = () => { box.querySelector('[data-count]').textContent = `${ta.value.length}/${ABOUT_MAX}`; save.hidden = !dirty(); };
-  const grow = () => { ta.style.height = 'auto'; ta.style.height = `${Math.min(ta.scrollHeight, 160)}px`; };
+  // The box fills the space beside the garden (CSS); it only grows past that for long text.
+  const grow = () => { ta.style.minHeight = ''; ta.style.minHeight = `${Math.min(ta.scrollHeight + 2, 200)}px`; };
   ta.addEventListener('input', () => { pend.about = ta.value; sync(); grow(); say(''); });
   sync(); grow();
 
