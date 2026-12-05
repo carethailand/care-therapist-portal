@@ -1150,6 +1150,13 @@ async function clinicalTab(d, p, head, wire) {
   let level = mine?.level || lead?.level || lvlOfRank(p.rank);
   const secs = () => itemsFor(body, level);
   const keys = () => secs().flatMap((sc) => sc.items.map((i) => i.key));
+  // The final uses the lead's checklist version and level, as the server checks it (Q48):
+  // the second supervisor's copy, or a later edit of the checklist, can list other items.
+  const fVer = fin?.form_version || lead?.form_version;
+  const fbody = fVer ? await yearlyBody(fVer) : body;
+  const flevel = fin?.level || lead?.level || level;
+  const fsecs = () => itemsFor(fbody, flevel);
+  const fkeys = () => fsecs().flatMap((sc) => sc.items.map((i) => i.key));
   const pick = (k, v, cur) => `<button type="button" data-k="${esc(k)}" data-v="${v}" aria-pressed="${cur === v}">${v === 'na' ? 'N/A' : v}</button>`;
 
   // 1. who + when
@@ -1179,14 +1186,14 @@ async function clinicalTab(d, p, head, wire) {
   }
   // 4. compare + final (the lead), or the final
   const vis = (e) => e && !e.hidden && e.scores;
-  const compareRows = () => secs().map((sc) => `<tr class="sv-csec"><td colspan="4">${esc(sc.title)}</td></tr>${sc.items.map((i) => {
+  const compareRows = () => fsecs().map((sc) => `<tr class="sv-csec"><td colspan="4">${esc(sc.title)}</td></tr>${sc.items.map((i) => {
     const a = vis(lead) ? lead.scores[i.key] : undefined; const b = vis(second) ? second.scores[i.key] : undefined;
     const dis = a !== undefined && b !== undefined && a !== b;
     return `<tr class="${dis ? 'sv-dis' : ''}" data-row="${esc(i.key)}"><td>${esc(i.text)}${dis ? ' <span class="chip warn">differ</span>' : ''}</td><td>${scoreTxt(a)}</td><td>${scoreTxt(b)}</td><td data-fcell="${esc(i.key)}"></td></tr>`;
   }).join('')}`).join('');
   const ioaOf = () => {
     if (!vis(lead) || !vis(second)) return null;
-    const both = keys().filter((k) => k in lead.scores && k in second.scores);
+    const both = fkeys().filter((k) => k in lead.scores && k in second.scores);
     return both.length ? Math.round((both.filter((k) => lead.scores[k] === second.scores[k]).length / both.length) * 1000) / 10 : null;
   };
   const leadCanFinal = role === 'lead' && lead?.submitted_at;
@@ -1194,7 +1201,8 @@ async function clinicalTab(d, p, head, wire) {
   const editing = canChange && changeFinalFor === p.id; changeFinalFor = null;
   const editF = (!fin && role === 'lead') || editing;        // final cells + notes editable
   const finScores = { ...(fin?.scores || {}) };
-  if (!fin && leadCanFinal) for (const k of keys()) {         // start from agreement / the one score there is
+  for (const k of Object.keys(finScores)) if (!fkeys().includes(k)) delete finScores[k];   // items no longer on the checklist
+  if (!fin && leadCanFinal) for (const k of fkeys()) {         // start from agreement / the one score there is
     const a = lead.scores?.[k]; const b = vis(second) ? second.scores[k] : undefined;
     if (a !== undefined && (b === undefined || a === b)) finScores[k] = a; else if (a === undefined && b !== undefined) finScores[k] = b;
   }
@@ -1207,9 +1215,9 @@ async function clinicalTab(d, p, head, wire) {
         <tbody>${compareRows()}</tbody></table>
       ${editing ? '<p class="muted small">Change the final scores or notes, then save. The person won’t see the change until year-end is shown.</p>' : ''}
       ${fin && !editing ? `<p>Clinical score <span class="sv-total${Number(fin.total) < LOW ? ' low' : ''}">${outOf(fin.total)}</span> <span class="muted small">· set ${esc(whenText(fin.submitted_at))} by ${esc(fin.scorer || '')}</span></p>
-        ${(body.notes || []).map((n) => (fin.notes?.[n.key] ? `<p class="small"><strong>${esc(n.label)}:</strong> ${esc(fin.notes[n.key])}</p>` : '')).join('')}
+        ${(fbody.notes || []).map((n) => (fin.notes?.[n.key] ? `<p class="small"><strong>${esc(n.label)}:</strong> ${esc(fin.notes[n.key])}</p>` : '')).join('')}
         ${canChange ? '<p class="row-actions"><span class="spacer"></span><button type="button" class="small-btn" data-chfinal>Change final</button></p>' : ''}` : ''}
-      ${editF ? `${(body.notes || []).map((n) => `<label>${esc(n.label)} <span class="muted small">(final)</span><textarea data-fnote="${esc(n.key)}" rows="2" maxlength="1500">${esc((fin ? fin.notes : lead?.notes)?.[n.key] || '')}</textarea></label>`).join('')}
+      ${editF ? `${(fbody.notes || []).map((n) => `<label>${esc(n.label)} <span class="muted small">(final)</span><textarea data-fnote="${esc(n.key)}" rows="2" maxlength="1500">${esc((fin ? fin.notes : lead?.notes)?.[n.key] || '')}</textarea></label>`).join('')}
         <p class="row-actions"><span class="muted small" data-fmsg></span><span class="spacer"></span><span>Final <span class="sv-total" data-ftotal>—</span></span>
         ${editing ? '<button type="button" class="small-btn" data-chcancel>Cancel</button>' : ''}
         <button type="button" class="small-btn primary" data-final>${icon('check')} ${editing ? 'Save changed final' : 'Save final scores'}</button></p>` : ''}`;
@@ -1230,7 +1238,7 @@ async function clinicalTab(d, p, head, wire) {
       td.innerHTML = editF ? `<span class="sv-pick">${[0, 1, 2, 3, 'na'].map((v) => `<button type="button" data-fk="${esc(k)}" data-fv="${v}" aria-pressed="${finScores[k] === v}">${v === 'na' ? 'N/A' : v}</button>`).join('')}</span>`
         : `<b class="sv-score s${esc(String(finScores[k] ?? ''))}">${scoreTxt(finScores[k])}</b>`;
     }
-    const t = d.querySelector('[data-ftotal]'); if (t) { const { total } = liveScore(body, level, finScores); t.textContent = fmtScore(total); }
+    const t = d.querySelector('[data-ftotal]'); if (t) { const { total } = liveScore(fbody, flevel, finScores); t.textContent = fmtScore(total); }
   };
   paintFinal();
   d.querySelector('.sv-compare')?.addEventListener('click', (e) => {
@@ -1242,11 +1250,12 @@ async function clinicalTab(d, p, head, wire) {
   d.querySelector('[data-chfinal]')?.addEventListener('click', () => { changeFinalFor = p.id; yearlyPerson(p, 'clinical'); });
   d.querySelector('[data-chcancel]')?.addEventListener('click', () => yearlyPerson(p, 'clinical'));
   d.querySelector('[data-final]')?.addEventListener('click', async (e) => {
-    const unset = keys().filter((k) => finScores[k] === undefined).length;
+    const unset = fkeys().filter((k) => finScores[k] === undefined).length;
     if (unset && !confirm(`${unset} item(s) have no final score (they won't count). Save the final anyway?`)) return;
     const notes = Object.fromEntries([...d.querySelectorAll('[data-fnote]')].map((t) => [t.dataset.fnote, t.value.trim()]).filter(([, v]) => v));
     e.target.disabled = true;
-    try { await api.clinicalFinal(p.id, year, finScores, notes); drawYearly(); yearlyPerson(p, 'clinical'); }
+    const send = Object.fromEntries(fkeys().filter((k) => finScores[k] !== undefined).map((k) => [k, finScores[k]]));
+    try { await api.clinicalFinal(p.id, year, send, notes); drawYearly(); yearlyPerson(p, 'clinical'); }
     catch (err) { d.querySelector('[data-fmsg]').textContent = err.message; e.target.disabled = false; }
   });
   // my scores
