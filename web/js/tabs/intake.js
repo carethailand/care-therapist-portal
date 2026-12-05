@@ -460,12 +460,14 @@ function saveBlob(blob, name) {
 
 // --- The report as blocks (shared by preview, PDF and Word) ------------------------------------------------
 // Lines starting with •, - or * become bullets; other lines are paragraphs.
+// leads = true: a short title before the first ":" (bullet or paragraph) is printed bold.
+const LEAD_RE = /^(1:1 Therapy:|[^:]{2,60}?:)(?:\s|$)/;
 function textBlocks(text, leads = false) {
   return String(text || '').split('\n').map((s) => s.trim()).filter(Boolean).map((s) => {
     const m = s.match(/^[•\-*]\s*(.*)$/);
-    if (m) return { t: 'li', text: m[1] };
-    const lead = leads && s.match(/^(1:1 Therapy:|[^:]{2,60}?:)\s/);
-    return lead ? { t: 'p', lead: lead[1], text: s.slice(lead[1].length).trim() } : { t: 'p', text: s };
+    const t = m ? 'li' : 'p', body = m ? m[1] : s;
+    const lead = leads && body.match(LEAD_RE);
+    return lead ? { t, lead: lead[1], text: body.slice(lead[1].length).trim() } : { t, text: body };
   });
 }
 function blocks() {
@@ -473,7 +475,7 @@ function blocks() {
   const b = [{ t: 'title', text: wd('title') },
     { t: 'fields', rows: [[H.name, S.name], [H.dob, fmtD(S.dob)], [H.age, age()], [H.assess, fmtD(S.assess_date)], [H.report, fmtD(S.report_date)]] },
     { t: 'h', text: H.background }, ...textBlocks(S.bg_intro), ...textBlocks(S.bg_dx), ...textBlocks(S.bg_more),
-    { t: 'h', text: H.skills }, ...textBlocks(S.skills),
+    { t: 'h', text: H.skills }, ...textBlocks(S.skills, true),
     { t: 'h', text: H.behav }, ...textBlocks(S.behaviours),
     { t: 'h', text: H.curriculum }, ...textBlocks(fill(wd('curr_intro'))),
     ...CURR_ORDER.map((a) => ({ t: 'li', lead: L === 'th' ? `${CURR_LABEL.th[a]} -` : `${CURR_LABEL.en[a]}:`, text: fill(wd(`curr_${a}`)) })),
