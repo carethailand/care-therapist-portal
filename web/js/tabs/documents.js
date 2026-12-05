@@ -101,7 +101,7 @@ async function draw() {
       <div class="page-head"><h2>Intake reports</h2><span class="spacer"></span>
         ${ik.write ? `<button type="button" data-ik="draft">Open draft file</button><button type="button" class="primary" data-ik="new">${icon('plus')} New intake report</button>` : ''}</div>
       <p class="muted small">${icon('lock')} Build an intake report from the CARE template and download it as Word or PDF.
-        Nothing about the child is saved in the Portal. ${ik.write ? 'Supervisors write reports.' : 'Only supervisors write reports; you can edit the template.'}</p>
+        Nothing about the child is saved in the Portal. To change a report later, use <b>Open draft file</b>. ${ik.write ? 'Supervisors write reports.' : 'Only supervisors write reports; you can edit the template.'}</p>
       <div class="ik-row">${ik.write ? '<button type="button" class="small-btn" data-ik="sig">My signature</button>' : ''}
         ${ik.edit ? `<button type="button" class="small-btn" data-ik="tpl">${icon('settings')} Edit template</button>` : ''}</div>
     </section>` : ''}

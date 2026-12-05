@@ -193,7 +193,7 @@ export async function openBuilder(panel, context, back, draft = null) {
 }
 function guard(e) { if (dirty) { e.preventDefault(); e.returnValue = ''; } }
 function leave() {
-  if (dirty && !confirm('Leave the intake report? Anything you haven’t downloaded is lost (nothing is saved in the Portal).')) return;
+  if (dirty && !confirm('Leave the intake report? It isn’t stored online. Without a draft file you won’t be able to change it later.')) return;
   window.removeEventListener('beforeunload', guard); dirty = false; S = null; onBack();
 }
 
@@ -207,8 +207,8 @@ function drawBuilder() {
         <button type="button" role="tab" data-lang="en" aria-selected="${S.lang === 'en'}">English</button>
         <button type="button" role="tab" data-lang="th" aria-selected="${S.lang === 'th'}">ไทย</button></div></div>
     <h1 class="page-title">Intake report</h1>
-    <p class="ik-safe">${icon('lock')} <span>Nothing you type here is saved in the Portal. It stays in this tab until you download the report.
-      To finish later, use <b>Save draft file</b> (it goes to your own computer, so keep it private and don’t share it).</span></p>
+    <p class="ik-safe">${icon('lock')} <span><b>Not stored online.</b> To change this report later you need its draft file
+      (a downloaded Word/PDF can’t be reopened here). The draft is saved to your computer with every download, or with <b>Save draft file</b>. Keep it private.</span></p>
     <form class="rf-form ik-form" autocomplete="off">
       <fieldset class="rf-sec"><legend>1. Child details <span class="muted small">(only in the download)</span></legend>
         <div class="rf-grid">
@@ -397,7 +397,7 @@ function wire() {
     const i = e.target.dataset.li; if (i === undefined) return;
     S.lessons[+i][e.target.dataset.f] = e.target.value; S.lessons[+i].edited = true; dirty = true;
   });
-  panelEl.querySelector('[data-save-draft]').addEventListener('click', saveDraft);
+  panelEl.querySelector('[data-save-draft]').addEventListener('click', () => saveDraft());
   panelEl.querySelector('[data-preview]').addEventListener('click', preview);
   panelEl.querySelector('[data-pdf]').addEventListener('click', () => printPdf().catch((e) => say(e.message)));
   panelEl.querySelector('[data-word]').addEventListener('click', () => downloadWord().catch((e) => say(`Couldn’t make the Word file: ${e.message}`)));
@@ -433,10 +433,11 @@ function drawPicked() {
 }
 
 // --- Draft file (on the supervisor's own computer) ---------------------------------------------------------
-function saveDraft() {
+// Also saved automatically with every Word / PDF download, so a finished report can always be changed later.
+function saveDraft(msg = 'Draft saved to your computer. Use “Open draft file” to carry on.') {
   const blob = new Blob([JSON.stringify(S, null, 1)], { type: 'application/json' });
   saveBlob(blob, `Intake draft ${S.name.trim() || ''} ${todayLocal()}.json`.replace(/\s+/g, ' '));
-  dirty = false; say('Draft saved to your computer. Use “Open draft file” to carry on.', 'ok');
+  dirty = false; say(msg, 'ok');
 }
 export function pickDraft(onDraft) {
   const inp = document.createElement('input');
@@ -531,7 +532,7 @@ async function printPdf() {
   document.title = `Intake report ${S.name.trim()} ${S.report_date}`;
   const done = () => { area.innerHTML = ''; page.remove(); document.title = oldTitle; window.removeEventListener('afterprint', done); };
   window.addEventListener('afterprint', done);
-  say('In the print window, choose “Save as PDF”.', 'ok');
+  saveDraft('In the print window, choose “Save as PDF”. The draft file was saved too: use it to change this report later.');
   window.print();
 }
 
@@ -579,7 +580,7 @@ async function downloadWord() {
     sections: [{ properties: { page: { margin: { top: 1440, right: 1440, bottom: 993, left: 1440, header: 426, footer: 192 } } }, headers: { default: header }, children }],
   });
   saveBlob(await d.Packer.toBlob(doc), `Intake report ${S.name.trim()} ${S.report_date}.docx`);
-  say('Word file downloaded. Keep it in CARE’s Drive, not on GitHub or in chats.', 'ok');
+  setTimeout(() => saveDraft('Word file and draft file downloaded. Open the draft file to change this report later. Keep both private (CARE’s Drive, not GitHub or chats).'), 600);
 }
 
 // --- My signature (each supervisor: their own only) --------------------------------------------------------
