@@ -42,7 +42,7 @@ const BULB = ['#ff4d5e', '#ffc93c', '#4fe08a', '#5cc4ff', '#ff8ad8'];
 const XMAS = {
   room: [['xmas_bows', 512, 226, 276, 46], ['xmas_stocking_red', 494, 402, 46, 80], ['xmas_stocking_gold', 634, 402, 42, 84], ['xmas_stocking_green', 766, 402, 52, 78]],
   tree: [['xmas_tree', -44, 224, 352, 520], ['xmas_present_yellow', 18, 676, 84, 84], ['xmas_present_red', 178, 674, 60, 90], ['xmas_present_green', 108, 708, 44, 60]],
-  garden: [['xmas_gtree_1', 52, 512, 92, 122], ['xmas_gtree_2', 800, 520, 56, 112], ['xmas_wreath', 600, 636, 54, 52], ['xmas_snowman', 150, 648, 80, 112]],
+  garden: [['xmas_gtree_1', 29, 451, 138, 183], ['xmas_gtree_2', 804, 464, 84, 168], ['xmas_wreath', 600, 636, 54, 52], ['xmas_snowman', 108, 560, 68, 94]],
 };
 export const XMAS_FILES = [...new Set(Object.values(XMAS).flat().map((a) => `decor/${a[0]}.png`))];
 // Where the pet walks for each trick.
@@ -358,6 +358,14 @@ export function makeScene(kind, art, opt = {}) {
       const sx = IN ? 760 + Math.random() * 225 : Math.random() * 985, sy = IN ? 320 + Math.random() * 220 : 230 + Math.random() * 240;
       if (!IN && sx > 140 && sx < 880 && sy > 290) continue;
       h += `<circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="${(1 + Math.random() * 2.2).toFixed(1)}" fill="#fff" opacity="${(0.5 + Math.random() * 0.5).toFixed(2)}"/>`;
+    }
+    // garden: a crescent moon with a soft glow (Q51), fading in with the stars at night
+    if (!IN) {
+      const [mx, my] = [846, 334];
+      h += `<radialGradient id="${P}moonG"><stop offset="0" stop-color="#fff6c8" stop-opacity=".55"/><stop offset=".45" stop-color="#ffeaa0" stop-opacity=".18"/><stop offset="1" stop-color="#ffeaa0" stop-opacity="0"/></radialGradient>`
+        + `<mask id="${P}moonM"><rect x="${mx - 40}" y="${my - 40}" width="80" height="80" fill="#fff"/><circle cx="${mx + 13}" cy="${my - 9}" r="25" fill="#000"/></mask>`
+        + `<circle cx="${mx}" cy="${my}" r="95" fill="url(#${P}moonG)"/>`
+        + `<circle cx="${mx}" cy="${my}" r="28" fill="#fff4c4" mask="url(#${P}moonM)"/>`;
     }
     R('stars').innerHTML = h;
   }
