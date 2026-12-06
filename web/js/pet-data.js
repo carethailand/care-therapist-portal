@@ -4,6 +4,7 @@
 // "pet-art" store (SAFEGUARDS 15): the page asks for short-lived links and
 // never keeps the files anywhere else.
 import { supa } from './supabase.js';
+import { XMAS_FILES } from './pet-scene.js';
 
 const BUCKET = 'pet-art';
 const must = ({ data, error }) => {
@@ -19,6 +20,7 @@ export const giveTreat = () => supa.rpc('pet_give_treat').then(must);
 export const setName = (name) => supa.rpc('pet_set_name', { p_name: name, p_animal: null }).then(must);
 export const giftShow = (key, shown) => supa.rpc('pet_gift_show', { p_key: key, p_shown: !!shown }).then(must);
 export const bath = () => supa.rpc('pet_bath').then(must);
+export const decorShow = (key, shown) => supa.rpc('pet_decor_show', { p_key: key, p_shown: !!shown }).then(must);
 export const setPrice = (kind, key, price) => supa.rpc('pet_set_price', { p_kind: kind, p_key: key, p_price: price }).then(must);
 
 // The files in the pet-art store (upload these in Supabase → Storage → pet-art).
@@ -27,6 +29,7 @@ export const ART_FILES = [
   'cat/cat.json', 'cat/tricks.json',
   'scene/garden-hot.jpg', 'scene/garden-rainy.jpg', 'scene/garden-cool.jpg', 'scene/room.jpg',
   ...GIFT_KEYS.map((k) => `gifts/${k}.png`),
+  ...XMAS_FILES,   // Q51: Christmas pictures (decor/…); fine if not uploaded yet
 ];
 
 // Short-lived links (1 hour) for every art file, made once and reused until

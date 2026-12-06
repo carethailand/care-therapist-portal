@@ -2164,15 +2164,20 @@ a.lh-tool:hover { border-color: var(--line-strong); background: var(--surface-ra
 .pet-scene { position: absolute; inset: 0; transition: opacity .45s ease, transform .45s ease; }
 .pet-scene.off { opacity: 0; pointer-events: none; }
 .pet-sc { display: block; width: 100%; height: 100%; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
-.pet-where { position: absolute; top: 8px; right: 8px; z-index: 5; display: flex; background: rgb(255 255 255 / .9); border-radius: 999px; padding: 3px; box-shadow: 0 2px 8px rgb(0 0 0 / .12); }
+/* One tidy bar on top of the picture (Q51): switch on the right, the short note beside it,
+   both the same white pill. When there is no room, the note drops just under the switch. */
+.pet-top { position: absolute; top: 8px; left: 8px; right: 8px; z-index: 5; display: flex; flex-direction: row-reverse; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px; pointer-events: none; }
+.pet-top > * { pointer-events: auto; }
+.pet-where { display: flex; background: rgb(255 255 255 / .92); border-radius: 999px; padding: 3px; box-shadow: 0 2px 8px rgb(0 0 0 / .12); }
 .pet-where button { border: 0; background: none; border-radius: 999px; padding: 5px 11px; font: 600 .85rem var(--font-sans); color: #2f3a36; cursor: pointer; display: flex; gap: 6px; align-items: center; }
 .pet-where button[aria-selected="true"] { background: #3d7a63; color: #fff; }
 .pet-dot { width: 8px; height: 8px; border-radius: 50%; background: #f08a3c; display: none; }
 .pet-where button.cat .pet-dot { display: inline-block; }
 .pet-where button[aria-selected="true"] .pet-dot { background: #ffd08a; }
-.pet-note { position: absolute; left: 10px; top: 46px; z-index: 5; background: rgb(255 255 255 / .94); color: #2f3a36; border-radius: 12px; padding: 7px 10px; box-shadow: 0 2px 8px rgb(0 0 0 / .15); font-size: .85rem; display: flex; align-items: center; gap: 10px; max-width: calc(100% - 20px); }
+.pet-note { background: rgb(255 255 255 / .92); color: #2f3a36; border-radius: 999px; padding: 3px 3px 3px 12px; box-shadow: 0 2px 8px rgb(0 0 0 / .12); font: 500 .85rem var(--font-sans); display: flex; align-items: center; gap: 8px; min-width: 0; }
+.pet-note > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pet-note[hidden] { display: none; }
-.pet-note button { border: 0; background: #3d7a63; color: #fff; border-radius: 999px; padding: 5px 12px; font: 600 .82rem var(--font-sans); white-space: nowrap; cursor: pointer; }
+.pet-note button { border: 0; background: #3d7a63; color: #fff; border-radius: 999px; padding: 5px 11px; font: 600 .85rem var(--font-sans); white-space: nowrap; cursor: pointer; }
 .pet-msg { min-height: 1.4em; margin: 8px 0 4px; }
 .pet-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .pet-actions button:disabled { opacity: .5; }
@@ -2188,6 +2193,7 @@ a.lh-tool:hover { border-color: var(--line-strong); background: var(--surface-ra
 .pet-th { width: 56px; height: 46px; border-radius: 10px; background: #f6f1e7; display: flex; align-items: center; justify-content: center; overflow: hidden; }
 .pet-th img { max-width: 52px; max-height: 42px; object-fit: contain; }
 .pet-item-act { text-align: right; }
+.pet-pick { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
 .pet-bar { display: block; height: 7px; background: var(--surface); border-radius: 4px; margin: 5px 0 3px; overflow: hidden; }
 .pet-bar i { display: block; height: 100%; background: var(--care-pink); border-radius: 4px; }
 .pet-form { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; }
@@ -2196,10 +2202,15 @@ a.lh-tool:hover { border-color: var(--line-strong); background: var(--surface-ra
 .pet-prices label { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: .9rem; }
 .pet-prices input { width: 76px; }
 @media (max-width: 520px) {
-  .pet-where button { padding: 4px 8px; font-size: .78rem; }
-  .pet-note { font-size: .78rem; padding: 5px 8px; gap: 8px; top: 40px; left: 3%; max-width: 94%; }
+  .pet-top { top: 6px; left: 6px; right: 6px; gap: 5px; }
+  .pet-where button, .pet-note button { padding: 4px 8px; font-size: .78rem; }
+  .pet-note { font-size: .78rem; padding-left: 10px; }
   .pet-item { grid-template-columns: 46px minmax(0, 1fr); }
   .pet-item .pet-item-act { grid-column: 2; text-align: left; }
   .pet-th { width: 46px; }
 }
-@media (prefers-reduced-motion: reduce) { .pet-scene { transition: none; } }
+/* Christmas twinkle lights (Q51): each bulb glows softly up and down at its own pace. */
+@keyframes pet-twinkle { 0%, 100% { opacity: .5; } 50% { opacity: 1; } }
+.pet-bulb { animation: pet-twinkle 3s ease-in-out infinite; }
+.pet-scene.off .pet-bulb, .pet-scene.pet-paused .pet-bulb { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .pet-scene { transition: none; } .pet-bulb { animation: none; opacity: .95; } }

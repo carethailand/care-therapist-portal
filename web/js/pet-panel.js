@@ -4,7 +4,7 @@
 // Everyone signed in sees and uses the pet; the database decides everything
 // (hearts, prices, who may change what). Hearts are private: only you see yours.
 import {
-  petState, chipIn, buyGift, giveTreat, setName, giftShow, bath, setPrice, artLinks, artJson,
+  petState, chipIn, buyGift, giveTreat, setName, giftShow, bath, setPrice, decorShow, artLinks, artJson,
 } from './pet-data.js';
 import { makeScene } from './pet-scene.js';
 import { esc } from './ui.js';
@@ -63,11 +63,13 @@ export async function mountPet(box, { onError } = {}) {
       <span class="pet-wallet" title="Only you can see your hearts">♥︎ My hearts: <b data-hearts></b></span>
     </div>
     <div class="pet-stage" data-stage>
-      <div class="pet-where" role="tablist" aria-label="Where to look">
-        <button type="button" role="tab" data-go="out">🏡 Garden<span class="pet-dot" title="The pet is here"></span></button>
-        <button type="button" role="tab" data-go="in">🛋️ Inside<span class="pet-dot" title="The pet is here"></span></button>
+      <div class="pet-top">
+        <div class="pet-where" role="tablist" aria-label="Where to look">
+          <button type="button" role="tab" data-go="out">🏡 Garden<span class="pet-dot" title="The pet is here"></span></button>
+          <button type="button" role="tab" data-go="in">🛋️ Inside<span class="pet-dot" title="The pet is here"></span></button>
+        </div>
+        <div class="pet-note" data-note hidden><span data-note-t></span><button type="button" data-note-b></button></div>
       </div>
-      <div class="pet-note" data-note hidden><span data-note-t></span><button type="button" data-note-b></button></div>
     </div>
     <p class="pet-msg muted small" data-msg aria-live="polite"></p>
     <div class="pet-actions">
@@ -77,7 +79,7 @@ export async function mountPet(box, { onError } = {}) {
       <button type="button" class="small-btn" data-admin hidden>⚙️ Pet settings</button>
     </div>
     <p class="pet-info muted small"><span data-treats></span><span data-chips></span></p>
-    <p class="muted small pet-how">Send a kudos to earn 2 hearts (the person it's for gets 1). Hearts arrive each Monday. Only you see your hearts.</p>
+    <p class="muted small pet-how">Everyone starts with 3 hearts. Send a kudos to earn 2 more (the person it's for gets 1). Hearts arrive each Monday. Only you see your hearts.</p>
     <p class="credit">Designed by <a href="https://www.freepik.com" target="_blank" rel="noopener">Freepik</a></p>
     <dialog class="dlg pet-dlg" data-dlg></dialog>`;
   const $ = (s) => box.querySelector(s);
@@ -95,6 +97,7 @@ export async function mountPet(box, { onError } = {}) {
       if (g) say(`${g.name} · ${g.from ? `a gift from ${g.from}` : 'a gift from the team'} 💝`);
     },
     onTrickTap: (key) => openTricks(key),
+    onDecorTap: (f) => say(f === 'xmas_snowman' ? 'A snowman came to visit! ☃️ (Snow in Thailand: only at CARE.)' : 'A Christmas tree for the team. Merry Christmas from all of us at CARE! 🎄✨'),
     comeIn: () => { visit = 'in'; apply(); },
     leftAgain: () => { visit = null; apply(); },
   };
@@ -165,7 +168,11 @@ export async function mountPet(box, { onError } = {}) {
     if (st.pet?.bath_today) chips.push('Fresh from a bath ✨');
     $('[data-chips]').textContent = chips.length ? ` ${chips.join(' · ')}` : '';
     $('[data-admin]').hidden = !st.can_manage;
-    S.in.setGifts(st.gifts || []);
+    // The Christmas tree stands in the big plant's corner: only one shows there (Q51).
+    const treeUp = (st.decor || []).some((d) => d.key === 'xmas_tree' && d.shown) && !!art.links['decor/xmas_tree.png'];
+    S.in.setGifts((st.gifts || []).filter((g) => !(treeUp && g.key === 'room_plant')));
+    S.in.setDecor(st.decor || []);
+    S.out.setDecor(st.decor || []);
     S.out.setLearned(st.tricks || []);
     S.in.setLearned(st.tricks || []);
   }
@@ -278,6 +285,25 @@ export async function mountPet(box, { onError } = {}) {
   }
 
   // ---- Admin + Portal manager ----
+  // Seasonal decorations (Q51). Lights: up / down. The tree shares the big plant's corner,
+  // so that corner is a choice: the plant (if it was given) or the tree.
+  function decorHtml() {
+    const ds = (st.decor || []).filter((d) => d.season === 'christmas');
+    if (!ds.length) return '';
+    const tree = ds.find((d) => d.key === 'xmas_tree');
+    const plant = (st.gifts || []).find((g) => g.key === 'room_plant');
+    const anyUp = ds.some((d) => d.shown);
+    const what = { xmas_room: 'Twinkle lights, stockings and bows', xmas_garden: 'Lights on the roof, wreath, snowman, little trees' };
+    const row = (d) => `<li class="pet-item pet-item-2"><span><strong>${esc(d.name)}</strong><br><span class="muted small">${esc(what[d.key] || '')}${what[d.key] ? ' · ' : ''}${d.shown ? 'up' : 'taken down'}</span></span>
+      <span class="pet-item-act"><button type="button" class="small-btn" data-decor="${esc(d.key)}" data-to="${d.shown ? '0' : '1'}">${d.shown ? 'Take down' : 'Put up'}</button></span></li>`;
+    return `<h3>🎄 Christmas decorations</h3>
+      <p class="muted small">Free, for everyone to see.</p>
+      <ul class="pet-list">${ds.filter((d) => d !== tree).map(row).join('')}
+      ${tree ? `<li class="pet-item pet-item-2"><span><strong>Corner by the armchair</strong><br><span class="muted small">Only one can stand here. The tree comes with presents.${art.links['decor/xmas_tree.png'] ? '' : ' The Christmas pictures aren\'t in the art store yet (decor folder).'}</span></span>
+        <span class="pet-item-act pet-pick"><button type="button" class="small-btn${tree.shown ? '' : ' primary'}" data-decor="xmas_tree" data-to="0" aria-pressed="${!tree.shown}">🪴 ${esc(plant?.name || 'Big leafy plant')}${plant?.bought ? '' : ' (not given yet)'}</button>
+        <button type="button" class="small-btn${tree.shown ? ' primary' : ''}" data-decor="xmas_tree" data-to="1" aria-pressed="${tree.shown}">🎄 Christmas tree</button></span></li>` : ''}</ul>
+      ${anyUp ? `<p><button type="button" class="small-btn" data-decor="${ds.map((d) => esc(d.key)).join(',')}" data-to="0">Put all Christmas away</button></p>` : ''}`;
+  }
   $('[data-admin]').addEventListener('click', () => openAdmin());
   function openAdmin() {
     const bought = (st.gifts || []).filter((g) => g.bought);
@@ -288,6 +314,7 @@ export async function mountPet(box, { onError } = {}) {
         <button type="submit" class="small-btn primary">Save name</button></form>
       <h3>Bath time</h3>
       <p>${st.pet?.bath_today ? 'The pet had a bath today. ✨' : '<button type="button" class="small-btn" data-bath>🛁 Give a bath today</button>'}</p>
+      ${decorHtml()}
       <h3>Gifts in the room</h3>
       ${bought.length ? `<ul class="pet-list">${bought.map((g) => `<li class="pet-item pet-item-2"><span><strong>${esc(g.name)}</strong><br><span class="muted small">${g.from ? `From ${esc(g.from)}` : 'From the team'} · ${g.shown ? 'in the room' : 'put away'}</span></span>
         <span class="pet-item-act"><button type="button" class="small-btn" data-show-gift="${esc(g.key)}" data-to="${g.shown ? '0' : '1'}">${g.shown ? 'Put away' : 'Put out'}</button></span></li>`).join('')}</ul>`
@@ -317,6 +344,15 @@ export async function mountPet(box, { onError } = {}) {
       setTimeout(() => S[c].bubbles(), 400);
       say('Splish splash! The pet is fresh and clean. ✨');
     });
+    for (const b of dlg.querySelectorAll('[data-decor]')) {
+      b.addEventListener('click', async () => {
+        const keys = b.dataset.decor.split(',');
+        try { for (const k of keys) await decorShow(k, b.dataset.to === '1'); } catch (x) { err(x.message); return; }
+        await reload();
+        openAdmin();
+        say(b.dataset.to === '1' ? 'Decoration up. Merry Christmas! 🎄' : 'Decoration put away.');
+      });
+    }
     for (const b of dlg.querySelectorAll('[data-show-gift]')) {
       b.addEventListener('click', async () => {
         try { await giftShow(b.dataset.showGift, b.dataset.to === '1'); } catch (x) { err(x.message); return; }
@@ -342,7 +378,8 @@ export async function mountPet(box, { onError } = {}) {
   paint();
   go(catWhere(), true);
   apply();
-  say(still ? 'Tap the pet to say hello (free), or tap a gift to see who gave it.' : 'Tap the pet (free), or tap a gift to see who gave it.');
+  say(st.starter_new ? 'Welcome! Here are 3 hearts to start you off. 💝'
+    : still ? 'Tap the pet to say hello (free), or tap a gift to see who gave it.' : 'Tap the pet (free), or tap a gift to see who gave it.');
 
   // Only the place on screen moves, and only while the panel can be seen.
   const setShown = (v) => { shown = v; if (view) S[view].pause(!shown); };

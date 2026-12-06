@@ -27,6 +27,24 @@ const GIFT_SPOTS = {
   room_smallvase: [632, 339.3, 46.7, 47.3], room_pilea: [717.3, 277.3, 125.3, 109.3], room_pillow: [278.7, 489.3, 135.3, 111.3],
   room_plant: [42.7, 340, 193.3, 402], room_rug: [160, 704, 710, 96.7],
 };
+// Christmas twinkle lights (Q51): drawn here, no picture needed. Each string hangs from
+// these points and droops between them (sag). The tree shares the big plant's corner.
+const LIGHTS = {
+  inside: [{ pts: [[112, 128], [214, 128], [316, 128], [420, 128]], sag: 26 }, { pts: [[486, 394], [610, 394], [734, 394], [858, 394]], sag: 30 }],
+  // garden: under the left roof edge, then up and down the peaked roof (cool-season house;
+  // the other seasons' house sits a little off, so the lights move with the door, see setEnv)
+  garden: [{ pts: [[205, 528], [289, 530], [373, 530], [458, 528]], sag: 10 }, { pts: [[452, 524], [534, 442], [615, 362], [697, 433], [780, 504]], sag: 5 }],
+};
+const BULB = ['#ff4d5e', '#ffc93c', '#4fe08a', '#5cc4ff', '#ff8ad8'];
+// Christmas pictures (private pet-art store, decor/…): [file, x, y, width, height]. Each picture
+// stands on the bottom of its box. Room + tree boxes are in the room's units; garden boxes are
+// for the cool-season house and move with it in the other seasons (see setEnv).
+const XMAS = {
+  room: [['xmas_bows', 512, 226, 276, 46], ['xmas_stocking_red', 494, 402, 46, 80], ['xmas_stocking_gold', 634, 402, 42, 84], ['xmas_stocking_green', 766, 402, 52, 78]],
+  tree: [['xmas_tree', -44, 224, 352, 520], ['xmas_present_yellow', 18, 676, 84, 84], ['xmas_present_red', 178, 674, 60, 90], ['xmas_present_green', 108, 708, 44, 60]],
+  garden: [['xmas_gtree_1', 52, 512, 92, 122], ['xmas_gtree_2', 800, 520, 56, 112], ['xmas_wreath', 600, 636, 54, 52], ['xmas_snowman', 150, 648, 80, 112]],
+};
+export const XMAS_FILES = [...new Set(Object.values(XMAS).flat().map((a) => `decor/${a[0]}.png`))];
 // Where the pet walks for each trick.
 const TRICK_GO = { box: [[625, 786]], yarn: [[120, 808]], mat: [[600, 800]], plant: [[210, 782]] };
 
@@ -59,20 +77,20 @@ function sceneMarkup(IN, P) {
   const dish = `<g data-r="dish" style="opacity:0;transition:opacity .5s"><g data-r="dishIn"><ellipse cx="725" cy="747" rx="42" ry="6" fill="#000" opacity=".13"/><rect x="695" y="728" width="6" height="18" rx="2" fill="#B98760"/><rect x="749" y="728" width="6" height="18" rx="2" fill="#B98760"/><rect x="688" y="724" width="74" height="7" rx="3" fill="#C99A73"/><path d="M693 701 H757 Q753 726 725 726 Q697 726 693 701Z" fill="#8FCBD6"/><rect x="690" y="696" width="70" height="8" rx="4" fill="#6FB4C2"/><g data-r="fish" opacity="0"><path d="M707 695 q13 -12 28 0 l9 -7 v14 l-9 -7 q-15 12 -28 0Z" fill="#F2A33A"/><circle cx="714" cy="693" r="1.8" fill="#5b3a29"/></g></g></g>`;
   const tail = `<ellipse data-r="shadow" cx="560" cy="746" rx="70" ry="7" fill="#000" opacity=".14"/>`;
   const shade = `<rect data-r="tint" x="0" y="0" width="985" height="985" fill="#ffb38a" opacity="0" pointer-events="none" style="transition:opacity 1.2s"/><rect data-r="night" x="0" y="0" width="985" height="985" fill="#1d2547" opacity="0" pointer-events="none" style="transition:opacity 1.2s"/>`;
-  const defs = `<defs><filter id="${P}gsoft" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="2.5"/></filter><filter id="${P}gaura" x="-80%" y="-250%" width="260%" height="600%"><feGaussianBlur stdDeviation="20"/></filter></defs>`;
+  const defs = `<defs><filter id="${P}gsoft" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="2.5"/></filter><filter id="${P}gaura" x="-80%" y="-250%" width="260%" height="600%"><feGaussianBlur stdDeviation="20"/></filter>${BULB.map((c, i) => `<radialGradient id="${P}bulb${i}"><stop offset="0" stop-color="${c}" stop-opacity=".95"/><stop offset=".35" stop-color="${c}" stop-opacity=".45"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient>`).join('')}</defs>`;
   if (!IN) {
     return `<svg class="pet-sc" viewBox="0 228 985 757" role="img" aria-label="The team pet's garden"><g data-r="world">
 <image data-r="bg" x="0" y="0" width="985" height="985" preserveAspectRatio="none"/>${dish}
 <g data-r="rainFl" style="display:none" pointer-events="none">${FLOWERS.map(([f, x, y, w, h]) => `<image href="assets/tree/${f}.svg" x="${x}" y="${y}" width="${w}" height="${h}"/>`).join('')}</g>
-<g data-r="tricks"></g>${tail}
-<image data-r="fg" x="0" y="0" width="985" height="985" pointer-events="none"/><g data-r="weather"></g><g data-r="fx" pointer-events="none"></g>${shade}
+<g data-r="decor"></g><g data-r="tricks"></g>${tail}
+<image data-r="fg" x="0" y="0" width="985" height="985" pointer-events="none"/><g data-r="weather"></g><g data-r="fx" pointer-events="none"></g>${shade}<g data-r="lights"></g>
 </g>${defs}<g data-r="glow" opacity="0" pointer-events="none" style="transition:opacity 1.2s"><g filter="url(#${P}gaura)" fill="#FFC24D" stroke="#FFC24D" stroke-width="34" stroke-linejoin="round" opacity=".65"><use href="#${P}gw"/><use href="#${P}gr"/></g><g filter="url(#${P}gsoft)" fill="#FFD36B" style="mix-blend-mode:screen" opacity=".9"><rect id="${P}gw" data-r="gw" x="254" y="539" width="182" height="50" rx="5"/><circle id="${P}gr" data-r="gr" cx="633" cy="476" r="30"/></g><g filter="url(#${P}gsoft)" fill="#FFF1B8" opacity=".25"><use href="#${P}gw"/><use href="#${P}gr"/></g></g><g data-r="stars" opacity="0" pointer-events="none" style="transition:opacity 1.2s"></g>
 </svg>`;
   }
   return `<svg class="pet-sc" viewBox="0 120 900 692" role="img" aria-label="The team pet's fireplace room"><g data-r="world">
 <rect x="0" y="0" width="900" height="855" fill="#cfe6ee"/><svg data-r="winView" x="118" y="110" width="298" height="356" viewBox="770 330 215 257" preserveAspectRatio="xMidYMid slice"><image data-r="bg" x="0" y="0" width="985" height="985"/><rect data-r="winNight" x="0" y="0" width="985" height="985" fill="#0d1630" opacity="0" style="transition:opacity 1.2s"/><g data-r="stars" opacity="0" pointer-events="none" style="transition:opacity 1.2s"></g><g data-r="weather"></g></svg><image data-r="room" x="0" y="0" width="900" height="855"/>
-<g data-r="gsUnder"></g>${dish}<g data-r="gifts"></g><g data-r="tricks"></g>${tail}
-<g data-r="fx" pointer-events="none"></g>${shade}
+<g data-r="gsUnder"></g>${dish}<g data-r="gifts"></g><g data-r="decor"></g><g data-r="tricks"></g>${tail}
+<g data-r="fx" pointer-events="none"></g>${shade}<g data-r="lights"></g>
 </g>${defs}<g data-r="glow" opacity="0" pointer-events="none" style="transition:opacity 1.2s"><g filter="url(#${P}gaura)" fill="#FF9A3D" stroke="#FF9A3D" stroke-width="60" stroke-linejoin="round" opacity=".65"><use href="#${P}gw"/></g><g style="display:none"><rect id="${P}gw" x="570" y="505" width="150" height="76" rx="5"/></g></g>
 </svg>`;
 }
@@ -83,7 +101,7 @@ export function makeScene(kind, art, opt = {}) {
   const still = !!opt.still;
   const say = (t) => opt.onMsg && opt.onMsg(t);
   const host = document.createElement('div');
-  host.className = `pet-scene pet-${kind}`;
+  host.className = `pet-scene pet-${kind}${still ? ' pet-still' : ''}`;
   host.innerHTML = sceneMarkup(IN, P);
   const svg = host.firstElementChild;
   const R = (n) => svg.querySelector(`[data-r="${n}"]`);
@@ -96,6 +114,17 @@ export function makeScene(kind, art, opt = {}) {
   R('shadow').after(petG);
   petG.after(wkG);
   const POSES = {};
+  // The sleeping pose's art has no "tail" part, so the tail never moved (Q51). Its curled
+  // tail is shapes 4-8 of that pose: group them so the tail can swish slowly from its base.
+  {
+    const sl = petG.querySelector('.pose[data-p="sleep"]');
+    const parts = sl && !sl.querySelector('.tail') ? [...sl.children].filter((c) => c.tagName === 'path' || c.tagName === 'g').slice(3, 8) : [];
+    if (parts.length === 5) {
+      const tg = mk('g', { class: 'tail', 'data-px': 372, 'data-py': 225 });
+      parts[0].before(tg);
+      for (const c of parts) tg.appendChild(c);
+    }
+  }
   for (const g of petG.querySelectorAll('.pose')) {
     POSES[g.dataset.p] = { g, sc: +(g.dataset.s || 1), ax: +g.dataset.ax, ay: +g.dataset.ay, eyes: [...g.querySelectorAll('.eye')], ec: null,
       tail: g.querySelector('.tail'), head: g.querySelector('.head'), shut: g.querySelector('.shut'), joy: g.querySelector('.joy') };
@@ -273,7 +302,7 @@ export function makeScene(kind, art, opt = {}) {
     setPose(want);
     const G = POSES[pose];
     if (!G) return;
-    if (pose === 'sleep') { sy = 1 + 0.018 * Math.sin(now / 1300); if (!still && !away && now > zT) { zT = now + 1600; zzz(); } }
+    if (pose === 'sleep') { sy = 1 + 0.018 * Math.sin(now / 1300); tail = 3.5 * Math.sin(now / 2100); if (!still && !away && now > zT) { zT = now + 1600; zzz(); } }
     petG.setAttribute('transform', `translate(${X},${FLOOR}) scale(${PS * G.sc}) translate(${-G.ax},${-G.ay})`);
     shadowAt(X, FLOOR, pose === 'sleep' || pose === 'eat' ? 90 : 74);
     G.g.setAttribute('transform', `translate(0 ${G.ay * (1 - sy)}) scale(1 ${sy})`);
@@ -504,6 +533,63 @@ export function makeScene(kind, art, opt = {}) {
     }
   }
 
+  // ---- seasonal decorations (Q51): twinkle lights + the Christmas tree ----
+  // Each bulb: a soft glow (aura) and a small bright bulb. They twinkle gently, each at its
+  // own pace (CSS .pet-bulb); still on phones / reduced motion, paused when not on screen.
+  function lightString(lay, { pts, sag }, n0) {
+    let d = `M${pts[0][0]} ${pts[0][1]}`, n = n0;
+    const wire = mk('path', { fill: 'none', stroke: '#2f4a35', 'stroke-width': 2.2, 'stroke-linecap': 'round', opacity: 0.85 });
+    const aura = mk('path', { fill: 'none', stroke: '#ffd37a', 'stroke-width': 40, 'stroke-linecap': 'round', opacity: 0.22, filter: `url(#${P}gaura)` });
+    const bulbs = mk('g');
+    for (let i = 1; i < pts.length; i++) {
+      const [ax, ay] = pts[i - 1], [bx, by] = pts[i];
+      const cx = (ax + bx) / 2, cy = (ay + by) / 2 + sag * 2;   // a curve that droops by "sag" in the middle
+      d += ` Q${cx} ${cy} ${bx} ${by}`;
+      const per = Math.max(5, Math.round(Math.hypot(bx - ax, by - ay) / 21));
+      for (let k = 1; k < per; k++) {
+        const t = k / per, u = 1 - t;
+        const x = u * u * ax + 2 * u * t * cx + t * t * bx, y = u * u * ay + 2 * u * t * cy + t * t * by;
+        const c = n++ % BULB.length;
+        const b = mk('g', { class: 'pet-bulb' }, bulbs);
+        b.style.animationDelay = `${-((n * 0.73) % 3.2).toFixed(2)}s`;
+        b.style.animationDuration = `${(2.6 + (n % 5) * 0.35).toFixed(2)}s`;
+        mk('circle', { cx: x, cy: y + 8, r: 30, fill: `url(#${P}bulb${c})` }, b);
+        mk('rect', { x: x - 2.8, y: y - 1, width: 5.6, height: 5, rx: 1.2, fill: '#3b4a3c' }, b);
+        mk('ellipse', { cx: x, cy: y + 9, rx: 5, ry: 6.6, fill: BULB[c] }, b);
+        mk('ellipse', { cx: x - 1.5, cy: y + 7, rx: 1.6, ry: 2.2, fill: '#fff', opacity: 0.85 }, b);
+      }
+    }
+    wire.setAttribute('d', d); aura.setAttribute('d', d);
+    lay.append(aura, wire, bulbs);
+    return n;
+  }
+  function pics(lay, set) {
+    for (const [f, x, y, w, h] of XMAS[set]) {
+      const url = art.links[`decor/${f}.png`];
+      if (!url) continue;
+      if (f === 'xmas_tree') mk('ellipse', { cx: x + w / 2, cy: y + h - 4, rx: w * 0.36, ry: 12, fill: '#000', opacity: 0.12 }, lay);
+      const im = mk('image', { href: url, x, y, width: w, height: h, preserveAspectRatio: 'xMidYMax meet' }, lay);
+      if (f === 'xmas_tree' || f === 'xmas_snowman') {
+        im.style.cursor = 'pointer';
+        im.addEventListener('click', (e) => { e.stopPropagation(); if (opt.onDecorTap) opt.onDecorTap(f); });
+      } else im.setAttribute('pointer-events', 'none');
+    }
+  }
+  function setDecor(list) {
+    const lay = R('decor');
+    lay.innerHTML = '';
+    R('lights').innerHTML = '';
+    const up = Object.fromEntries((list || []).filter((d) => d.shown).map((d) => [d.key, d]));
+    if (IN && up.xmas_tree) pics(lay, 'tree');
+    if (IN && up.xmas_room) pics(lay, 'room');
+    if (!IN && up.xmas_garden) pics(lay, 'garden');
+    if (up[IN ? 'xmas_room' : 'xmas_garden']) {
+      const g = mk('g', { class: 'pet-lights', 'pointer-events': 'none' }, R('lights'));   // above the night shade, so they glow
+      let n = 0;
+      for (const str of LIGHTS[IN ? 'inside' : 'garden']) n = lightString(g, str, n);
+    }
+  }
+
   // ---- tricks (items stay in the scene; a taught trick plays its pose) ----
   const TG = {};
   let learned = {};
@@ -623,6 +709,9 @@ export function makeScene(kind, art, opt = {}) {
         ['x', 'y', 'width', 'height'].forEach((a, i) => R('gw').setAttribute(a, g[i]));
         R('gr').setAttribute('cx', g[4]); R('gr').setAttribute('cy', g[5]);
         const b = DOOR[s] || DOOR.summer;
+        const shift = `translate(${b[0] - DOOR.winter[0]} ${b[1] - DOOR.winter[1]})`;
+        R('lights').setAttribute('transform', shift);
+        R('decor').setAttribute('transform', shift);
         ['x', 'y', 'width', 'height'].forEach((a, i) => door.setAttribute(a, b[i]));
         R('rainFl').style.display = s === 'autumn' ? '' : 'none';
       } else {
@@ -648,7 +737,8 @@ export function makeScene(kind, art, opt = {}) {
     bubbles,
     hearts(n = 6) { heartsFx(X, FLOOR - PS * 75, n); },
     spot(key) { const b = GIFT_SPOTS[key]; if (b) heartsFx(b[0] + b[2] / 2, b[1] + 10, 4); },
-    pause(p) { paused = !!p; if (!paused) kick(); },
+    pause(p) { paused = !!p; host.classList.toggle('pet-paused', paused); if (!paused) kick(); },
+    setDecor,
     destroy() { dead = true; host.remove(); },
   };
 }

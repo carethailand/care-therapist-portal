@@ -884,3 +884,24 @@ Run `supabase/migrations/20261120005800_care_board.sql` after Step 57, then publ
 - **Who sees it:** everyone signed in. **Who controls it:** Admin + Portal manager (name the pet, put room gifts out or away, bath time, prices).
 - **Hearts:** a posted kudos gives the sender 2 and the person it's for 1 (named and anonymous kudos). They arrive once a week, each Monday (Thailand time), counting kudos from the week this step was first run. Only your own total is stored and only you can see it.
 - **Spending:** room gifts (Small 3, Medium 8, Big 15; each given once; the giver's name shows only if they tick it), tricks (30 hearts each, the team chips in, no names), treats (1 heart, 2 a day for the whole team, no name).
+
+## Step 81 — Team pet: 3 starter hearts + catch-up for older kudos (added 2026-12-06)
+
+1. **Run** `supabase/migrations/20261206008100_pet_starter_hearts.sql` (after 080). The last lines say the catch-up is **done**, how many people have a hearts wallet, and how many have had their 3 starter hearts (no names or amounts).
+2. **Publish** the app (Q51).
+
+- **Starter hearts:** everyone gets 3 hearts once, the first time they open the pet after this step (new staff too). The pet says "Welcome! Here are 3 hearts to start you off."
+- **Catch-up:** kudos posted before the pet started counting now earn hearts too (sender 2, the person it's for 1). This happens once, when the file runs; running it again adds nothing.
+- Still only wallet totals are stored, and only you can see your own hearts.
+
+## Step 82 — Team pet: Christmas decorations (added 2026-12-06)
+
+1. **Run** `supabase/migrations/20261206008200_pet_decorations.sql` (after 081). The last lines list 3 decorations, all **taken down**: Christmas in the room, Christmas in the garden, Christmas tree.
+2. **Upload the pictures** in the dashboard: Storage → `pet-art` → make a folder `decor` → upload all 12 files from CARE's private folder `Pet art/pet-art upload/decor/` (never the repo: SAFEGUARDS 15): `xmas_tree`, `xmas_present_yellow`, `xmas_present_red`, `xmas_present_green`, `xmas_bows`, `xmas_stocking_red`, `xmas_stocking_gold`, `xmas_stocking_green`, `xmas_wreath`, `xmas_snowman`, `xmas_gtree_1`, `xmas_gtree_2` (all `.png`). They were cut from the licensed Freepik packs in `Pet art/07 Seasonal` (licences in `Pet art/00 Links and licences/Seasonal`).
+3. **Publish** the app (Q51).
+
+- **Who sees them:** everyone. **Who controls them:** Admin + Portal manager, in ⚙️ Pet settings → 🎄 Christmas decorations (free, no hearts).
+- **Christmas in the room:** twinkle lights on the window and mantel (drawn by the page: they glow softly and shine brightest at night), stockings on the mantel, bows under the shelf.
+- **Christmas in the garden:** lights along the house roof, a wreath on the door, a snowman, two little trees.
+- **Christmas tree** (big, with presents) stands in the corner by the armchair, the same spot as the "Big leafy plant" gift: Admin picks one. Choosing the tree puts the plant aside (it stays bought).
+- **Put all Christmas away** takes everything down in one click (after the holidays).
