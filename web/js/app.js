@@ -18,6 +18,13 @@ if (!document.getElementById('page-scroll')) {
   box.append($('#panel'), $('#view-app > footer'));
 }
 
+// The style file gets the version too (Q52): without it a browser could pair new page code
+// with an old saved app.css after an update (the pet's top bar looked broken that way).
+{
+  const css = document.querySelector('link[rel="stylesheet"][href^="css/app.css"]');
+  if (css && !css.href.includes(`v=${APP_VERSION}`)) css.href = `css/app.css?v=${APP_VERSION}`;
+}
+
 // Built tabs. Anything not listed here renders the "coming soon" card.
 // ?v=<version> makes the browser fetch a page's new code after each update
 // (otherwise it can keep an old saved copy even after a hard refresh).

@@ -2153,7 +2153,7 @@ a.lh-tool:hover { border-color: var(--line-strong); background: var(--surface-ra
   .od-duo:not(.solo)[data-duo="pet"] > .od-board { display: none; }
 }
 @media (min-width: 860px) {
-  .od-duo:not(.solo) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .od-duo:not(.solo) { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }   /* board 40%, pet 60% (Q52) */
   .od-duo-switch { display: none; }
 }
 .od-pet h2 { margin: 0; font-size: 1.15rem; }

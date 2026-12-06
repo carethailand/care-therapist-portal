@@ -9,6 +9,7 @@ import {
   kudosRequests, kudosDecide, boardFeed, boardReact, markSeen,
 } from '../connect-data.js';
 import { esc, fmtDate, todayLocal } from '../ui.js';
+import { APP_VERSION } from '../config.js';
 import { icon } from '../icons.js';
 import { rankOf } from '../labels.js';
 import { STICKERS, stickerImg, stickerSrc, ART_CREDIT } from '../stickers.js';
@@ -128,7 +129,7 @@ async function startPet(panel) {
   for (const b of duo.querySelectorAll('[data-duo-show]')) b.addEventListener('click', () => show(b.dataset.duoShow));
   phone.addEventListener?.('change', () => show(duo.dataset.duo));
   try {
-    const { mountPet } = await import('../pet-panel.js');
+    const { mountPet } = await import(`../pet-panel.js?v=${APP_VERSION}`);
     pet = await mountPet(box);
   } catch (e) {
     box.innerHTML = `<h2>🐾 Team pet</h2><p class="muted">The team pet couldn't load. ${esc(e.message)}</p>`;
