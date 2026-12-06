@@ -45,6 +45,21 @@ const XMAS = {
   garden: [['xmas_gtree_1', 29, 451, 138, 183], ['xmas_gtree_2', 804, 464, 84, 168], ['xmas_wreath', 600, 636, 54, 52], ['xmas_snowman', 108, 560, 68, 94]],
 };
 export const XMAS_FILES = [...new Set(Object.values(XMAS).flat().map((a) => `decor/${a[0]}.png`))];
+// New Year fireworks (Q54): [x, y, size, seconds per burst, start offset], in the garden's
+// units. They sit in the open sky, clear of the house and the Garden/Inside buttons; the
+// two on the right also show through the room's window.
+const NY_FW = [[110, 420, 58, 3.4, 0], [205, 368, 40, 4.1, -1.3], [880, 500, 60, 3.8, -2.2], [935, 418, 42, 4.6, -0.7]];
+// Moving fire (Q54): the room picture's own fire is painted out (prepRoom), then flames are
+// drawn on top in the picture's colours and flicker (CSS .pet-flame).
+// Room units; the flames stand on the hearth at (656, 581).
+const FIRE = `<g data-r="fire" pointer-events="none">
+<g transform="translate(656 581.5)">
+<path class="pet-flame" style="animation-duration:1.15s" d="M-38 0 C-44 -16 -36 -30 -30 -48 C-24 -34 -14 -28 -12 -12 C-11 -4 -16 0 -20 0 Z" fill="#df8035"/>
+<path class="pet-flame" style="animation-duration:.95s;animation-delay:-.3s" d="M14 0 C16 -14 26 -22 30 -42 C38 -28 42 -14 38 -2 C36 0 34 0 30 0 Z" fill="#df8035"/>
+<path class="pet-flame" style="animation-duration:1.3s;animation-delay:-.6s" d="M-30 0 C-40 -22 -20 -36 -14 -56 C-8 -44 -4 -46 2 -72 C10 -50 26 -42 30 -20 C33 -8 26 0 18 0 Z" fill="#e9843a"/>
+<path class="pet-flame" style="animation-duration:.85s;animation-delay:-.2s" d="M-20 0 C-26 -14 -14 -24 -8 -40 C-4 -28 4 -30 8 -44 C14 -28 22 -18 20 -6 C19 -1 14 0 10 0 Z" fill="#fab556"/>
+<path class="pet-flame" style="animation-duration:.7s;animation-delay:-.4s" d="M-6 0 C-10 -8 -4 -14 0 -22 C4 -14 9 -8 6 0 Z" fill="#fdd98a"/>
+</g></g>`;
 // Where the pet walks for each trick.
 const TRICK_GO = { box: [[625, 786]], yarn: [[120, 808]], mat: [[600, 800]], plant: [[210, 782]] };
 
@@ -83,12 +98,12 @@ function sceneMarkup(IN, P) {
 <image data-r="bg" x="0" y="0" width="985" height="985" preserveAspectRatio="none"/>${dish}
 <g data-r="rainFl" style="display:none" pointer-events="none">${FLOWERS.map(([f, x, y, w, h]) => `<image href="assets/tree/${f}.svg" x="${x}" y="${y}" width="${w}" height="${h}"/>`).join('')}</g>
 <g data-r="decor"></g><g data-r="tricks"></g>${tail}
-<image data-r="fg" x="0" y="0" width="985" height="985" pointer-events="none"/><g data-r="weather"></g><g data-r="fx" pointer-events="none"></g>${shade}<g data-r="lights"></g>
+<image data-r="fg" x="0" y="0" width="985" height="985" pointer-events="none"/><g data-r="weather"></g><g data-r="fx" pointer-events="none"></g>${shade}<g data-r="sky" pointer-events="none"></g><g data-r="lights"></g><g data-r="nyBanner"></g>
 </g>${defs}<g data-r="glow" opacity="0" pointer-events="none" style="transition:opacity 1.2s"><g filter="url(#${P}gaura)" fill="#FFC24D" stroke="#FFC24D" stroke-width="34" stroke-linejoin="round" opacity=".65"><use href="#${P}gw"/><use href="#${P}gr"/></g><g filter="url(#${P}gsoft)" fill="#FFD36B" style="mix-blend-mode:screen" opacity=".9"><rect id="${P}gw" data-r="gw" x="254" y="539" width="182" height="50" rx="5"/><circle id="${P}gr" data-r="gr" cx="633" cy="476" r="30"/></g><g filter="url(#${P}gsoft)" fill="#FFF1B8" opacity=".25"><use href="#${P}gw"/><use href="#${P}gr"/></g></g><g data-r="stars" opacity="0" pointer-events="none" style="transition:opacity 1.2s"></g>
 </svg>`;
   }
   return `<svg class="pet-sc" viewBox="0 120 900 692" role="img" aria-label="The team pet's fireplace room"><g data-r="world">
-<rect x="0" y="0" width="900" height="855" fill="#cfe6ee"/><svg data-r="winView" x="118" y="110" width="298" height="356" viewBox="770 330 215 257" preserveAspectRatio="xMidYMid slice"><image data-r="bg" x="0" y="0" width="985" height="985"/><rect data-r="winNight" x="0" y="0" width="985" height="985" fill="#0d1630" opacity="0" style="transition:opacity 1.2s"/><g data-r="stars" opacity="0" pointer-events="none" style="transition:opacity 1.2s"></g><g data-r="weather"></g></svg><image data-r="room" x="0" y="0" width="900" height="855"/>
+<rect x="0" y="0" width="900" height="855" fill="#cfe6ee"/><svg data-r="winView" x="118" y="110" width="298" height="356" viewBox="770 330 215 257" preserveAspectRatio="xMidYMid slice"><image data-r="bg" x="0" y="0" width="985" height="985"/><rect data-r="winNight" x="0" y="0" width="985" height="985" fill="#0d1630" opacity="0" style="transition:opacity 1.2s"/><g data-r="stars" opacity="0" pointer-events="none" style="transition:opacity 1.2s"></g><g data-r="sky" pointer-events="none"></g><g data-r="weather"></g></svg><image data-r="room" x="0" y="0" width="900" height="855"/>${FIRE}
 <g data-r="gsUnder"></g>${dish}<g data-r="gifts"></g><g data-r="decor"></g><g data-r="tricks"></g>${tail}
 <g data-r="fx" pointer-events="none"></g>${shade}<g data-r="lights"></g>
 </g>${defs}<g data-r="glow" opacity="0" pointer-events="none" style="transition:opacity 1.2s"><g filter="url(#${P}gaura)" fill="#FF9A3D" stroke="#FF9A3D" stroke-width="60" stroke-linejoin="round" opacity=".65"><use href="#${P}gw"/></g><g style="display:none"><rect id="${P}gw" x="570" y="505" width="150" height="76" rx="5"/></g></g>
@@ -431,6 +446,12 @@ export function makeScene(kind, art, opt = {}) {
           const i = at(x, y);
           set(i, d[j], d[j + 1], d[j + 2]);
         }
+        // Q54: paint out the picture's still fire (the moving flames, FIRE, take its place).
+        for (let y = Math.round(504 * k); y <= Math.round(586 * k); y++) for (let x = Math.round(589 * k); x <= Math.round(721 * k); x++) {
+          const Y9 = y / k, i = at(x, y);
+          if (Y9 <= 580.8) set(i, 59, 28, 36);
+          else if (d[i] > 60) set(i, 27, 15, 19);
+        }
         g.putImageData(id, 0, 0);
         roomHref = c.toDataURL('image/png');
       } catch { roomHref = src; }
@@ -456,13 +477,23 @@ export function makeScene(kind, art, opt = {}) {
     defs.innerHTML = `<filter id="${P}lb" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="9"/></filter><filter id="${P}lb2" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3"/></filter>`
       + `<radialGradient id="${P}glr"><stop offset="0" stop-color="#fff8e0" stop-opacity="1"/><stop offset=".35" stop-color="#ffe9a8" stop-opacity=".6"/><stop offset="1" stop-color="#ffe9a8" stop-opacity="0"/></radialGradient>`
       + `<linearGradient id="${P}bmg" x1="0" y1="0" x2="0" y2="1"><stop data-r="bm0" offset="0" stop-color="#fff" stop-opacity=".9"/><stop data-r="bm1" offset="1" stop-color="#fff" stop-opacity=".15"/></linearGradient>`
-      + `<clipPath id="${P}fbx"><rect x="566" y="494" width="176" height="106"/></clipPath>`;
+      + `<clipPath id="${P}fbx"><rect x="566" y="494" width="176" height="106"/></clipPath>`
+      + `<radialGradient id="${P}flg"><stop offset="0" stop-color="#ffb070" stop-opacity=".5"/><stop offset=".6" stop-color="#ff9a4d" stop-opacity=".15"/><stop offset="1" stop-color="#ff9a4d" stop-opacity="0"/></radialGradient>`
+      + `<radialGradient id="${P}gmg"><stop offset="0" stop-color="#9a9a9a"/><stop offset=".55" stop-color="#d2d2d2"/><stop offset="1" stop-color="#fff"/></radialGradient>`
+      + `<mask id="${P}gmk"><rect x="0" y="0" width="900" height="855" fill="#fff"/><ellipse cx="640" cy="660" rx="300" ry="210" fill="url(#${P}gmg)"/></mask>`;
     const L = mk('g', { 'pointer-events': 'none' });
     world.insertBefore(L, R('tint'));
     const grade = mk('rect', { x: 0, y: 0, width: 900, height: 855, opacity: 0 }, L);
     grade.style.transition = 'opacity 1.2s, fill 1.2s';
     const fire = mk('image', { x: 0, y: 0, width: 900, height: 855, 'clip-path': `url(#${P}fbx)`, opacity: 0 }, L);
     fire.style.transition = 'opacity 1.2s';
+    fire.after(R('fire'));   // Q54: the moving flames stay bright above the evening/night fireplace
+    // Q54: firelight in the evening and at night: near the fireplace the night shade is lighter
+    // (mask gmk on the grade) plus a faint, steady warm tint (no flicker: Songg).
+    const fl = mk('g', { opacity: 0 }, L);
+    fl.style.transition = 'opacity 1.2s';
+    fl.style.mixBlendMode = 'soft-light';
+    mk('ellipse', { cx: 640, cy: 660, rx: 300, ry: 210, fill: `url(#${P}flg)` }, fl);
     const beamG = mk('g', { 'pointer-events': 'none' });
     beamG.style.transition = 'opacity 1.2s';
     beamG.style.mixBlendMode = 'screen';
@@ -485,6 +516,7 @@ export function makeScene(kind, art, opt = {}) {
       let g = C.grade;
       if (rain) g = time === 'night' ? ['#2c3a63', 0.82, 'multiply'] : ['#8f9bb0', 0.30, 'multiply'];
       grade.setAttribute('fill', g[0]); grade.style.mixBlendMode = g[2]; grade.setAttribute('opacity', g[1]);
+      if (time === 'night' || time === 'evening' || (rain && time !== 'morning')) grade.setAttribute('mask', `url(#${P}gmk)`); else grade.removeAttribute('mask');   // Q54 firelight
       R('tint').setAttribute('opacity', 0); R('night').setAttribute('opacity', 0);
       beamG.innerHTML = '';
       if (!rain) {
@@ -504,6 +536,7 @@ export function makeScene(kind, art, opt = {}) {
       moon.setAttribute('opacity', time === 'night' && !rain ? 1 : 0);
       if (roomHref) fire.setAttribute('href', roomHref);
       fire.setAttribute('opacity', time === 'night' || time === 'evening' || (rain && time !== 'morning') ? 1 : 0);
+      fl.setAttribute('opacity', time === 'night' ? 1 : time === 'evening' || (rain && time !== 'morning') ? 0.6 : 0);
     };
   }
 
@@ -596,6 +629,43 @@ export function makeScene(kind, art, opt = {}) {
       let n = 0;
       for (const str of LIGHTS[IN ? 'inside' : 'garden']) n = lightString(g, str, n);
     }
+  }
+
+  // ---- New Year (Q54): fireworks in the garden sky + a "Happy New Year" banner ----
+  // Comes up by itself around New Year (the panel decides the dates). Drawn here, no
+  // pictures. The room sees the fireworks through its window (the same sky).
+  function setNewYear(year) {
+    const sky = R('sky');
+    sky.innerHTML = '';
+    if (!IN) R('nyBanner').innerHTML = '';
+    if (!year) return;
+    NY_FW.forEach(([x, y, r, dur, delay], i) => {
+      const g = mk('g', { transform: `translate(${x} ${y})` }, sky);
+      const fw = mk('g', { class: 'pet-fw' }, g);
+      fw.style.animationDuration = `${dur}s`;
+      fw.style.animationDelay = `${delay}s`;
+      const c1 = BULB[i % BULB.length], c2 = BULB[(i + 2) % BULB.length];
+      mk('circle', { r: r * 0.5, fill: `url(#${P}bulb${i % BULB.length})` }, fw);
+      for (let k = 0; k < 14; k++) {
+        const a = (k / 14) * Math.PI * 2 + i, c = k % 2 ? c2 : c1, cs = Math.cos(a), sn = Math.sin(a);
+        mk('line', { x1: cs * r * 0.42, y1: sn * r * 0.42, x2: cs * r * 0.8, y2: sn * r * 0.8, stroke: c, 'stroke-width': 4, 'stroke-linecap': 'round' }, fw);
+        mk('circle', { cx: cs * r, cy: sn * r, r: 3.6, fill: c }, fw);
+      }
+    });
+    if (IN) return;
+    // The banner hangs on the front of the house, just under the roof (cool-season house;
+    // it moves with the house in the other seasons, like the Christmas decorations).
+    const b = mk('g', { class: 'pet-nyb' }, R('nyBanner'));
+    b.style.cursor = 'pointer';
+    b.addEventListener('click', (e) => { e.stopPropagation(); if (opt.onDecorTap) opt.onDecorTap('newyear'); });
+    mk('path', { d: 'M236 524 L196 527 L210 542 L196 558 L244 560 Z', fill: '#b8343a' }, b);
+    mk('path', { d: 'M732 524 L772 527 L758 542 L772 558 L724 560 Z', fill: '#b8343a' }, b);
+    mk('path', { d: 'M222 516 Q484 532 746 516 L746 552 Q484 568 222 552 Z', fill: '#e5484d' }, b);
+    mk('path', { d: 'M222 520 Q484 536 746 520 M222 548 Q484 564 746 548', fill: 'none', stroke: '#ffd36b', 'stroke-width': 2.2, opacity: 0.9 }, b);
+    for (const x of [230, 738]) mk('circle', { cx: x, cy: 522, r: 4.5, fill: '#7a5b3e' }, b);
+    const t = mk('text', { x: 484, y: 552, 'text-anchor': 'middle', 'font-size': 28, 'font-weight': 800, fill: '#fff', textLength: 440, lengthAdjust: 'spacingAndGlyphs', 'font-family': 'inherit' }, b);
+    t.textContent = 'HAPPY NEW YEAR ';
+    mk('tspan', { fill: '#ffd36b' }, t).textContent = String(year);
   }
 
   // ---- tricks (items stay in the scene; a taught trick plays its pose) ----
@@ -720,6 +790,7 @@ export function makeScene(kind, art, opt = {}) {
         const shift = `translate(${b[0] - DOOR.winter[0]} ${b[1] - DOOR.winter[1]})`;
         R('lights').setAttribute('transform', shift);
         R('decor').setAttribute('transform', shift);
+        R('nyBanner').setAttribute('transform', shift);
         ['x', 'y', 'width', 'height'].forEach((a, i) => door.setAttribute(a, b[i]));
         R('rainFl').style.display = s === 'autumn' ? '' : 'none';
       } else {
@@ -747,6 +818,7 @@ export function makeScene(kind, art, opt = {}) {
     spot(key) { const b = GIFT_SPOTS[key]; if (b) heartsFx(b[0] + b[2] / 2, b[1] + 10, 4); },
     pause(p) { paused = !!p; host.classList.toggle('pet-paused', paused); if (!paused) kick(); },
     setDecor,
+    setNewYear,
     destroy() { dead = true; host.remove(); },
   };
 }

@@ -32,6 +32,16 @@ function envNow() {
   return { t, s, w };
 }
 
+// New Year (Q54): fireworks + banner show by themselves from 30 Dec to 5 Jan (Thailand date).
+// Returns the year to write on the banner, or null outside those days.
+const NY_FROM = 30, NY_TO = 5;
+function newYear(day) {
+  const [y, m, d] = String(day || '').split('-').map(Number);
+  if (m === 12 && d >= NY_FROM) return y + 1;
+  if (m === 1 && d <= NY_TO) return y;
+  return null;
+}
+
 export async function mountPet(box, { onError } = {}) {
   box.innerHTML = '<p class="muted">Loading the team pet…</p>';
   let st;
@@ -56,6 +66,7 @@ export async function mountPet(box, { onError } = {}) {
   let visit = null;    // 'in' while the pet pops inside for a trick
   let view = null;
   let shown = true;    // the panel is on screen (phones: Pet tab; desktop: scrolled into view)
+  let shownNY = null;  // the year the New Year fireworks are up for (null = not up)
 
   box.innerHTML = `
     <div class="pet-head">
@@ -97,7 +108,7 @@ export async function mountPet(box, { onError } = {}) {
       if (g) say(`${g.name} · ${g.from ? `a gift from ${g.from}` : 'a gift from the team'} 💝`);
     },
     onTrickTap: (key) => openTricks(key),
-    onDecorTap: (f) => say(f === 'xmas_snowman' ? 'A snowman came to visit! ☃️ (Snow in Thailand: only at CARE.)' : 'A Christmas tree for the team. Merry Christmas from all of us at CARE! 🎄✨'),
+    onDecorTap: (f) => say(f === 'newyear' ? `Happy New Year ${newYear(st.today)}! Thank you for everything this year, from all of us at CARE. 🎆` : f === 'xmas_snowman' ? 'A snowman came to visit! ☃️ (Snow in Thailand: only at CARE.)' : 'A Christmas tree for the team. Merry Christmas from all of us at CARE! 🎄✨'),
     comeIn: () => { visit = 'in'; apply(); },
     leftAgain: () => { visit = null; apply(); },
   };
@@ -173,6 +184,8 @@ export async function mountPet(box, { onError } = {}) {
     S.in.setGifts((st.gifts || []).filter((g) => !(treeUp && g.key === 'room_plant')));
     S.in.setDecor(st.decor || []);
     S.out.setDecor(st.decor || []);
+    const ny = newYear(st.today);
+    if (ny !== shownNY) { shownNY = ny; S.in.setNewYear?.(ny); S.out.setNewYear?.(ny); }   // ?. : an old saved pet-scene.js has no New Year yet
     S.out.setLearned(st.tricks || []);
     S.in.setLearned(st.tricks || []);
   }
@@ -315,6 +328,8 @@ export async function mountPet(box, { onError } = {}) {
       <h3>Bath time</h3>
       <p>${st.pet?.bath_today ? 'The pet had a bath today. ✨' : '<button type="button" class="small-btn" data-bath>🛁 Give a bath today</button>'}</p>
       ${decorHtml()}
+      <h3>🎆 New Year</h3>
+      <p class="muted small">Fireworks and a “Happy New Year” banner come up by themselves from ${NY_FROM} December to ${NY_TO} January, then go away. Nothing to do.</p>
       <h3>Gifts in the room</h3>
       ${bought.length ? `<ul class="pet-list">${bought.map((g) => `<li class="pet-item pet-item-2"><span><strong>${esc(g.name)}</strong><br><span class="muted small">${g.from ? `From ${esc(g.from)}` : 'From the team'} · ${g.shown ? 'in the room' : 'put away'}</span></span>
         <span class="pet-item-act"><button type="button" class="small-btn" data-show-gift="${esc(g.key)}" data-to="${g.shown ? '0' : '1'}">${g.shown ? 'Put away' : 'Put out'}</button></span></li>`).join('')}</ul>`
