@@ -1,0 +1,652 @@
+// Team pet scene (Portal Q49). Ported from the approved mock (pet4: garden
+// "season6", the fireplace room "inside", and tricks.js).
+//
+// This file is CODE ONLY. Every licensed picture (the cat's poses, the trick
+// poses, the garden and room pictures, the room gifts) is passed in from the
+// private "pet-art" store through short-lived links (SAFEGUARDS 15).
+//
+// makeScene('out' | 'in', art, opt) draws one place and runs the pet there.
+//   art: { links: { 'scene/room.jpg': url, … }, cat: {pet, walker}, tricks: {…} }
+//   opt: { still, onMsg(text), onGo(place), onTrickTap(key), onGiftTap(key),
+//          comeIn(), leftAgain() }
+// "still" (phones, reduced motion): the picture stands still and only moves
+// after a tap, a treat or a trick, then stops again.
+const NS = 'http://www.w3.org/2000/svg';
+let seq = 0;
+
+// Seasons in Thailand → which garden picture (mock names kept inside).
+export const SEASON_PIC = { summer: 'scene/garden-hot.jpg', autumn: 'scene/garden-rainy.jpg', winter: 'scene/garden-cool.jpg' };
+const FLOWERS = [['flower-1', 40, 618, 60, 78], ['flower-5', 772, 596, 34, 63], ['flower-1', 688, 652, 44, 57], ['flower-5', 418, 694, 30, 56], ['flower-1', 556, 700, 36, 47]];
+const DOOR = { summer: [604, 600, 76, 150], autumn: [586, 600, 76, 150], winter: [589, 627, 76, 150] };
+const GLOW = { summer: [254, 539, 182, 50, 633, 476], autumn: [236, 539, 181, 50, 614, 476], winter: [241, 566, 180, 49, 620, 503] };
+const TOD = { morning: ['#ffb38a', 0.2, 0], afternoon: ['#ffb38a', 0, 0], evening: ['#ff7a3d', 0.24, 0.6], night: ['#000', 0, 1] };
+const FGY = { summer: 706, autumn: 706, winter: 733 };
+// Room gift spots (one gift per spot), from the approved mock.
+const GIFT_SPOTS = {
+  room_books: [544, 148, 113.3, 70], room_frame: [665.3, 108.7, 89.3, 109.3], room_bluevase: [500, 256, 86.7, 130.7],
+  room_smallvase: [632, 339.3, 46.7, 47.3], room_pilea: [717.3, 277.3, 125.3, 109.3], room_pillow: [278.7, 489.3, 135.3, 111.3],
+  room_plant: [42.7, 340, 193.3, 402], room_rug: [160, 704, 710, 96.7],
+};
+// Where the pet walks for each trick.
+const TRICK_GO = { box: [[625, 786]], yarn: [[120, 808]], mat: [[600, 800]], plant: [[210, 782]] };
+
+const mk = (t, a = {}, p = null) => {
+  const e = document.createElementNS(NS, t);
+  for (const k in a) e.setAttribute(k, a[k]);
+  if (p) p.appendChild(e);
+  return e;
+};
+const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+
+// Read one drawing from the art store as SVG nodes (never as page HTML).
+// Ids get a per-scene prefix so two scenes on one page don't clash.
+function importG(str, P) {
+  for (const [, id] of [...str.matchAll(/\bid="([^"]+)"/g)]) {
+    str = str.split(`id="${id}"`).join(`id="${P}${id}"`).split(`url(#${id})`).join(`url(#${P}${id})`).split(`href="#${id}"`).join(`href="#${P}${id}"`);
+  }
+  const doc = new DOMParser().parseFromString(`<svg xmlns="${NS}">${str}</svg>`, 'image/svg+xml');
+  if (doc.querySelector('parsererror')) throw new Error('Pet art could not be read.');
+  for (const el of doc.querySelectorAll('script,foreignObject,iframe,image,use')) el.remove();
+  for (const el of doc.querySelectorAll('*')) {
+    for (const a of [...el.attributes]) if (/^on/i.test(a.name) || /href$/i.test(a.name)) el.removeAttribute(a.name);
+  }
+  const g = document.importNode(doc.documentElement.firstElementChild, true);
+  g.removeAttribute('id');
+  return g;
+}
+
+function sceneMarkup(IN, P) {
+  const dish = `<g data-r="dish" style="opacity:0;transition:opacity .5s"><g data-r="dishIn"><ellipse cx="725" cy="747" rx="42" ry="6" fill="#000" opacity=".13"/><rect x="695" y="728" width="6" height="18" rx="2" fill="#B98760"/><rect x="749" y="728" width="6" height="18" rx="2" fill="#B98760"/><rect x="688" y="724" width="74" height="7" rx="3" fill="#C99A73"/><path d="M693 701 H757 Q753 726 725 726 Q697 726 693 701Z" fill="#8FCBD6"/><rect x="690" y="696" width="70" height="8" rx="4" fill="#6FB4C2"/><g data-r="fish" opacity="0"><path d="M707 695 q13 -12 28 0 l9 -7 v14 l-9 -7 q-15 12 -28 0Z" fill="#F2A33A"/><circle cx="714" cy="693" r="1.8" fill="#5b3a29"/></g></g></g>`;
+  const tail = `<ellipse data-r="shadow" cx="560" cy="746" rx="70" ry="7" fill="#000" opacity=".14"/>`;
+  const shade = `<rect data-r="tint" x="0" y="0" width="985" height="985" fill="#ffb38a" opacity="0" pointer-events="none" style="transition:opacity 1.2s"/><rect data-r="night" x="0" y="0" width="985" height="985" fill="#1d2547" opacity="0" pointer-events="none" style="transition:opacity 1.2s"/>`;
+  const defs = `<defs><filter id="${P}gsoft" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="2.5"/></filter><filter id="${P}gaura" x="-80%" y="-250%" width="260%" height="600%"><feGaussianBlur stdDeviation="20"/></filter></defs>`;
+  if (!IN) {
+    return `<svg class="pet-sc" viewBox="0 228 985 757" role="img" aria-label="The team pet's garden"><g data-r="world">
+<image data-r="bg" x="0" y="0" width="985" height="985" preserveAspectRatio="none"/>${dish}
+<g data-r="rainFl" style="display:none" pointer-events="none">${FLOWERS.map(([f, x, y, w, h]) => `<image href="assets/tree/${f}.svg" x="${x}" y="${y}" width="${w}" height="${h}"/>`).join('')}</g>
+<g data-r="tricks"></g>${tail}
+<image data-r="fg" x="0" y="0" width="985" height="985" pointer-events="none"/><g data-r="weather"></g><g data-r="fx" pointer-events="none"></g>${shade}
+</g>${defs}<g data-r="glow" opacity="0" pointer-events="none" style="transition:opacity 1.2s"><g filter="url(#${P}gaura)" fill="#FFC24D" stroke="#FFC24D" stroke-width="34" stroke-linejoin="round" opacity=".65"><use href="#${P}gw"/><use href="#${P}gr"/></g><g filter="url(#${P}gsoft)" fill="#FFD36B" style="mix-blend-mode:screen" opacity=".9"><rect id="${P}gw" data-r="gw" x="254" y="539" width="182" height="50" rx="5"/><circle id="${P}gr" data-r="gr" cx="633" cy="476" r="30"/></g><g filter="url(#${P}gsoft)" fill="#FFF1B8" opacity=".25"><use href="#${P}gw"/><use href="#${P}gr"/></g></g><g data-r="stars" opacity="0" pointer-events="none" style="transition:opacity 1.2s"></g>
+</svg>`;
+  }
+  return `<svg class="pet-sc" viewBox="0 120 900 692" role="img" aria-label="The team pet's fireplace room"><g data-r="world">
+<rect x="0" y="0" width="900" height="855" fill="#cfe6ee"/><svg data-r="winView" x="118" y="110" width="298" height="356" viewBox="770 330 215 257" preserveAspectRatio="xMidYMid slice"><image data-r="bg" x="0" y="0" width="985" height="985"/><rect data-r="winNight" x="0" y="0" width="985" height="985" fill="#0d1630" opacity="0" style="transition:opacity 1.2s"/><g data-r="stars" opacity="0" pointer-events="none" style="transition:opacity 1.2s"></g><g data-r="weather"></g></svg><image data-r="room" x="0" y="0" width="900" height="855"/>
+<g data-r="gsUnder"></g>${dish}<g data-r="gifts"></g><g data-r="tricks"></g>${tail}
+<g data-r="fx" pointer-events="none"></g>${shade}
+</g>${defs}<g data-r="glow" opacity="0" pointer-events="none" style="transition:opacity 1.2s"><g filter="url(#${P}gaura)" fill="#FF9A3D" stroke="#FF9A3D" stroke-width="60" stroke-linejoin="round" opacity=".65"><use href="#${P}gw"/></g><g style="display:none"><rect id="${P}gw" x="570" y="505" width="150" height="76" rx="5"/></g></g>
+</svg>`;
+}
+
+export function makeScene(kind, art, opt = {}) {
+  const IN = kind === 'in';
+  const P = `pet${++seq}-`;
+  const still = !!opt.still;
+  const say = (t) => opt.onMsg && opt.onMsg(t);
+  const host = document.createElement('div');
+  host.className = `pet-scene pet-${kind}`;
+  host.innerHTML = sceneMarkup(IN, P);
+  const svg = host.firstElementChild;
+  const R = (n) => svg.querySelector(`[data-r="${n}"]`);
+  const world = R('world');
+
+  // ---- the cat (poses + walker) ----
+  const petG = importG(art.cat.pet, P);
+  const wkG = importG(art.cat.walker, P);
+  petG.style.cursor = 'pointer';
+  R('shadow').after(petG);
+  petG.after(wkG);
+  const POSES = {};
+  for (const g of petG.querySelectorAll('.pose')) {
+    POSES[g.dataset.p] = { g, sc: +(g.dataset.s || 1), ax: +g.dataset.ax, ay: +g.dataset.ay, eyes: [...g.querySelectorAll('.eye')], ec: null,
+      tail: g.querySelector('.tail'), head: g.querySelector('.head'), shut: g.querySelector('.shut'), joy: g.querySelector('.joy') };
+  }
+  const WL = [...wkG.querySelectorAll('.wleg')];
+  const WT = wkG.querySelector('.wtail');
+  const HEAD = mk('g');
+  { const WKg = wkG.querySelector('.wk'), ch = [...WKg.children]; WKg.insertBefore(HEAD, ch[9]); [...ch.slice(9, 29), ch[30]].forEach((c) => c && HEAD.appendChild(c)); }
+
+  // ---- state ----
+  const PS = IN ? 2.5 : 2.0;
+  const WS = PS * 2.9 / 2.2;
+  const SPOTS = IN ? { house: [540, 778], garden: [330, 798] } : { house: [560, 745], garden: [790, 700] };
+  const STAND = IN ? [405, 762] : [618, 745];
+  if (IN) R('dishIn').setAttribute('transform', 'translate(540 764) scale(1.25) translate(-725 -747)');
+  let X = SPOTS.house[0], FLOOR = SPOTS.house[1], where = 'house', pose = null, act = null;
+  let blinkAt = 1500, zT = 0, nextIdle = performance.now() + 12000, WALK = null, FEED = null, pendingFeed = false;
+  let night = false, wx = 'clear', away = false, season = 'summer', time = 'afternoon';
+  let busy = false, visiting = false, live = null, dishSeen = null;
+  let running = false, paused = true, lastT = 0, dead = false;
+  const FXL = [], RAIN = [];
+
+  const setPose = (p) => { if (p === pose) return; pose = p; for (const k in POSES) POSES[k].g.style.display = k === p ? '' : 'none'; };
+  const play = (m) => { act = { m, t0: performance.now() }; kick(); };
+  const showPet = () => { wkG.style.display = 'none'; petG.style.display = ''; };
+  const showWalker = () => { petG.style.display = 'none'; wkG.style.display = ''; };
+
+  function fxAdd(el, dur, dx, dy, delay) { el.setAttribute('opacity', 0); FXL.push({ el, t0: performance.now() + delay, dur, dx, dy }); kick(); }
+  function heartsFx(x, y, n) {
+    for (let i = 0; i < n; i++) {
+      const t = mk('text', { 'font-size': 12 * (IN ? 1.2 : 1), fill: '#E8657A', x: x - 15 + Math.random() * 30, y }, R('fx'));
+      t.textContent = '♥︎';
+      fxAdd(t, 1600, 0, -40, i * 140);
+    }
+  }
+  function zzz() {
+    const t = mk('text', { 'font-size': 10 + Math.random() * 4, fill: '#fff', x: X + PS * 45, y: FLOOR - PS * 55 }, R('fx'));
+    t.textContent = 'z';
+    fxAdd(t, 2600, 14, -30, 0);
+  }
+  function bubbles() {
+    for (let i = 0; i < 16; i++) {
+      const c = mk('circle', { cx: X - 70 + Math.random() * 140, cy: FLOOR - Math.random() * 90, r: 4 + Math.random() * 9, fill: '#e9f7ff', 'fill-opacity': 0.35, stroke: '#fff', 'stroke-width': 1.5 }, R('fx'));
+      fxAdd(c, 2400 + Math.random() * 900, -10 + Math.random() * 20, -70 - Math.random() * 60, i * 120);
+    }
+    kick();
+  }
+
+  // ---- walking ----
+  function walkTo(x, y, fast, then) {
+    WALK = { x: X, y: FLOOR, to: where, tx: x, ty: y, ph: 0, fast, dir: Math.sign(x - X) || 1,
+      then: () => { showPet(); X = x; FLOOR = y; if (then) then(); } };
+    showWalker();
+    kick();
+  }
+  const path = (pts, fast, then) => { const [p, ...rest] = pts; if (!p) { if (then) then(); return; } walkTo(p[0], p[1], fast, () => path(rest, fast, then)); };
+  function idleWalk() {
+    if (night || (wx === 'rain' && !IN && where === 'house')) { nextIdle = performance.now() + 20000; return; }
+    act = null;
+    const to = where === 'house' ? 'garden' : 'house';
+    const [tx, ty] = SPOTS[to];
+    WALK = { x: X, y: FLOOR, to, tx, ty, ph: 0, dir: Math.sign(tx - X) || 1 };
+    showWalker();
+  }
+
+  // ---- treat: walk to the bowl and eat ----
+  function feedNow() {
+    pendingFeed = false;
+    dishSeen = { seen: false };
+    R('dish').style.opacity = 1;
+    act = null;
+    R('fish').setAttribute('opacity', 1);
+    const start = (W) => { if (W) W.dir = 1; X = STAND[0]; FLOOR = STAND[1]; where = 'house'; showWalker(); FEED = { t0: performance.now() }; };
+    if (!WALK && Math.hypot(X - STAND[0], FLOOR - STAND[1]) < 3) start(null);
+    else if (WALK) Object.assign(WALK, { tx: STAND[0], ty: STAND[1], to: 'house', then: start });
+    else { WALK = { x: X, y: FLOOR, to: 'house', tx: STAND[0], ty: STAND[1], ph: 0, dir: Math.sign(STAND[0] - X) || 1, then: start }; showWalker(); }
+    kick();
+  }
+
+  // ---- night: the pet curls up and sleeps ----
+  function goNight(n) {
+    WALK = null; FEED = null; act = null;
+    R('fish').setAttribute('opacity', 0);
+    HEAD.removeAttribute('transform');
+    showPet();
+    [X, FLOOR] = SPOTS.house;
+    where = 'house';
+    kick();
+    if (!n) nextIdle = performance.now() + 15000;
+  }
+
+  // ---- the frame loop ----
+  const moving = () => !!(FEED || WALK || act || live || busy || FXL.length || pendingFeed || (dishSeen && !dishSeen.done));
+  function kick() {
+    if (dead || running || paused) return;
+    running = true;
+    lastT = 0;
+    requestAnimationFrame(frame);
+  }
+  function frame(now) {
+    if (dead || !svg.isConnected) { running = false; return; }
+    const dt = Math.min(100, now - (lastT || now));
+    lastT = now;
+    step(now, dt);
+    if (paused || (still && !moving())) { running = false; return; }
+    requestAnimationFrame(frame);
+  }
+
+  function step(now, dt) {
+    // effects (hearts, z, bubbles) and rain
+    for (let i = FXL.length - 1; i >= 0; i--) {
+      const f = FXL[i], k = (now - f.t0) / f.dur;
+      if (k < 0) continue;
+      if (k >= 1 || !f.el.isConnected) { f.el.remove(); FXL.splice(i, 1); continue; }
+      f.el.setAttribute('transform', `translate(${f.dx * k} ${f.dy * k})`);
+      f.el.setAttribute('opacity', 1 - k);
+    }
+    if (!still) for (const r of RAIN) moveDrop(r, dt / 1000);
+    // the bowl goes away a moment after eating
+    if (dishSeen && !dishSeen.done) {
+      if (FEED) dishSeen.seen = true;
+      else if (dishSeen.seen && !WALK) { dishSeen.done = true; setTimeout(() => { if (!FEED) R('dish').style.opacity = 0; }, 900); }
+    }
+    if (pendingFeed && !busy && !FEED && !(WALK && WALK.then)) feedNow();
+    if (live) trickTick(now);
+
+    if (FEED) {
+      const e = (now - FEED.t0) / 1000, d = 4.6;
+      if (e > d) { FEED = null; R('fish').setAttribute('opacity', 0); HEAD.removeAttribute('transform'); showPet(); play('happy'); }
+      else {
+        const k = ease(Math.min(1, e / 0.7) * Math.min(1, (d - e) / 0.6)), nib = (e > 0.7 && e < d - 0.6) ? 3 * Math.abs(Math.sin(e * 9)) : 0;
+        HEAD.setAttribute('transform', `rotate(${55 * k + nib} 670 84)`);
+        WL.forEach((l) => l.removeAttribute('transform'));
+        WT.setAttribute('transform', `rotate(${5 * Math.sin(now / 260)} ${WT.dataset.px} ${WT.dataset.py})`);
+        wkG.setAttribute('transform', `translate(${X},${FLOOR}) scale(${WS}) translate(-663.5,-116.2)`);
+        R('fish').setAttribute('opacity', e < d - 1.6 ? 1 : Math.max(0, (d - 0.6 - e) / 1));
+        shadowAt(X, FLOOR, 64);
+        return;
+      }
+    }
+    if (WALK) {
+      const W = WALK, dx = W.tx - W.x, dy = W.ty - W.y, d = Math.hypot(dx, dy), sp = (W.fast ? 210 : 95) * dt / 1000;
+      if (d <= Math.max(sp, 0.5)) {
+        X = W.tx; FLOOR = W.ty; where = W.to; WALK = null;
+        if (W.then) { W.then(W); return; }
+        showPet();
+        nextIdle = now + 35000 + Math.random() * 20000;
+      } else {
+        W.x += dx / d * sp; W.y += dy / d * sp; W.dir = Math.sign(dx) || W.dir; W.ph += 4.2 * dt / 1000;
+        const a = 13 * Math.sin(W.ph);
+        WL.forEach((l) => l.setAttribute('transform', `rotate(${l.dataset.ph === '1' ? -a : a} ${l.dataset.px} ${l.dataset.py})`));
+        WT.setAttribute('transform', `rotate(${4 * Math.sin(W.ph * 0.5)} ${WT.dataset.px} ${WT.dataset.py})`);
+        const bob = Math.abs(Math.cos(W.ph)) * 1.2;
+        wkG.setAttribute('transform', `translate(${W.x},${W.y}) scale(${W.dir},1) scale(${WS}) translate(-663.5,${-116.2 - bob})`);
+        shadowAt(W.x, W.y, 64);
+        return;
+      }
+    }
+    if (live) return;   // a trick pose is on show; the pet itself is hidden
+    let sy = 1 + 0.01 * Math.sin(now / 900), hDy = 0, tail = 4 * Math.sin(now / 1500), shut = false, joy = false;
+    let want = night ? 'sleep' : 'sit';
+    if (!still && !act && !night && !away && !busy && now > nextIdle) {
+      nextIdle = now + 40000;
+      if (Math.random() < 0.3) act = { m: 'nap', t0: now }; else { idleWalk(); return; }
+    }
+    if (act) {
+      const e = (now - act.t0) / 1000;
+      if (act.m === 'happy') { if (!act.h) { act.h = 1; heartsFx(X, FLOOR - PS * 90, 5); } if (e > 1.8) act = null; else { joy = true; tail = 8 * Math.sin(now / 180); } }
+      else if (act.m === 'nap') { if (e > 8) act = null; else want = 'sleep'; }
+      else if (act.m === 'purr') { if (e > 2.2) act = null; else { shut = true; tail = 8 * Math.sin(now / 300); sy = 1 + 0.012 * Math.sin(e * 12); } }
+      else act = null;
+    }
+    setPose(want);
+    const G = POSES[pose];
+    if (!G) return;
+    if (pose === 'sleep') { sy = 1 + 0.018 * Math.sin(now / 1300); if (!still && !away && now > zT) { zT = now + 1600; zzz(); } }
+    petG.setAttribute('transform', `translate(${X},${FLOOR}) scale(${PS * G.sc}) translate(${-G.ax},${-G.ay})`);
+    shadowAt(X, FLOOR, pose === 'sleep' || pose === 'eat' ? 90 : 74);
+    G.g.setAttribute('transform', `translate(0 ${G.ay * (1 - sy)}) scale(1 ${sy})`);
+    if (G.head) G.head.setAttribute('transform', `rotate(${hDy} 530 173)`);
+    if (G.tail) G.tail.setAttribute('transform', `rotate(${tail} ${G.tail.dataset.px} ${G.tail.dataset.py})`);
+    const blink = !still && now > blinkAt && now < blinkAt + 150;
+    if (now > blinkAt + 150) blinkAt = now + 2800 + Math.random() * 3500;
+    if (!G.ec) {
+      try { const ec = G.eyes.map((e) => { const b = e.getBBox(); return b.y + b.height / 2; }); if (ec.every((v) => v)) G.ec = ec; } catch { /* not on screen yet */ }
+    }
+    G.eyes.forEach((e, i) => {
+      e.style.display = (shut || joy) && G.shut ? 'none' : '';
+      e.setAttribute('transform', blink && G.ec ? `translate(0 ${G.ec[i] * 0.9}) scale(1 .1)` : '');
+    });
+    if (G.shut) { G.shut.style.display = shut && !joy ? '' : 'none'; G.joy.style.display = joy ? '' : 'none'; }
+  }
+  function shadowAt(x, y, rx) { const s = R('shadow'); s.setAttribute('cx', x); s.setAttribute('cy', y + 1); s.setAttribute('rx', rx); }
+
+  // ---- taps ----
+  petG.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (night) { say('Shh, the pet is sleeping. Back in the morning!'); return; }
+    if (WALK || FEED || busy) return;
+    if (Math.random() < 0.6) { play('purr'); say('Purrr… (tapping is always free)'); }
+    else { play('happy'); say('Your pet is happy to see you!'); }
+  });
+
+  // ---- weather ----
+  function moveDrop(r, s) {
+    r.y += r.v * s; r.x -= r.v * s * 0.18;
+    if (r.y > 985) { r.y = 190; r.x = Math.random() * 985; }
+    r.l.setAttribute('x1', r.x); r.l.setAttribute('y1', r.y); r.l.setAttribute('x2', r.x + 2); r.l.setAttribute('y2', r.y - 18);
+  }
+  function setWeather(w) {
+    wx = w;
+    const g = R('weather');
+    g.innerHTML = '';
+    RAIN.length = 0;
+    if (w !== 'rain') return;
+    g.innerHTML = '<rect x="0" y="0" width="985" height="985" fill="#5d6f86" opacity=".28"/><ellipse cx="160" cy="260" rx="46" ry="16" fill="#b9c3cf"/><ellipse cx="200" cy="248" rx="34" ry="18" fill="#c7d0da"/><ellipse cx="700" cy="280" rx="52" ry="17" fill="#b9c3cf"/><ellipse cx="740" cy="268" rx="34" ry="18" fill="#c7d0da"/>';
+    const n = IN ? 40 : 70;
+    for (let i = 0; i < n; i++) {
+      const l = mk('line', { stroke: '#e8f1fb', 'stroke-width': 2, 'stroke-linecap': 'round', opacity: 0.8 }, g);
+      const r = { l, x: IN ? 770 + Math.random() * 215 : Math.random() * 985, y: 190 + Math.random() * 795, v: 480 + Math.random() * 160 };
+      RAIN.push(r);
+      moveDrop(r, 0);
+    }
+  }
+  // stars for the night sky
+  {
+    let h = '';
+    for (let i = 0; i < 120; i++) {
+      const sx = IN ? 760 + Math.random() * 225 : Math.random() * 985, sy = IN ? 320 + Math.random() * 220 : 230 + Math.random() * 240;
+      if (!IN && sx > 140 && sx < 880 && sy > 290) continue;
+      h += `<circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="${(1 + Math.random() * 2.2).toFixed(1)}" fill="#fff" opacity="${(0.5 + Math.random() * 0.5).toFixed(2)}"/>`;
+    }
+    R('stars').innerHTML = h;
+  }
+
+  // ---- garden: front plants drawn over the cat (cut from the picture) ----
+  const FGC = {};
+  function makeFg(name) {
+    const fg = R('fg');
+    fg.setAttribute('href', FGC[name] || '');
+    if (FGC[name] || !art.links[SEASON_PIC[name]]) return;
+    const im = new Image();
+    im.crossOrigin = 'anonymous';
+    im.onload = () => {
+      try {
+        const W = 985, c = document.createElement('canvas');
+        c.width = c.height = W;
+        const g = c.getContext('2d', { willReadFrequently: true });
+        g.drawImage(im, 0, 0, W, W);
+        const id = g.getImageData(0, 0, W, W), d = id.data, y0 = FGY[name];
+        const cnt = {};
+        for (let y = y0; y < y0 + 60; y += 2) for (let x = 300; x < 700; x += 2) { const i = (y * W + x) * 4, k = (d[i] >> 3) + ',' + (d[i + 1] >> 3) + ',' + (d[i + 2] >> 3); cnt[k] = (cnt[k] || 0) + 1; }
+        const L = Object.entries(cnt).sort((a, b) => b[1] - a[1])[0][0].split(',').map((v) => v * 8 + 4);
+        const lawn = (p) => { const i = p * 4; return Math.abs(d[i] - L[0]) + Math.abs(d[i + 1] - L[1]) + Math.abs(d[i + 2] - L[2]) < 60; };
+        const m = new Uint8Array(W * W), st = [], seed = (p) => { if (!m[p] && !lawn(p)) { m[p] = 1; st.push(p); } };
+        for (let x = 0; x < W; x++) seed((W - 1) * W + x);
+        for (let y = y0; y < W; y++) { seed(y * W); seed(y * W + W - 1); }
+        while (st.length) { const p = st.pop(), x = p % W; if (x > 0 && ((p - 1) / W | 0) >= y0) seed(p - 1); if (x < W - 1) seed(p + 1); if (((p - W) / W | 0) >= y0) seed(p - W); if (p + W < W * W) seed(p + W); }
+        for (let p = 0; p < W * W; p++) if (!m[p]) d[p * 4 + 3] = 0;
+        g.putImageData(id, 0, 0);
+        FGC[name] = c.toDataURL('image/png');
+        if (season === name) fg.setAttribute('href', FGC[name]);
+      } catch { /* the picture can't be read: no front plants, that's fine */ }
+    };
+    im.src = art.links[SEASON_PIC[name]];
+  }
+
+  // ---- inside: see-through window + take out the cat drawn in the picture ----
+  let roomHref = '';
+  function prepRoom() {
+    const src = art.links['scene/room.jpg'];
+    if (!src) return;
+    const im = new Image();
+    im.crossOrigin = 'anonymous';
+    im.onload = () => {
+      try {
+        const W = im.width, H = im.height, k = W / 900, c = document.createElement('canvas');
+        c.width = W; c.height = H;
+        const g = c.getContext('2d', { willReadFrequently: true });
+        g.drawImage(im, 0, 0);
+        const id = g.getImageData(0, 0, W, H), d = id.data;
+        const at = (x, y) => (y * W + x) * 4, set = (i, r, gg, b, a) => { d[i] = r; d[i + 1] = gg; d[i + 2] = b; if (a != null) d[i + 3] = a; };
+        const PX = [[122, 253], [282, 411]], PY = [[114, 225], [238, 344], [352, 461]];
+        for (const [x0, x1] of PX) for (const [y0, y1] of PY) for (let y = Math.round(y0 * k); y <= Math.round(y1 * k); y++) for (let x = Math.round(x0 * k); x <= Math.round(x1 * k); x++) { const i = at(x, y), r = d[i], gg = d[i + 1], b = d[i + 2]; if (!(gg > b + 18 && r < 215)) d[i + 3] = 0; }
+        for (let y = Math.round(549 * k); y < Math.round(688 * k); y++) for (let x = Math.round(693 * k); x <= Math.round(818 * k); x++) {
+          const X9 = x / k, Y9 = y / k, i = at(x, y);
+          if (Y9 >= 493 && Y9 < 602.5) { if (X9 <= 720.5 && Y9 >= 505 && Y9 <= 581.5) set(i, 59, 28, 36); else if (X9 <= 742.5) set(i, 22, 6, 11); else if (X9 < 743.5) set(i, 143, 129, 127); else set(i, 207, 194, 186); }
+          else if (Y9 >= 602.5 && Y9 < 603.5 && X9 < 743.5) set(i, 147, 132, 130); else set(i, 207, 194, 186);
+        }
+        for (let y = Math.round(688 * k); y < Math.round(756 * k); y++) for (let x = Math.round(683 * k); x <= Math.round(820 * k); x++) {
+          const mx = Math.round(1038 * k) - x;
+          let j = at(mx, y);
+          for (let o = 0; o <= 90; o += 3) for (const off of o ? [o, -o] : [0]) { const ok = (v) => { for (const e of [-12, -6, 0, 6, 12]) { if (d[at(v + e, y)] < 150) return false; } return true; }; if (ok(mx + off)) { j = at(mx + off, y); o = 999; break; } }
+          const i = at(x, y);
+          set(i, d[j], d[j + 1], d[j + 2]);
+        }
+        g.putImageData(id, 0, 0);
+        roomHref = c.toDataURL('image/png');
+      } catch { roomHref = src; }
+      R('room').setAttribute('href', roomHref);
+      drawLight();
+    };
+    im.onerror = () => say('The room picture could not be opened.');
+    im.src = src;
+  }
+
+  // ---- inside: room light (morning glare, golden afternoon, blue night + moon, fire) ----
+  let drawLight = () => {};
+  if (IN) {
+    const WN = { x0: 108, y0: 102, x1: 425, y1: 472, cu: 0.511, rv: [0.333, 0.657], gap: 0.028 };
+    const LT = {
+      morning: { grade: ['#ffe3b5', 0.30, 'soft-light'], patch: [[300, 690], [610, 690], [830, 850], [480, 850]], col: '#fff0c4', beam: 0.30, pop: 0.55, glare: 1 },
+      afternoon: { grade: ['#ffb347', 0.40, 'multiply'], patch: [[250, 698], [525, 698], [655, 850], [330, 850]], col: '#ffd27a', beam: 0.42, pop: 0.70 },
+      evening: { grade: ['#e0705a', 0.38, 'multiply'], patch: [[390, 690], [650, 690], [900, 845], [610, 845]], col: '#ff9e6b', beam: 0.20, pop: 0.40 },
+      night: { grade: ['#34457f', 0.80, 'multiply'], patch: [[230, 700], [480, 700], [575, 848], [310, 848]], col: '#a9c2ff', beam: 0.24, pop: 0.45, moon: 1 },
+    };
+    const SEA = { summer: 1.15, winter: 0.8, autumn: 1 };
+    const defs = mk('defs', {}, world);
+    defs.innerHTML = `<filter id="${P}lb" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="9"/></filter><filter id="${P}lb2" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3"/></filter>`
+      + `<radialGradient id="${P}glr"><stop offset="0" stop-color="#fff8e0" stop-opacity="1"/><stop offset=".35" stop-color="#ffe9a8" stop-opacity=".6"/><stop offset="1" stop-color="#ffe9a8" stop-opacity="0"/></radialGradient>`
+      + `<linearGradient id="${P}bmg" x1="0" y1="0" x2="0" y2="1"><stop data-r="bm0" offset="0" stop-color="#fff" stop-opacity=".9"/><stop data-r="bm1" offset="1" stop-color="#fff" stop-opacity=".15"/></linearGradient>`
+      + `<clipPath id="${P}fbx"><rect x="566" y="494" width="176" height="106"/></clipPath>`;
+    const L = mk('g', { 'pointer-events': 'none' });
+    world.insertBefore(L, R('tint'));
+    const grade = mk('rect', { x: 0, y: 0, width: 900, height: 855, opacity: 0 }, L);
+    grade.style.transition = 'opacity 1.2s, fill 1.2s';
+    const fire = mk('image', { x: 0, y: 0, width: 900, height: 855, 'clip-path': `url(#${P}fbx)`, opacity: 0 }, L);
+    fire.style.transition = 'opacity 1.2s';
+    const beamG = mk('g', { 'pointer-events': 'none' });
+    beamG.style.transition = 'opacity 1.2s';
+    beamG.style.mixBlendMode = 'screen';
+    R('tricks').before(beamG);
+    const moon = mk('g', { opacity: 0 }, R('winView'));
+    moon.style.transition = 'opacity 1.2s';
+    moon.innerHTML = `<mask id="${P}mm"><rect x="770" y="330" width="215" height="257" fill="#fff"/><circle cx="944" cy="368" r="15" fill="#000"/></mask><circle cx="935" cy="375" r="16" fill="#ffe27a" mask="url(#${P}mm)"/>`;
+    const bil = (q, u, v) => { const a = [q[0][0] + (q[1][0] - q[0][0]) * u, q[0][1] + (q[1][1] - q[0][1]) * u], b = [q[3][0] + (q[2][0] - q[3][0]) * u, q[3][1] + (q[2][1] - q[3][1]) * u]; return [a[0] + (b[0] - a[0]) * v, a[1] + (b[1] - a[1]) * v]; };
+    const hull = (p) => {
+      p = p.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+      const c = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+      const lo = [], up = [];
+      for (const x of p) { while (lo.length > 1 && c(lo[lo.length - 2], lo[lo.length - 1], x) <= 0) lo.pop(); lo.push(x); }
+      for (const x of p.reverse()) { while (up.length > 1 && c(up[up.length - 2], up[up.length - 1], x) <= 0) up.pop(); up.push(x); }
+      return lo.slice(0, -1).concat(up.slice(0, -1));
+    };
+    const pts = (a) => a.map((p) => p.map((v) => v.toFixed(1)).join(',')).join(' ');
+    drawLight = () => {
+      const C = LT[time], k = SEA[season] || 1, rain = wx === 'rain';
+      let g = C.grade;
+      if (rain) g = time === 'night' ? ['#2c3a63', 0.82, 'multiply'] : ['#8f9bb0', 0.30, 'multiply'];
+      grade.setAttribute('fill', g[0]); grade.style.mixBlendMode = g[2]; grade.setAttribute('opacity', g[1]);
+      R('tint').setAttribute('opacity', 0); R('night').setAttribute('opacity', 0);
+      beamG.innerHTML = '';
+      if (!rain) {
+        svg.querySelector('[data-r="bm0"]').setAttribute('stop-color', C.col);
+        svg.querySelector('[data-r="bm1"]').setAttribute('stop-color', C.col);
+        const q = C.patch, win = [[WN.x0, WN.y0], [WN.x1, WN.y0], [WN.x1, WN.y1], [WN.x0, WN.y1]];
+        mk('polygon', { points: pts(hull(win.concat(q))), fill: `url(#${P}bmg)`, opacity: (C.beam * k).toFixed(2), filter: `url(#${P}lb)` }, beamG);
+        const us = [[0, WN.cu - WN.gap / 2], [WN.cu + WN.gap / 2, 1]], vs = [[0, WN.rv[0] - WN.gap / 2], [WN.rv[0] + WN.gap / 2, WN.rv[1] - WN.gap / 2], [WN.rv[1] + WN.gap / 2, 1]];
+        const pg = mk('g', { opacity: (C.pop * k).toFixed(2), filter: `url(#${P}lb2)` }, beamG);
+        for (const [u0, u1] of us) for (const [v0, v1] of vs) { const qq = [1 - v1, 1 - v0]; mk('polygon', { points: pts([bil(q, u0, qq[0]), bil(q, u1, qq[0]), bil(q, u1, qq[1]), bil(q, u0, qq[1])]), fill: C.col }, pg); }
+        if (C.glare) {
+          mk('circle', { cx: 330, cy: 175, r: 150, fill: `url(#${P}glr)`, opacity: (0.9 * k).toFixed(2) }, beamG);
+          const rays = mk('g', { stroke: '#fff4cf', 'stroke-width': 3, 'stroke-linecap': 'round', opacity: 0.55, filter: `url(#${P}lb2)` }, beamG);
+          for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2, r0 = 24, r1 = i % 2 ? 95 : 150; mk('line', { x1: 330 + Math.cos(a) * r0, y1: 175 + Math.sin(a) * r0, x2: 330 + Math.cos(a) * r1, y2: 175 + Math.sin(a) * r1 }, rays); }
+        }
+      }
+      moon.setAttribute('opacity', time === 'night' && !rain ? 1 : 0);
+      if (roomHref) fire.setAttribute('href', roomHref);
+      fire.setAttribute('opacity', time === 'night' || time === 'evening' || (rain && time !== 'morning') ? 1 : 0);
+    };
+  }
+
+  // ---- door (garden) and window + arrow (inside) take you to the other place ----
+  let door = null;
+  if (!IN) {
+    const r = mk('rect', { fill: '#fff', 'fill-opacity': 0, rx: 40, 'aria-label': 'Go inside' });
+    r.style.cursor = 'pointer';
+    r.addEventListener('click', (e) => { e.stopPropagation(); if (opt.onGo) opt.onGo('in'); });
+    R('dish').before(r);
+    door = r;
+  } else {
+    const v = R('winView');
+    const r = mk('rect', { x: v.getAttribute('x'), y: v.getAttribute('y'), width: v.getAttribute('width'), height: v.getAttribute('height'), fill: '#fff', 'fill-opacity': 0 });
+    r.style.cursor = 'pointer';
+    r.addEventListener('click', (e) => { e.stopPropagation(); if (opt.onGo) opt.onGo('out'); });
+    R('gsUnder').before(r);
+    const t = mk('g', { style: 'cursor:pointer', 'aria-label': 'Back to the garden' }, world);
+    t.innerHTML = '<circle cx="60" cy="460" r="34" fill="#fff" opacity=".85"/><path d="M72 444 L52 460 L72 476" fill="none" stroke="#3d7a63" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>';
+    t.addEventListener('click', (e) => { e.stopPropagation(); if (opt.onGo) opt.onGo('out'); });
+  }
+
+  // ---- room gifts (inside only) ----
+  function setGifts(gifts) {
+    if (!IN) return;
+    const lay = R('gifts'), under = R('gsUnder');
+    lay.innerHTML = '';
+    under.innerHTML = '';
+    for (const g of gifts) {
+      const b = GIFT_SPOTS[g.key], url = art.links[`gifts/${g.key}.png`];
+      if (!g.bought || !g.shown || !b || !url) continue;
+      const im = mk('image', { href: url, x: b[0], y: b[1], width: b[2], height: b[3], 'aria-label': g.name }, g.key === 'room_rug' ? under : lay);
+      im.style.cursor = 'pointer';
+      im.addEventListener('click', (e) => { e.stopPropagation(); if (opt.onGiftTap) opt.onGiftTap(g.key); });
+    }
+  }
+
+  // ---- tricks (items stay in the scene; a taught trick plays its pose) ----
+  const TG = {};
+  let learned = {};
+  for (const k in art.tricks) {
+    const a = art.tricks[k];
+    if (a.place !== kind) continue;
+    const g = mk('g', { transform: `translate(${a.T[0]} ${a.T[1]}) scale(${a.S}) translate(${-a.origin[0]} ${-a.origin[1]})` }, R('tricks'));
+    const fixed = mk('g', {}, g), pz = mk('g', {}, g);
+    pz.style.transition = 'opacity .35s';
+    pz.style.opacity = 0;
+    pz.style.display = 'none';
+    const anim = [];
+    for (const p of a.paths) {
+      if (p.kind === 'item') { const f = mk('path', { d: p.d, fill: p.fill }, fixed); f.style.cursor = 'pointer'; }
+      const q = mk('path', { d: p.d, fill: p.fill }, pz);
+      if (p.kind !== 'item') anim.push({ el: q, kind: p.kind, eye: p.eye });
+    }
+    const cb = a.catBox;
+    TG[k] = { a, fixed, pose: pz, anim, cx: (cb[0] + cb[2]) / 2, by: a.catBottom };
+    fixed.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (learned[k] && !busy) startTrick(k);
+      else if (opt.onTrickTap) opt.onTrickTap(k);
+    });
+  }
+  function trickTick(now) {
+    const g = TG[live], t = now / 1000, a = g.a;
+    const s = 1 + 0.014 * Math.sin(t * 2 * Math.PI / 3.2), br = `translate(${g.cx} ${g.by}) scale(1 ${s}) translate(${-g.cx} ${-g.by})`;
+    const ang = 7 * Math.sin(t * 2 * Math.PI / 3), tb = a.tailBase;
+    const ph = t % 3.6, k = ph < 0.16 ? Math.max(0.08, Math.abs(1 - ph / 0.08)) : 1;
+    for (const n of g.anim) {
+      let tr = br;
+      if (n.kind === 'tail' && tb) tr += ` rotate(${ang} ${tb[0]} ${tb[1]})`;
+      if (n.eye && k < 1) tr += ` translate(${n.eye[0]} ${n.eye[1]}) scale(1 ${k}) translate(${-n.eye[0]} ${-n.eye[1]})`;
+      n.el.setAttribute('transform', tr);
+    }
+  }
+  function showTrickPose(k, on) {
+    const g = TG[k];
+    if (on) {
+      g.pose.style.display = '';
+      requestAnimationFrame(() => { g.pose.style.opacity = 1; });
+      g.fixed.style.visibility = 'hidden';
+      petG.style.visibility = R('shadow').style.visibility = 'hidden';
+      live = k;
+    } else {
+      g.pose.style.opacity = 0;
+      setTimeout(() => { g.pose.style.display = 'none'; }, 350);
+      g.fixed.style.visibility = '';
+      petG.style.visibility = R('shadow').style.visibility = '';
+      live = null;
+    }
+  }
+  function leave() {
+    if (busy) return;
+    busy = true;
+    path(X > 600 ? [[600, 808], [-160, 808]] : [[X, 808], [-160, 808]], true, () => {
+      busy = false;
+      visiting = false;
+      if (opt.leftAgain) opt.leftAgain();
+    });
+  }
+  function startTrick(k) {
+    if (!TG[k]) return false;
+    if (night) { say('Shh, the pet is sleeping. Try again in the morning.'); return false; }
+    if (busy || FEED || WALK) return false;
+    if (away) {
+      if (!IN) { say(wx === 'rain' ? "It's raining, so your pet stays dry inside. Try the garden later. 🌧️" : 'Your pet is inside right now. Try again in a moment.'); return false; }
+      if (!opt.comeIn) return false;
+      visiting = true;
+      opt.comeIn();
+      X = -140; FLOOR = 808; where = 'house';
+      say('Your pet heard you and is coming in! 🐾');
+    }
+    busy = true;
+    act = null;
+    nextIdle = performance.now() + 90000;
+    const go = TRICK_GO[k] || [[X, FLOOR]];
+    const pts = (visiting && IN && go[0][0] > 600) ? [[600, 808], ...go] : go;
+    path(pts, visiting, () => {
+      showTrickPose(k, true);
+      setTimeout(() => {
+        showTrickPose(k, false);
+        play('happy');
+        busy = false;
+        nextIdle = performance.now() + 40000;
+        if (visiting) setTimeout(leave, 2600);
+      }, 6500);
+    });
+    kick();
+    return true;
+  }
+
+  // ---- what the panel can do ----
+  if (IN) prepRoom();
+  setWeather('clear');
+  return {
+    el: host,
+    kind,
+    get busy() { return busy || !!FEED || !!WALK; },
+    get visiting() { return visiting; },
+    setEnv({ t, s, w }) {
+      const nightWas = night;
+      time = t; season = s;
+      night = t === 'night';
+      const pic = art.links[SEASON_PIC[s]];
+      if (pic) R('bg').setAttribute('href', pic);
+      const T = TOD[t];
+      R('tint').setAttribute('fill', T[0]);
+      R('tint').setAttribute('opacity', T[1]);
+      R('glow').setAttribute('opacity', T[2]);
+      R('stars').setAttribute('opacity', night ? 1 : 0);
+      R('night').setAttribute('opacity', night ? 0.5 : 0);
+      if (!IN) {
+        makeFg(s);
+        const g = GLOW[s] || GLOW.summer;
+        ['x', 'y', 'width', 'height'].forEach((a, i) => R('gw').setAttribute(a, g[i]));
+        R('gr').setAttribute('cx', g[4]); R('gr').setAttribute('cy', g[5]);
+        const b = DOOR[s] || DOOR.summer;
+        ['x', 'y', 'width', 'height'].forEach((a, i) => door.setAttribute(a, b[i]));
+        R('rainFl').style.display = s === 'autumn' ? '' : 'none';
+      } else {
+        R('winNight').setAttribute('opacity', night ? 0.6 : 0);
+      }
+      if (w !== wx) setWeather(w);
+      drawLight();
+      if (night !== nightWas) goNight(night);
+      kick();
+    },
+    setAway(a) {
+      away = !!a;
+      for (const el of [petG, wkG, R('shadow'), R('fish')]) el.style.visibility = away ? 'hidden' : '';
+      if (away) { WALK = null; act = null; showPet(); [X, FLOOR] = SPOTS.house; where = 'house'; }
+      kick();
+    },
+    setGifts,
+    setLearned(list) { learned = Object.fromEntries(list.filter((t) => t.learned).map((t) => [t.key, true])); },
+    hasTrick: (k) => !!TG[k],
+    trick: startTrick,
+    feed() { if (night) return false; if (busy || FEED) pendingFeed = true; else feedNow(); kick(); return true; },
+    happy() { play('happy'); },
+    bubbles,
+    hearts(n = 6) { heartsFx(X, FLOOR - PS * 75, n); },
+    spot(key) { const b = GIFT_SPOTS[key]; if (b) heartsFx(b[0] + b[2] / 2, b[1] + 10, 4); },
+    pause(p) { paused = !!p; if (!paused) kick(); },
+    destroy() { dead = true; host.remove(); },
+  };
+}

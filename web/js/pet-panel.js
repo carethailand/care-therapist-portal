@@ -1,0 +1,365 @@
+// The team pet panel in CARE Connect (Portal 080 + Q49), built from the approved
+// mock (pet4/home.html): a garden and a fireplace room, a Garden / Inside switch,
+// treats, room gifts, tricks, and Admin + Portal manager settings.
+// Everyone signed in sees and uses the pet; the database decides everything
+// (hearts, prices, who may change what). Hearts are private: only you see yours.
+import {
+  petState, chipIn, buyGift, giveTreat, setName, giftShow, bath, setPrice, artLinks, artJson,
+} from './pet-data.js';
+import { makeScene } from './pet-scene.js';
+import { esc } from './ui.js';
+
+const SIZE = { S: 'Small', M: 'Medium', B: 'Big' };
+const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Phones and tablets: a still picture that moves only after a tap.
+const isStill = () => reduce() || matchMedia('(max-width: 640px), (hover: none) and (pointer: coarse)').matches;
+
+// Thailand clock → time of day, season, and today's weather (the same for everyone).
+function bkk() {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Bangkok', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23',
+  }).formatToParts(new Date()).map((x) => [x.type, x.value]));
+  return { day: `${p.year}-${p.month}-${p.day}`, month: +p.month, hour: +p.hour };
+}
+function envNow() {
+  const { day, month, hour } = bkk();
+  const t = hour >= 6 && hour < 10 ? 'morning' : hour >= 10 && hour < 17 ? 'afternoon' : hour >= 17 && hour < 19 ? 'evening' : 'night';
+  const s = month >= 3 && month <= 5 ? 'summer' : month >= 6 && month <= 10 ? 'autumn' : 'winter';   // hot / rainy / cool
+  // Rainy season: some afternoons it rains (picked from the date, so everyone sees the same sky).
+  let h = 0;
+  for (const c of day) h = (h * 31 + c.charCodeAt(0)) % 1000;
+  const w = s === 'autumn' && hour >= 14 && hour < 18 && h % 10 < 4 ? 'rain' : 'clear';
+  return { t, s, w };
+}
+
+export async function mountPet(box, { onError } = {}) {
+  box.innerHTML = '<p class="muted">Loading the team pet…</p>';
+  let st;
+  let art;
+  try {
+    st = await petState();
+  } catch (e) {
+    box.innerHTML = `<h2>🐾 Team pet</h2><p class="muted">The team pet isn't ready yet. ${esc(e.message)}</p>`;
+    return null;
+  }
+  try {
+    const [links, cat, tricks] = await Promise.all([artLinks(), artJson('cat/cat.json'), artJson('cat/tricks.json')]);
+    art = { links, cat, tricks };
+  } catch (e) {
+    box.innerHTML = `<h2>🐾 Team pet</h2><p class="muted">The pet's pictures aren't in the art store yet. ${esc(e.message)}</p>`;
+    if (onError) onError(e);
+    return null;
+  }
+
+  const still = isStill();
+  let env = envNow();
+  let visit = null;    // 'in' while the pet pops inside for a trick
+  let view = null;
+  let shown = true;    // the panel is on screen (phones: Pet tab; desktop: scrolled into view)
+
+  box.innerHTML = `
+    <div class="pet-head">
+      <h2 data-name></h2>
+      <span class="pet-wallet" title="Only you can see your hearts">♥︎ My hearts: <b data-hearts></b></span>
+    </div>
+    <div class="pet-stage" data-stage>
+      <div class="pet-where" role="tablist" aria-label="Where to look">
+        <button type="button" role="tab" data-go="out">🏡 Garden<span class="pet-dot" title="The pet is here"></span></button>
+        <button type="button" role="tab" data-go="in">🛋️ Inside<span class="pet-dot" title="The pet is here"></span></button>
+      </div>
+      <div class="pet-note" data-note hidden><span data-note-t></span><button type="button" data-note-b></button></div>
+    </div>
+    <p class="pet-msg muted small" data-msg aria-live="polite"></p>
+    <div class="pet-actions">
+      <button type="button" class="small-btn primary" data-treat>🐟 Treat · 1 ♥︎</button>
+      <button type="button" class="small-btn" data-shop>🎁 Room gifts</button>
+      <button type="button" class="small-btn" data-tricks>✨ Tricks</button>
+      <button type="button" class="small-btn" data-admin hidden>⚙️ Pet settings</button>
+    </div>
+    <p class="pet-info muted small"><span data-treats></span><span data-chips></span></p>
+    <p class="muted small pet-how">Send a kudos to earn 2 hearts (the person it's for gets 1). Hearts arrive each Monday. Only you see your hearts.</p>
+    <p class="credit">Designed by <a href="https://www.freepik.com" target="_blank" rel="noopener">Freepik</a></p>
+    <dialog class="dlg pet-dlg" data-dlg></dialog>`;
+  const $ = (s) => box.querySelector(s);
+  const dlg = $('[data-dlg]');
+  const say = (t) => { $('[data-msg]').textContent = t; };
+
+  // ---- the two places ----
+  const S = {};
+  const common = {
+    still,
+    onMsg: say,
+    onGo: (k) => go(k),
+    onGiftTap: (key) => {
+      const g = st.gifts.find((x) => x.key === key);
+      if (g) say(`${g.name} · ${g.from ? `a gift from ${g.from}` : 'a gift from the team'} 💝`);
+    },
+    onTrickTap: (key) => openTricks(key),
+    comeIn: () => { visit = 'in'; apply(); },
+    leftAgain: () => { visit = null; apply(); },
+  };
+  try {
+    S.out = makeScene('out', art, common);
+    S.in = makeScene('in', art, common);
+  } catch (e) {
+    box.querySelector('[data-stage]').innerHTML = `<p class="muted">The pet couldn't be drawn. ${esc(e.message)}</p>`;
+    return null;
+  }
+  const stage = $('[data-stage]');
+  stage.prepend(S.out.el, S.in.el);
+
+  const catWhere = () => visit || (env.t === 'night' || env.w === 'rain' ? 'in' : 'out');
+  function apply() {
+    for (const k of ['out', 'in']) S[k].setEnv(env);
+    const c = catWhere();
+    S.out.setAway(c !== 'out');
+    S.in.setAway(c !== 'in');
+    for (const b of box.querySelectorAll('[data-go]')) b.classList.toggle('cat', b.dataset.go === c);
+    note();
+  }
+  function note() {
+    const c = catWhere();
+    const n = $('[data-note]');
+    n.hidden = c === view;
+    if (c === view) return;
+    $('[data-note-t]').textContent = c === 'in'
+      ? (visit ? 'The pet went inside to play. 🧶' : env.w === 'rain' ? "It's raining, so the pet went inside. 🌧️" : 'The pet is asleep inside by the fire. 🔥')
+      : 'The pet is out in the garden. ☀️';
+    $('[data-note-b]').textContent = c === 'in' ? 'Go inside' : 'Go to the garden';
+  }
+  function go(k, first = false) {
+    if (k === view) return;
+    const from = view && S[view];
+    const to = S[k];
+    if (from) {
+      if (!reduce() && !first) {
+        from.el.style.transformOrigin = view === 'out' ? '63% 85%' : '30% 40%';
+        from.el.style.transform = 'scale(1.25)';
+        setTimeout(() => { from.el.style.transform = ''; }, 460);
+      }
+      from.el.classList.add('off');
+      from.pause(true);
+    }
+    to.el.style.transform = '';
+    to.el.classList.remove('off');
+    view = k;
+    to.pause(!shown);
+    for (const b of box.querySelectorAll('[data-go]')) b.setAttribute('aria-selected', String(b.dataset.go === k));
+    if (!first) say(k === 'in' ? 'Inside the fireplace room. Tap the window (or the arrow) to go back out.' : 'In the garden. Tap the door to go inside.');
+    note();
+  }
+  S.out.el.classList.add('off');
+  S.in.el.classList.add('off');
+  for (const b of box.querySelectorAll('[data-go]')) b.addEventListener('click', () => go(b.dataset.go));
+  $('[data-note-b]').addEventListener('click', () => go(catWhere()));
+
+  // ---- numbers and labels from the database ----
+  function paint() {
+    $('[data-name]').textContent = `🐾 ${st.pet?.name || 'Our team pet'}`;
+    $('[data-hearts]').textContent = String(st.my_hearts ?? 0);
+    const left = st.treats_left ?? 0;
+    $('[data-treats]').textContent = left ? `${left} treat${left === 1 ? '' : 's'} left today (whole team).` : 'No treats left today.';
+    $('[data-treat]').disabled = !left;
+    const chips = [];
+    if (left < 2) chips.push('Had a treat today 💗');
+    if (st.pet?.bath_today) chips.push('Fresh from a bath ✨');
+    $('[data-chips]').textContent = chips.length ? ` ${chips.join(' · ')}` : '';
+    $('[data-admin]').hidden = !st.can_manage;
+    S.in.setGifts(st.gifts || []);
+    S.out.setLearned(st.tricks || []);
+    S.in.setLearned(st.tricks || []);
+  }
+  async function reload() {
+    try { st = await petState(); } catch (e) { say(e.message); return; }
+    paint();
+  }
+
+  // ---- treat ----
+  $('[data-treat]').addEventListener('click', async (e) => {
+    if (env.t === 'night') { say('Treats are for daytime. The pet is napping.'); return; }
+    if ((st.treats_left ?? 0) < 1) { say('No treats left today. Come back tomorrow!'); return; }
+    if ((st.my_hearts ?? 0) < 1) { say('You need 1 heart for a treat. Send a kudos to earn 2 (they arrive each Monday).'); return; }
+    e.target.disabled = true;
+    try { await giveTreat(); } catch (err) { say(err.message); e.target.disabled = false; return; }
+    const c = catWhere();
+    if (c !== view) { go(c); setTimeout(() => S[c].feed(), 500); } else S[c].feed();
+    say('Treat in the bowl! The pet heads over to eat. (No name is shown for treats.)');
+    await reload();
+  });
+
+  // ---- room gifts ----
+  $('[data-shop]').addEventListener('click', () => openShop());
+  function giftRow(g) {
+    const pic = art.links[`gifts/${g.key}.png`];
+    const status = g.bought
+      ? `<span class="chip ok">${g.from ? `Gift from ${esc(g.from)}` : 'Gift from the team'}</span>${g.shown ? '' : ' <span class="muted small">(put away for now)</span>'}`
+      : `<button type="button" class="small-btn primary" data-buy="${esc(g.key)}">Buy · ${g.price} ♥︎</button>`;
+    return `<li class="pet-item">
+      <span class="pet-th">${pic ? `<img src="${esc(pic)}" alt="" loading="lazy">` : ''}</span>
+      <span><strong>${esc(g.name)}</strong> <span class="muted small">${SIZE[g.size] || ''} · ${g.price} ♥︎</span><br>
+        <span class="muted small">Spot: ${esc(g.spot)}</span></span>
+      <span class="pet-item-act">${status}</span></li>`;
+  }
+  function openShop() {
+    dlg.innerHTML = `<h2>🎁 Room gifts</h2>
+      <p class="muted small">Gifts for the fireplace room. Each one can be given once, and stays in the room for everyone. You have <strong>${st.my_hearts ?? 0} ♥︎</strong>.</p>
+      <ul class="pet-list">${(st.gifts || []).map(giftRow).join('')}</ul>
+      <div class="dlg-actions"><button type="button" data-close>Close</button></div>`;
+    dlg.querySelector('[data-close]').addEventListener('click', () => dlg.close());
+    for (const b of dlg.querySelectorAll('[data-buy]')) b.addEventListener('click', () => askBuy(b.dataset.buy));
+    if (!dlg.open) dlg.showModal();
+  }
+  function askBuy(key) {
+    const g = st.gifts.find((x) => x.key === key);
+    if (!g) return;
+    const enough = (st.my_hearts ?? 0) >= g.price;
+    dlg.innerHTML = `<h2>Give the ${esc(g.name.toLowerCase())}?</h2>
+      <p>${g.price} hearts. It goes to: ${esc(g.spot)}. You have ${st.my_hearts ?? 0} hearts.</p>
+      ${enough ? '' : `<p class="small">⚠️ Not enough hearts yet: you need ${g.price}. Send a kudos to earn 2 (they arrive each Monday).</p>`}
+      <label class="check"><input type="checkbox" data-show checked> <span>Show my name on this gift</span></label>
+      <div class="dlg-actions"><button type="button" class="primary" data-ok ${enough ? '' : 'disabled'}>Give it · ${g.price} ♥︎</button><button type="button" data-back>Back</button></div>
+      <p class="error small" data-err></p>`;
+    dlg.querySelector('[data-back]').addEventListener('click', openShop);
+    dlg.querySelector('[data-ok]').addEventListener('click', async (e) => {
+      e.target.disabled = true;
+      try { await buyGift(key, dlg.querySelector('[data-show]').checked); } catch (err) { dlg.querySelector('[data-err]').textContent = err.message; e.target.disabled = false; return; }
+      dlg.close();
+      await reload();
+      go('in');
+      setTimeout(() => S.in.spot(key), 300);
+      say(`The ${g.name.toLowerCase()} is in the room now. Thank you! 💝`);
+    });
+  }
+
+  // ---- tricks ----
+  $('[data-tricks]').addEventListener('click', () => openTricks());
+  function openTricks(focus = null) {
+    const rows = (st.tricks || []).map((t) => {
+      const pct = Math.min(100, Math.round(100 * t.paid / Math.max(1, t.cost)));
+      return `<li class="pet-trick${focus === t.key ? ' focus' : ''}">
+        <span><strong>${esc(t.name)}</strong> <span class="muted small">(${t.place === 'inside' ? 'inside' : 'garden'})</span>
+          ${t.learned ? '<span class="chip ok">learned</span>' : ''}
+          <span class="pet-bar"><i style="width:${pct}%"></i></span>
+          <span class="muted small">${t.learned ? 'Tap it in the scene any time. Free.' : `${t.paid} of ${t.cost} hearts`}</span></span>
+        <span class="pet-item-act">${t.learned ? `<button type="button" class="small-btn" data-show-trick="${esc(t.key)}">Show me</button>`
+          : `<button type="button" class="small-btn primary" data-chip="${esc(t.key)}">Chip in 1 ♥︎</button>`}</span></li>`;
+    }).join('');
+    dlg.innerHTML = `<h2>✨ Tricks</h2>
+      <p class="muted small">The team chips in hearts together. When a trick is paid for, the pet knows it for good: tap its thing in the scene to see it. Nobody's name is shown. You have <strong>${st.my_hearts ?? 0} ♥︎</strong>.</p>
+      <ul class="pet-list">${rows}</ul>
+      <p class="error small" data-err></p>
+      <div class="dlg-actions"><button type="button" data-close>Close</button></div>`;
+    dlg.querySelector('[data-close]').addEventListener('click', () => dlg.close());
+    for (const b of dlg.querySelectorAll('[data-chip]')) {
+      b.addEventListener('click', async () => {
+        b.disabled = true;
+        let r;
+        try { r = await chipIn(b.dataset.chip, 1); } catch (err) { dlg.querySelector('[data-err]').textContent = err.message; b.disabled = false; return; }
+        await reload();
+        if (r?.learned) {
+          dlg.close();
+          const t = st.tricks.find((x) => x.key === b.dataset.chip);
+          say(`The team taught a new trick: ${t?.name || ''}! 🎉`);
+          doTrick(b.dataset.chip);
+        } else openTricks(b.dataset.chip);
+      });
+    }
+    for (const b of dlg.querySelectorAll('[data-show-trick]')) b.addEventListener('click', () => { dlg.close(); doTrick(b.dataset.showTrick); });
+    if (!dlg.open) dlg.showModal();
+  }
+  function doTrick(key) {
+    const k = S.in.hasTrick(key) ? 'in' : 'out';
+    if (k === 'out' && catWhere() !== 'out') {
+      say(env.t === 'night' ? 'Shh, the pet is sleeping. Try again in the morning.' : "It's raining, so your pet stays dry inside. Try the garden later. 🌧️");
+      return;
+    }
+    go(k);
+    setTimeout(() => S[k].trick(key), 480);
+  }
+
+  // ---- Admin + Portal manager ----
+  $('[data-admin]').addEventListener('click', () => openAdmin());
+  function openAdmin() {
+    const bought = (st.gifts || []).filter((g) => g.bought);
+    dlg.innerHTML = `<h2>⚙️ Pet settings</h2>
+      <p class="muted small">Only Admin and the Portal manager see this.</p>
+      <form data-name-form class="pet-form"><label>The pet's name
+        <input name="name" maxlength="30" value="${esc(st.pet?.name || '')}" placeholder="Leave empty for “Our team pet”"></label>
+        <button type="submit" class="small-btn primary">Save name</button></form>
+      <h3>Bath time</h3>
+      <p>${st.pet?.bath_today ? 'The pet had a bath today. ✨' : '<button type="button" class="small-btn" data-bath>🛁 Give a bath today</button>'}</p>
+      <h3>Gifts in the room</h3>
+      ${bought.length ? `<ul class="pet-list">${bought.map((g) => `<li class="pet-item pet-item-2"><span><strong>${esc(g.name)}</strong><br><span class="muted small">${g.from ? `From ${esc(g.from)}` : 'From the team'} · ${g.shown ? 'in the room' : 'put away'}</span></span>
+        <span class="pet-item-act"><button type="button" class="small-btn" data-show-gift="${esc(g.key)}" data-to="${g.shown ? '0' : '1'}">${g.shown ? 'Put away' : 'Put out'}</button></span></li>`).join('')}</ul>`
+        : '<p class="muted small">No gifts given yet.</p>'}
+      <h3>Prices (hearts)</h3>
+      <div class="pet-prices">
+        ${(st.gifts || []).map((g) => `<label>${esc(g.name)} <input type="number" min="1" max="500" data-kind="gift" data-key="${esc(g.key)}" data-was="${g.price}" value="${g.price}"></label>`).join('')}
+        ${(st.tricks || []).map((t) => `<label>Trick: ${esc(t.name)} <input type="number" min="1" max="500" data-kind="trick" data-key="${esc(t.key)}" data-was="${t.cost}" value="${t.cost}"></label>`).join('')}
+      </div>
+      <p class="error small" data-err></p>
+      <div class="dlg-actions"><button type="button" class="primary" data-prices>Save prices</button><button type="button" data-close>Close</button></div>`;
+    const err = (m) => { dlg.querySelector('[data-err]').textContent = m; };
+    dlg.querySelector('[data-close]').addEventListener('click', () => dlg.close());
+    dlg.querySelector('[data-name-form]').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try { await setName(e.target.name.value.trim()); } catch (x) { err(x.message); return; }
+      await reload();
+      openAdmin();
+      say('Name saved.');
+    });
+    dlg.querySelector('[data-bath]')?.addEventListener('click', async () => {
+      try { await bath(); } catch (x) { err(x.message); return; }
+      await reload();
+      dlg.close();
+      const c = catWhere();
+      go(c);
+      setTimeout(() => S[c].bubbles(), 400);
+      say('Splish splash! The pet is fresh and clean. ✨');
+    });
+    for (const b of dlg.querySelectorAll('[data-show-gift]')) {
+      b.addEventListener('click', async () => {
+        try { await giftShow(b.dataset.showGift, b.dataset.to === '1'); } catch (x) { err(x.message); return; }
+        await reload();
+        openAdmin();
+      });
+    }
+    dlg.querySelector('[data-prices]').addEventListener('click', async (e) => {
+      const changed = [...dlg.querySelectorAll('.pet-prices input')].filter((i) => +i.value !== +i.dataset.was);
+      if (!changed.length) { err('No prices changed.'); return; }
+      e.target.disabled = true;
+      try {
+        for (const i of changed) await setPrice(i.dataset.kind, i.dataset.key, Math.round(+i.value));
+      } catch (x) { err(x.message); e.target.disabled = false; await reload(); return; }
+      await reload();
+      openAdmin();
+      say('Prices saved.');
+    });
+    if (!dlg.open) dlg.showModal();
+  }
+
+  // ---- start ----
+  paint();
+  go(catWhere(), true);
+  apply();
+  say(still ? 'Tap the pet to say hello (free), or tap a gift to see who gave it.' : 'Tap the pet (free), or tap a gift to see who gave it.');
+
+  // Only the place on screen moves, and only while the panel can be seen.
+  const setShown = (v) => { shown = v; if (view) S[view].pause(!shown); };
+  let io = null;
+  if ('IntersectionObserver' in window) {
+    io = new IntersectionObserver((es) => setShown(es.some((x) => x.isIntersecting) && !box.closest('[hidden]')));
+    io.observe(stage);
+  }
+  // The sky changes with the Thailand clock; check every 5 minutes.
+  const timer = setInterval(() => {
+    if (!box.isConnected) { clearInterval(timer); if (io) io.disconnect(); return; }
+    const e = envNow();
+    if (e.t !== env.t || e.s !== env.s || e.w !== env.w) { env = e; apply(); }
+  }, 5 * 60000);
+
+  return {
+    // phones: the Board | Pet switch hides the panel
+    setVisible(v) { setShown(v); },
+  };
+}

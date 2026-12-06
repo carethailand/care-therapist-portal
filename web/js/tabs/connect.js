@@ -81,7 +81,14 @@ export async function render(panel, context) {
     <p class="lead">CARE news, kudos, and your messages to the team. We read every message and reply within ${REPLY_DAYS} working days.</p>
     <div class="od-stack">
     ${has('admin', 'manager', 'supervisor') ? '<section class="card od-kudosq" id="od-kudosq" hidden></section>' : ''}
-    ${isStaff() ? '<section class="card od-board" id="od-board"><p class="muted">Loading the CARE board…</p></section>' : ''}
+    <div class="od-duo${isStaff() ? '' : ' solo'}" data-duo="board">
+      ${isStaff() ? `<div class="seg od-duo-switch" role="tablist" aria-label="Show">
+        <button type="button" role="tab" data-duo-show="board" aria-selected="true">Board</button>
+        <button type="button" role="tab" data-duo-show="pet" aria-selected="false">🐾 Pet</button>
+      </div>
+      <section class="card od-board" id="od-board"><p class="muted">Loading the CARE board…</p></section>` : ''}
+      <section class="card od-pet" id="od-pet"><p class="muted">Loading the team pet…</p></section>
+    </div>
     <div class="od-pair">
     <section class="card od-inboxes">
       ${myTeams().length ? `<div class="seg od-tabs" role="tablist" aria-label="Inboxes">
@@ -96,6 +103,7 @@ export async function render(panel, context) {
     </div>
     <dialog id="od-dlg" class="dlg od-dlg"></dialog>`;
   for (const b of panel.querySelectorAll('[data-inbox]')) b.addEventListener('click', () => showInbox(b.dataset.inbox));
+  startPet(panel);
   showInbox(inboxTab);
   try { staff = await loadPeople(); } catch { staff = []; }
   drawWrite();
@@ -103,6 +111,29 @@ export async function render(panel, context) {
   // Opening CARE Connect clears the red dot on the tab.
   try { await markSeen(); } catch { /* not on Portal 058 yet */ }
   window.dispatchEvent(new CustomEvent('connect-seen'));
+}
+
+// The team pet sits next to the board: side by side on a computer, and a
+// "Board | Pet" switch on a phone (Portal 080 + Q49).
+async function startPet(panel) {
+  const duo = panel.querySelector('[data-duo]');
+  const box = panel.querySelector('#od-pet');
+  let pet = null;
+  const show = (which) => {
+    duo.dataset.duo = which;
+    for (const b of duo.querySelectorAll('[data-duo-show]')) b.setAttribute('aria-selected', String(b.dataset.duoShow === which));
+    if (pet) pet.setVisible(which === 'pet' || !phone.matches);
+  };
+  const phone = matchMedia('(max-width: 859px)');
+  for (const b of duo.querySelectorAll('[data-duo-show]')) b.addEventListener('click', () => show(b.dataset.duoShow));
+  phone.addEventListener?.('change', () => show(duo.dataset.duo));
+  try {
+    const { mountPet } = await import('../pet-panel.js');
+    pet = await mountPet(box);
+  } catch (e) {
+    box.innerHTML = `<h2>🐾 Team pet</h2><p class="muted">The team pet couldn't load. ${esc(e.message)}</p>`;
+  }
+  show(duo.dataset.duo);
 }
 
 async function refreshAll() {

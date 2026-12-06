@@ -868,3 +868,19 @@ Run `supabase/migrations/20261120005800_care_board.sql` after Step 57, then publ
 - **Edit my card** offers only your highest hours badge. Once it's on your card it moves up by itself.
 - **CARE board** announces the first rosette (100 h) and every new pair of wings. Hours badges people already had on the day this ran are saved quietly (no news).
 - The database only shares each person's highest hours badge, never their actual hours.
+
+## Step 80 — Team pet: database + private art store (added 2026-12-06)
+
+1. **Run** `supabase/migrations/20261206008000_team_pet.sql` (after 079). The last lines list the pet, its 4 tricks, the 8 room gifts, when hearts were last counted, and the art store (it must say **private**).
+2. **Upload the pet art** in the dashboard: Storage → `pet-art`. Make three folders and upload these 14 files with exactly these names (they come from CARE's private "Pet art" folder, never from the repo: SAFEGUARDS 15):
+   - `cat/` → `cat.json` (the cat's poses), `tricks.json` (the trick poses)
+   - `scene/` → `garden-hot.jpg`, `garden-rainy.jpg`, `garden-cool.jpg`, `room.jpg`
+   - `gifts/` → `room_books.png`, `room_frame.png`, `room_bluevase.png`, `room_smallvase.png`, `room_pilea.png`, `room_pillow.png`, `room_plant.png`, `room_rug.png`
+3. **Publish** the app (Q49). The pet sits in CARE Connect next to the CARE board (side by side on a computer, a "Board | Pet" switch on a phone). If a file is missing, the pet box says the pictures aren't in the art store yet.
+
+- **Sky and seasons follow the Thailand clock:** morning, afternoon, evening, night; hot (Mar–May), rainy (Jun–Oct, some afternoons it rains), cool (Nov–Feb). At night or in the rain the pet stays inside by the fire.
+- **Phones:** a still picture; it moves only after a tap, a treat or a trick.
+
+- **Who sees it:** everyone signed in. **Who controls it:** Admin + Portal manager (name the pet, put room gifts out or away, bath time, prices).
+- **Hearts:** a posted kudos gives the sender 2 and the person it's for 1 (named and anonymous kudos). They arrive once a week, each Monday (Thailand time), counting kudos from the week this step was first run. Only your own total is stored and only you can see it.
+- **Spending:** room gifts (Small 3, Medium 8, Big 15; each given once; the giver's name shows only if they tick it), tricks (30 hearts each, the team chips in, no names), treats (1 heart, 2 a day for the whole team, no name).
