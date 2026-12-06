@@ -108,9 +108,11 @@ export function makeScene(kind, art, opt = {}) {
   // ---- state ----
   const PS = IN ? 2.5 : 2.0;
   const WS = PS * 2.9 / 2.2;
-  const SPOTS = IN ? { house: [540, 778], garden: [330, 798] } : { house: [560, 745], garden: [790, 700] };
-  const STAND = IN ? [405, 762] : [618, 745];
-  if (IN) R('dishIn').setAttribute('transform', 'translate(540 764) scale(1.25) translate(-725 -747)');
+  // Garden (Q50): every spot is out on the lawn, well in front of the house wall
+  // (house base is y≈698, or ≈722 in the cool season), so the walk stays on the grass.
+  const SPOTS = IN ? { house: [540, 778], garden: [330, 798] } : { house: [560, 800], garden: [250, 805] };
+  const STAND = IN ? [405, 762] : [300, 805];
+  R('dishIn').setAttribute('transform', IN ? 'translate(540 764) scale(1.25) translate(-725 -747)' : 'translate(-318 58)');
   let X = SPOTS.house[0], FLOOR = SPOTS.house[1], where = 'house', pose = null, act = null;
   let blinkAt = 1500, zT = 0, nextIdle = performance.now() + 12000, WALK = null, FEED = null, pendingFeed = false;
   let night = false, wx = 'clear', away = false, season = 'summer', time = 'afternoon';

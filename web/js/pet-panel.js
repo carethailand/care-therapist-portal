@@ -123,9 +123,9 @@ export async function mountPet(box, { onError } = {}) {
     n.hidden = c === view;
     if (c === view) return;
     $('[data-note-t]').textContent = c === 'in'
-      ? (visit ? 'The pet went inside to play. 🧶' : env.w === 'rain' ? "It's raining, so the pet went inside. 🌧️" : 'The pet is asleep inside by the fire. 🔥')
-      : 'The pet is out in the garden. ☀️';
-    $('[data-note-b]').textContent = c === 'in' ? 'Go inside' : 'Go to the garden';
+      ? (visit ? 'Playing inside 🧶' : env.w === 'rain' ? 'Inside, out of the rain 🌧️' : 'Asleep by the fire 🔥')
+      : 'Out in the garden ☀️';
+    $('[data-note-b]').textContent = c === 'in' ? 'Go inside' : 'Go out';
   }
   function go(k, first = false) {
     if (k === view) return;
