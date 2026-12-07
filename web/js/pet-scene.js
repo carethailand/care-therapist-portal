@@ -52,7 +52,8 @@ const SMOKE = `<g data-r="smoke" pointer-events="none" style="display:none"><g d
   [[1, 0], [-1, -2.4], [1, -4.8]].map(([f, d]) => `<g class="pet-smoke" style="animation-delay:${d}s">${smokeWisp(100, f)}</g>`).join('')}</g></g>`;
 // Garden light per time of day: [colour, strength, window glow, blend]. Q55: same colours as the
 // room's light (LT below; the room is the main one), a little softer outside so the garden stays bright.
-const TOD = { morning: ['#fff4e2', 0.30, 0, 'multiply'],   // Q57: paler, like the garden seen through the room's window (was orange-ish) afternoon: ['#ffb347', 0.22, 0, 'multiply'],
+// Q57: morning paler, like the garden seen through the room's window (was orange-ish).
+const TOD = { morning: ['#fff4e2', 0.30, 0, 'multiply'], afternoon: ['#ffb347', 0.22, 0, 'multiply'],
   evening: ['#e0705a', 0.30, 0.6, 'multiply'], night: ['#000', 0, 1, 'normal'] };
 const FGY = { summer: 706, autumn: 706, winter: 733 };
 // Room gift spots (one gift per spot), from the approved mock.
