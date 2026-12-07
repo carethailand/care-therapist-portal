@@ -53,8 +53,9 @@ export async function mountPet(box, { onError } = {}) {
     return null;
   }
   try {
-    const [links, cat, tricks] = await Promise.all([artLinks(), artJson('cat/cat.json'), artJson('cat/tricks.json')]);
-    art = { links, cat, tricks };
+    const [links, cat, tricks, smoke] = await Promise.all([artLinks(), artJson('cat/cat.json'), artJson('cat/tricks.json'),
+      artJson('effects/smoke.json').catch(() => null)]);   // Q56: optional
+    art = { links, cat, tricks, smoke };
   } catch (e) {
     box.innerHTML = `<h2>🐾 Team pet</h2><p class="muted">The pet's pictures aren't in the art store yet. ${esc(e.message)}</p>`;
     if (onError) onError(e);

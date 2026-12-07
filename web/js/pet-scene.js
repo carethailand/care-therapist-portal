@@ -19,7 +19,41 @@ export const SEASON_PIC = { summer: 'scene/garden-hot.jpg', autumn: 'scene/garde
 const FLOWERS = [['flower-1', 40, 618, 60, 78], ['flower-5', 772, 596, 34, 63], ['flower-1', 688, 652, 44, 57], ['flower-5', 418, 694, 30, 56], ['flower-1', 556, 700, 36, 47]];
 const DOOR = { summer: [604, 600, 76, 150], autumn: [586, 600, 76, 150], winter: [589, 627, 76, 150] };
 const GLOW = { summer: [254, 539, 182, 50, 633, 476], autumn: [236, 539, 181, 50, 614, 476], winter: [241, 566, 180, 49, 620, 503] };
-const TOD = { morning: ['#ffb38a', 0.2, 0], afternoon: ['#ffb38a', 0, 0], evening: ['#ff7a3d', 0.24, 0.6], night: ['#000', 0, 1] };
+// Q56: chimney smoke while the fire is lit (afternoon, evening, night). Top-centre of the chimney cap per picture.
+const CHIM = { summer: [316, 318], autumn: [297, 320], winter: [302, 346] };
+// Flat wavy smoke ribbon (Songg's chosen style): thin at the chimney, wider as it rises, curling to a point
+// at the top, with two small grey curve marks. Built from a wavy centre line; two wisps take turns.
+function smokeWisp(H, flip) {
+  const N = 60, L = [], Rt = [];
+  const c = (t) => [flip * ((3 + 24 * t) * Math.sin(Math.PI * 3 * t - 0.5) + 14 * Math.pow(t, 3)), -H * t];   // wavy centre line
+  const at = (t) => {   // point, width and sideways direction (so the ribbon keeps its width round the bends)
+    const [x, y] = c(t), [x1, y1] = c(Math.max(0, t - 0.01)), [x2, y2] = c(Math.min(1, t + 0.01));
+    const dx = x2 - x1, dy = y2 - y1, n = Math.hypot(dx, dy) || 1;
+    return [x, y, (2 + 15 * Math.pow(t, 0.6)) * (1 - Math.pow(t, 4)), -dy / n, dx / n];
+  };
+  for (let i = 0; i <= N; i++) { const [x, y, w, nx, ny] = at(i / N); L.push([x - nx * w, y - ny * w]); Rt.push([x + nx * w, y + ny * w]); }
+  const f1 = (v) => v.toFixed(1);
+  const sm = (a) => {   // smooth curve through the points (no corners)
+    let d = `M${f1(a[0][0])},${f1(a[0][1])}`;
+    for (let i = 1; i < a.length - 1; i++) d += ` Q${f1(a[i][0])},${f1(a[i][1])} ${f1((a[i][0] + a[i + 1][0]) / 2)},${f1((a[i][1] + a[i + 1][1]) / 2)}`;
+    const z = a[a.length - 1];
+    return `${d} L${f1(z[0])},${f1(z[1])}`;
+  };
+  const mark = (t0, t1, side) => {
+    const pts = [];
+    for (let i = 0; i <= 10; i++) { const [x, y, w, nx, ny] = at(t0 + (t1 - t0) * i / 10); pts.push([x + side * nx * w * 0.5, y + side * ny * w * 0.5]); }
+    return `<path d="${sm(pts)}" fill="none" stroke="#cdc5bb" stroke-width="2.2" stroke-linecap="round"/>`;
+  };
+  return `<path d="${sm(L.concat(Rt.reverse()))} Z" fill="#f7f4ef" stroke="#cdc5bb" stroke-width="1.2" stroke-linejoin="round"/>`
+    + mark(0.3, 0.46, -flip) + mark(0.6, 0.74, flip);
+}
+// Three wisps, one starting every 2.4 s, so the smoke flows without gaps.
+const SMOKE = `<g data-r="smoke" pointer-events="none" style="display:none"><g data-r="smokeAt">${
+  [[1, 0], [-1, -2.4], [1, -4.8]].map(([f, d]) => `<g class="pet-smoke" style="animation-delay:${d}s">${smokeWisp(100, f)}</g>`).join('')}</g></g>`;
+// Garden light per time of day: [colour, strength, window glow, blend]. Q55: same colours as the
+// room's light (LT below; the room is the main one), a little softer outside so the garden stays bright.
+const TOD = { morning: ['#ffe3b5', 0.35, 0, 'multiply'], afternoon: ['#ffb347', 0.22, 0, 'multiply'],
+  evening: ['#e0705a', 0.30, 0.6, 'multiply'], night: ['#000', 0, 1, 'normal'] };
 const FGY = { summer: 706, autumn: 706, winter: 733 };
 // Room gift spots (one gift per spot), from the approved mock.
 const GIFT_SPOTS = {
@@ -91,11 +125,11 @@ function importG(str, P) {
 function sceneMarkup(IN, P) {
   const dish = `<g data-r="dish" style="opacity:0;transition:opacity .5s"><g data-r="dishIn"><ellipse cx="725" cy="747" rx="42" ry="6" fill="#000" opacity=".13"/><rect x="695" y="728" width="6" height="18" rx="2" fill="#B98760"/><rect x="749" y="728" width="6" height="18" rx="2" fill="#B98760"/><rect x="688" y="724" width="74" height="7" rx="3" fill="#C99A73"/><path d="M693 701 H757 Q753 726 725 726 Q697 726 693 701Z" fill="#8FCBD6"/><rect x="690" y="696" width="70" height="8" rx="4" fill="#6FB4C2"/><g data-r="fish" opacity="0"><path d="M707 695 q13 -12 28 0 l9 -7 v14 l-9 -7 q-15 12 -28 0Z" fill="#F2A33A"/><circle cx="714" cy="693" r="1.8" fill="#5b3a29"/></g></g></g>`;
   const tail = `<ellipse data-r="shadow" cx="560" cy="746" rx="70" ry="7" fill="#000" opacity=".14"/>`;
-  const shade = `<rect data-r="tint" x="0" y="0" width="985" height="985" fill="#ffb38a" opacity="0" pointer-events="none" style="transition:opacity 1.2s"/><rect data-r="night" x="0" y="0" width="985" height="985" fill="#1d2547" opacity="0" pointer-events="none" style="transition:opacity 1.2s"/>`;
+  const shade = `<rect data-r="tint" x="0" y="0" width="985" height="985" fill="#ffb38a" opacity="0" pointer-events="none" style="transition:opacity 1.2s"/><rect data-r="night" x="0" y="0" width="985" height="985" fill="#34457f" opacity="0" pointer-events="none" style="transition:opacity 1.2s;mix-blend-mode:multiply"/>`;
   const defs = `<defs><filter id="${P}gsoft" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="2.5"/></filter><filter id="${P}gaura" x="-80%" y="-250%" width="260%" height="600%"><feGaussianBlur stdDeviation="20"/></filter>${BULB.map((c, i) => `<radialGradient id="${P}bulb${i}"><stop offset="0" stop-color="${c}" stop-opacity=".95"/><stop offset=".35" stop-color="${c}" stop-opacity=".45"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient>`).join('')}</defs>`;
   if (!IN) {
     return `<svg class="pet-sc" viewBox="0 228 985 757" role="img" aria-label="The team pet's garden"><g data-r="world">
-<image data-r="bg" x="0" y="0" width="985" height="985" preserveAspectRatio="none"/>${dish}
+<image data-r="bg" x="0" y="0" width="985" height="985" preserveAspectRatio="none"/>${SMOKE}${dish}
 <g data-r="rainFl" style="display:none" pointer-events="none">${FLOWERS.map(([f, x, y, w, h]) => `<image href="assets/tree/${f}.svg" x="${x}" y="${y}" width="${w}" height="${h}"/>`).join('')}</g>
 <g data-r="decor"></g><g data-r="tricks"></g>${tail}
 <image data-r="fg" x="0" y="0" width="985" height="985" pointer-events="none"/><g data-r="weather"></g><g data-r="fx" pointer-events="none"></g>${shade}<g data-r="sky" pointer-events="none"></g><g data-r="lights"></g><g data-r="nyBanner"></g>
@@ -121,6 +155,14 @@ export function makeScene(kind, art, opt = {}) {
   const svg = host.firstElementChild;
   const R = (n) => svg.querySelector(`[data-r="${n}"]`);
   const world = R('world');
+  // Q56: tall cartoon smoke wisp from the chimney (art store effects/smoke.json, from a Freepik pack;
+  // 100 tall, bottom-centre at 0,0). Three take turns (every other one mirrored) with the same smooth
+  // rise / sway / fade as the drawn smoke; without the file the drawn wavy smoke stays.
+  const wisp = !IN && art.smoke && art.smoke.wisp && art.smoke.wisp.svg;
+  if (wisp) {
+    R('smokeAt').innerHTML = [[1, 0], [-1, -2.4], [1, -4.8]].map(([f, d]) =>
+      `<g class="pet-smoke" style="animation-delay:${d}s"><g transform="scale(${f} 1)">${wisp}</g></g>`).join('');
+  }
 
   // ---- the cat (poses + walker) ----
   const petG = importG(art.cat.pet, P);
@@ -535,7 +577,8 @@ export function makeScene(kind, art, opt = {}) {
       }
       moon.setAttribute('opacity', time === 'night' && !rain ? 1 : 0);
       if (roomHref) fire.setAttribute('href', roomHref);
-      fire.setAttribute('opacity', time === 'night' || time === 'evening' || (rain && time !== 'morning') ? 1 : 0);
+      fire.setAttribute('opacity', time === 'morning' ? 0 : 1);   // Q56: fire is lit from the afternoon
+      R('fire').style.display = time === 'morning' ? 'none' : '';
       fl.setAttribute('opacity', time === 'night' ? 1 : time === 'evening' || (rain && time !== 'morning') ? 0.6 : 0);
     };
   }
@@ -778,9 +821,10 @@ export function makeScene(kind, art, opt = {}) {
       const T = TOD[t];
       R('tint').setAttribute('fill', T[0]);
       R('tint').setAttribute('opacity', T[1]);
+      R('tint').style.mixBlendMode = T[3];
       R('glow').setAttribute('opacity', T[2]);
       R('stars').setAttribute('opacity', night ? 1 : 0);
-      R('night').setAttribute('opacity', night ? 0.5 : 0);
+      R('night').setAttribute('opacity', night ? 0.75 : 0);   // Q55: room's night blue (multiply)
       if (!IN) {
         makeFg(s);
         const g = GLOW[s] || GLOW.summer;
@@ -791,6 +835,9 @@ export function makeScene(kind, art, opt = {}) {
         R('lights').setAttribute('transform', shift);
         R('decor').setAttribute('transform', shift);
         R('nyBanner').setAttribute('transform', shift);
+        const ch = CHIM[s] || CHIM.summer;
+        R('smokeAt').setAttribute('transform', `translate(${ch[0]} ${ch[1]})`);
+        R('smoke').style.display = t === 'morning' ? 'none' : '';   // Q56: smoke while the fire is lit
         ['x', 'y', 'width', 'height'].forEach((a, i) => door.setAttribute(a, b[i]));
         R('rainFl').style.display = s === 'autumn' ? '' : 'none';
       } else {

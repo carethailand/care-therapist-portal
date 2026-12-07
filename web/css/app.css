@@ -2231,3 +2231,13 @@ a.lh-tool:hover { border-color: var(--line-strong); background: var(--surface-ra
 .pet-flame { transform-box: fill-box; transform-origin: 50% 100%; animation: pet-flame 1s ease-in-out infinite; }
 .pet-scene.off .pet-flame, .pet-scene.pet-paused .pet-flame { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) { .pet-flame { animation: none; } }
+/* Q56: chimney smoke = flat wavy ribbon (Songg's style). Smooth (Songg): each wisp drifts up at a steady
+   speed while it slowly grows, sways softly on its own slower rhythm, and fades in and out gently.
+   Three wisps overlap, one every 2.4 s, so the flow never stops. */
+@keyframes pet-smoke-rise { from { transform: translateY(8px) scale(.82); } to { transform: translateY(-34px) scale(1.15); } }
+@keyframes pet-smoke-sway { from { rotate: -3deg; } to { rotate: 3deg; } }
+@keyframes pet-smoke-fade { 0% { opacity: 0; } 25% { opacity: .9; } 55% { opacity: .8; } 100% { opacity: 0; } }
+.pet-smoke { transform-box: fill-box; transform-origin: 50% 100%; opacity: 0;
+  animation: pet-smoke-rise 7.2s linear infinite, pet-smoke-sway 3.6s ease-in-out infinite alternate, pet-smoke-fade 7.2s ease-in-out infinite; }
+.pet-scene.off .pet-smoke, .pet-scene.pet-paused .pet-smoke { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .pet-smoke { animation: none; opacity: .8; } .pet-smoke + .pet-smoke { display: none; } }

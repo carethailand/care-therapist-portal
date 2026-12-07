@@ -30,6 +30,7 @@ export const ART_FILES = [
   'scene/garden-hot.jpg', 'scene/garden-rainy.jpg', 'scene/garden-cool.jpg', 'scene/room.jpg',
   ...GIFT_KEYS.map((k) => `gifts/${k}.png`),
   ...XMAS_FILES,   // Q51: Christmas pictures (decor/…); fine if not uploaded yet
+  'effects/smoke.json',   // Q56: little chimney clouds; fine if not uploaded yet (wavy smoke instead)
 ];
 
 // Short-lived links (1 hour) for every art file, made once and reused until

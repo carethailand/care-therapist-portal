@@ -905,3 +905,10 @@ Run `supabase/migrations/20261120005800_care_board.sql` after Step 57, then publ
 - **Christmas in the garden:** lights along the house roof, a wreath on the door, a snowman, two little trees.
 - **Christmas tree** (big, with presents) stands in the corner by the armchair, the same spot as the "Big leafy plant" gift: Admin picks one. Choosing the tree puts the plant aside (it stays bought).
 - **Put all Christmas away** takes everything down in one click (after the holidays).
+
+## Team pet: chimney smoke clouds (Q56, no SQL, added 2026-12-07)
+
+1. **Upload one file** in the dashboard: Storage → `pet-art` → make a folder `effects` → upload `smoke.json` from CARE's private folder `Pet art/pet-art upload/effects/` (never the repo: SAFEGUARDS 15). It holds 4 little cartoon clouds taken from the Freepik "Cartoon smoke set" in `Pet art/Effect` (keep its licence in `Pet art/00 Links and licences`).
+2. **Publish** the app (Q56).
+
+- From the afternoon the fireplace is lit, and little clouds puff out of the garden chimney (afternoon, evening, night). Before the file is uploaded, a soft wavy smoke shows instead, so nothing breaks.
