@@ -23,7 +23,8 @@ function bkk() {
 }
 function envNow() {
   const { day, month, hour } = bkk();
-  const t = hour >= 6 && hour < 10 ? 'morning' : hour >= 10 && hour < 17 ? 'afternoon' : hour >= 17 && hour < 19 ? 'evening' : 'night';
+  // Q59 (Songg): morning 6-14, afternoon 14-17 (golden light, fire lit), evening 17-19, night 19-6.
+  const t = hour >= 6 && hour < 14 ? 'morning' : hour >= 14 && hour < 17 ? 'afternoon' : hour >= 17 && hour < 19 ? 'evening' : 'night';
   const s = month >= 3 && month <= 5 ? 'summer' : month >= 6 && month <= 10 ? 'autumn' : 'winter';   // hot / rainy / cool
   // Rainy season: some afternoons it rains (picked from the date, so everyone sees the same sky).
   let h = 0;
