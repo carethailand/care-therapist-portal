@@ -2274,3 +2274,45 @@ a.lh-tool:hover { border-color: var(--line-strong); background: var(--surface-ra
   #print-area .oe-print .oe-items li { break-inside: avoid; }
   #print-area .oe-print .oe-comment { color: #000; }
 }
+
+/* ---------------------------------------------------------------------------
+   Festival theme (Portal 085): Admin switches it on in ⚙️ Admin → Festival.
+   Colours for light and dark, twinkle lights, snow, a faint tree behind the cards.
+   --------------------------------------------------------------------------- */
+:root[data-festival="christmas"]:not([data-theme="dark"]) {
+  --bg: #F1F6F9; --surface: #E4EDF2; --surface-raised: #F7FAFC;
+  --text: #26343D; --muted: #4E616D; --line: #CBDAE3; --line-strong: #B5C8D5;
+  --accent: #3F6B57; --accent-fill: #5E8C78; --accent-soft: #DCEBE3;
+}
+:root[data-festival="christmas"][data-theme="dark"] {
+  --bg: #16202A; --surface: #1D2B37; --surface-raised: #243442;
+  --text: #E6EEF4; --muted: #A5B8C6; --line: #32465A; --line-strong: #41586E;
+  --accent: #9CC9B3; --accent-fill: #6FA88F; --accent-soft: #22403A;
+}
+/* the tree sits behind everything; cards let it show through a little */
+#fest-art { position: fixed; right: -2vw; bottom: -2vh; width: min(50vw, 62vh); z-index: 0; opacity: .6; pointer-events: none; user-select: none; }
+:root[data-theme="dark"] #fest-art { opacity: .38; }
+:root[data-festival] #view-app:not([hidden]) { position: relative; z-index: 1; }
+:root[data-festival] #page-scroll .card { background: color-mix(in srgb, var(--surface) 66%, transparent); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+:root[data-festival] dialog .card, :root[data-festival] dialog { background: var(--surface); }
+/* phones: a smaller, softer tree, and no blur (kinder to the battery) */
+@media (max-width: 640px) {
+  #fest-art { width: min(72vw, 40vh); opacity: .45; right: -6vw; }
+  :root[data-theme="dark"] #fest-art { opacity: .34; }
+  :root[data-festival] #page-scroll .card { background: color-mix(in srgb, var(--surface) 78%, transparent); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+/* Calm (this device): nothing moves, no blur, no glow */
+:root[data-festival-motion="calm"] .fest-bulb { animation: none; filter: none; }
+:root[data-festival-motion="calm"] #page-scroll .card { -webkit-backdrop-filter: none; backdrop-filter: none; background: color-mix(in srgb, var(--surface) 78%, transparent); }
+/* lights under the tab bar, snow over everything (neither takes clicks) */
+#fest-lights { position: fixed; left: 0; right: 0; top: 0; height: 28px; z-index: 30; pointer-events: none; overflow: hidden; }
+#fest-lights svg { display: block; }
+.fest-bulb { animation: fest-twinkle 2.6s ease-in-out infinite; }
+:root[data-theme="dark"] .fest-bulb { filter: drop-shadow(0 0 3px currentColor); }
+@keyframes fest-twinkle { 0%, 100% { opacity: 1; } 50% { opacity: .4; } }
+#fest-snow { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 40; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .fest-bulb { animation: none; } }
+.fest-banner { margin-bottom: 14px; background: var(--accent-soft) !important; border-color: var(--line-strong); }
+.fest-banner-title { margin: 0; font-family: var(--font-serif); font-size: 1.15rem; color: var(--accent); }
+.fest-banner .muted { margin: 2px 0 0; }
+.fest-credit { text-align: center; margin: 0; }

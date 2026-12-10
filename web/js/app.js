@@ -7,6 +7,7 @@ import { loadMe, loadRoles, loadModules } from './data.js';
 import { $, esc, showView, setMessage } from './ui.js';
 import { icon } from './icons.js';
 import * as theme from './theme.js';
+import { applyRemembered, loadFestival, clearOnSignOut } from './festival.js';
 import './dialog-close.js';
 
 // Fixed page frame (Q43): tab content scrolls inside #page-scroll. If a browser
@@ -55,6 +56,7 @@ const ADMIN_PAGES = {
   staff: { label: 'People', load: () => import(`./admin/staff.js?v=${APP_VERSION}`), roles: ['admin', 'hr'] },
   training: { label: 'Training content', load: () => import(`./admin/training.js?v=${APP_VERSION}`), roles: ['admin'] },
   hours: { label: 'Hours', load: () => import(`./admin/hours.js?v=${APP_VERSION}`), roles: ['admin'] },
+  festival: { label: 'Festival', load: () => import(`./admin/festival.js?v=${APP_VERSION}`), roles: ['admin'] },
 };
 const canAdmin = () => state.ui.some((r) => r === 'admin' || r === 'hr');
 
@@ -71,7 +73,7 @@ const rolesFor = (key) => (REAL_ROLE_TABS.includes(key) ? state.roles : state.ui
 // page still fails to load we refresh them again and reload once.
 const SHARED = ['auth', 'config', 'connect-data', 'data', 'doc-text', 'icons', 'labels', 'learning-data', 'leave-data',
   'milestones', 'stickers', 'supabase', 'team-card', 'team-data', 'theme', 'training-data', 'training-export',
-  'tree-art', 'tree', 'ui', 'safmeds', 'onboarding', 'pet-data', 'pet-scene', 'pet-panel'].map((n) => `js/${n}.js`);
+  'tree-art', 'tree', 'ui', 'safmeds', 'onboarding', 'pet-data', 'pet-scene', 'pet-panel', 'festival'].map((n) => `js/${n}.js`);
 async function freshenCode(force = false) {
   let seen = null;
   try { seen = localStorage.getItem('care_portal_code'); } catch { /* storage blocked */ }
@@ -164,6 +166,7 @@ function drawThemeButtons() {
   }
 }
 theme.apply();
+applyRemembered();   // festival colours, lights and snow from the last visit (Portal 085)
 drawThemeButtons();
 for (const b of document.querySelectorAll('.theme-btn')) {
   b.addEventListener('click', () => { theme.setChoice(theme.next(theme.getChoice())); drawThemeButtons(); });
@@ -178,7 +181,7 @@ async function boot() {
 
   supa.auth.onAuthStateChange((event) => {
     if (event === 'PASSWORD_RECOVERY') showSetPassword('Choose a new password');
-    if (event === 'SIGNED_OUT') showView('view-login');
+    if (event === 'SIGNED_OUT') { clearOnSignOut(); applyRemembered(); showView('view-login'); }
   });
 
   if (signinLink) return showLinkView();
@@ -223,6 +226,7 @@ async function enterApp(user) {
   $('#admin-btn').hidden = !canAdmin();
   renderNav();
   showView('view-app');
+  await Promise.race([loadFestival(), new Promise((r) => setTimeout(r, 1500))]);   // Portal 085: never holds sign-in for long
   route();
   checkDot(true);
 }

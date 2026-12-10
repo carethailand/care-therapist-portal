@@ -937,3 +937,17 @@ Run `supabase/migrations/20261120005800_care_board.sql` after Step 57, then publ
 - **Re-sit:** Admin opens it again (the 7-day wait and attempt limit still apply).
 - **The lock is in the database** (inside `exam_start()`), not just a hidden button. Every opening is kept (who, when).
 - **Switch it off or on:** ⚙️ Admin → Training content → ABAT exam → "Admin opens the exam for each person".
+
+## Step 85 — Festival theme (added 2026-12-10)
+
+1. **Run** `supabase/migrations/20261210008500_festival_theme.sql` (after 084). The last line shows one row, `mode` = **off**. Safe to run again (it keeps what Admin has set).
+2. **Run** `supabase/checks/rls_check.sql`: it must return no rows.
+3. **Upload the tree picture** (once): Storage → `pet-art` → folder `decor` → upload `xmas_web_tree_clean.png` from CARE's private folder `Portal stickers/Web decoration/`, then **rename it to `xmas_web_tree.png`** (never the repo: SAFEGUARDS 15). Without it the festival still works, just without the tree.
+4. **Publish** the app (Q65).
+
+- **Who controls it:** Admin and the Portal manager, in ⚙️ Admin → **Festival**. Everyone signed in sees the same thing.
+- **Switch:** *By dates* (first and last day both included, Thailand days), *On now*, or *Off*. It starts **off**.
+- **What it does:** soft festival colours (light and dark mode), twinkle lights under the tab bar, gentle snow, a faint tree behind the cards, and a greeting card on Home (Admin edits the words).
+- **Battery / motion:** each person has a small **Festival** button at the top (this device only): **Full** (snow and blinking lights), **Calm** (colours, tree and still lights; no snow, blinking or blur: saves battery) or **Off** (the normal look). Devices that ask for less motion start on Calm. Phones get a smaller tree and no blur.
+- **Sign-in page:** shows the colours, lights and snow from the person's last visit on that device (the database can't be read before sign-in). The tree only shows after sign-in.
+- **Next festivals** (Valentine…): add the colours in `app.css` and one line in `festival.js`, then pick it in the Festival page. No new SQL needed.

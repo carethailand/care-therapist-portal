@@ -6,6 +6,7 @@ import { rankOf, RANK_LABEL, OFFICE_ROLES, roleLabel, BADGE_FILE } from '../labe
 import { icon } from '../icons.js';
 import { milestones, showcase, isLongest, milestoneEligible, cardBadges } from '../milestones.js';
 import { ART_CREDIT } from '../stickers.js';
+import { festivalBanner } from '../festival.js';
 
 const LEVELS = {
   care_hire: [
@@ -46,6 +47,8 @@ export async function render(panel, { me, roles, visible = [], canAdmin = false 
     <section class="home">
       <p class="home-kicker">สวัสดี · ${esc(today)}</p>
       <h1 class="home-hello">${esc(greeting())}, ${esc(name)}</h1>
+
+      ${festivalBanner()}
 
       <div class="home-grid">
         <article class="card level-card">
