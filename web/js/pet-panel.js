@@ -11,8 +11,9 @@ import { esc } from './ui.js';
 
 const SIZE = { S: 'Small', M: 'Medium', B: 'Big' };
 const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-// Phones and tablets: a still picture that moves only after a tap.
-const isStill = () => reduce() || matchMedia('(max-width: 640px), (hover: none) and (pointer: coarse)').matches;
+// Q61: phones and tablets move like the website. Only people who switched on
+// "Reduce motion" on their device get a still picture (it moves after a tap).
+const isStill = () => reduce();
 
 // Thailand clock → time of day, season, and today's weather (the same for everyone).
 function bkk() {
