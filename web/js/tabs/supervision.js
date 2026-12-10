@@ -10,6 +10,7 @@ import { rankOf } from '../labels.js';
 import { esc, fmtDate, todayLocal, byName } from '../ui.js';
 import { icon } from '../icons.js';
 import { supRole, drawSupTeam, drawMySup } from './sup-eval.js';
+import { oeRole, drawOfficeTeam, drawMyOffice } from './office-eval.js';
 import { drawMyAbat, drawAbatConfirm, drawAbatTeam } from '../hours-ui.js';
 
 const must = ({ data, error }) => { if (error) throw new Error(error.message || String(error)); return data; };
@@ -68,6 +69,7 @@ const canEdit = () => has('admin', 'supervisor');
 const yearlyTeam = () => has('admin', 'supervisor');
 let teamView = 'qcd';
 let supEval = null;              // 'evaluator' = scores supervisors (Portal 062)
+let officeGm = false;            // the GM scores office staff (Portal 083)
 // Supervisors don't get QCD sessions, so they have no "My supervision" (yet).
 const myLevel = () => ({ therapist: 'junior', senior: 'senior', qcd: 'senior' })[rankOf(ctx.roles)] || null;
 const RANK_GROUPS = [['qcd', 'QCD'], ['senior', 'Senior'], ['therapist', 'Junior']];
@@ -99,6 +101,7 @@ export async function render(panel, context) {
     if (!form) throw new Error('The QCD checklist isn’t set up yet (Portal 045).');
     versions.set(form.version, form.body);
     supEval = await supRole();
+    officeGm = (await oeRole()) === 'gm';
   } catch (e) {
     panel.innerHTML = `<section class="card"><p class="error">Could not load Supervision: ${esc(e.message)}</p></section>`;
     return;
@@ -108,7 +111,7 @@ export async function render(panel, context) {
 
 function draw() {
   const mine = true;                       // everyone writes a year-end reflection
-  const team = isTeam() || yearlyTeam();
+  const team = isTeam() || yearlyTeam() || officeGm;
   const thisYear = Number(todayLocal().slice(0, 4));
   panelEl.innerHTML = `
     <div class="page-head">
@@ -122,10 +125,11 @@ function draw() {
     <div data-pane="mine"${mine ? '' : ' hidden'}><div id="sv-mine"><p class="muted">Loading…</p></div></div>
     <div data-pane="team"${team ? '' : ' hidden'}>
       ${isTeam() && yearlyTeam() ? `<div class="seg sv-teamview" role="tablist" id="sv-teamview">
-        <button type="button" role="tab" data-tv="qcd">QCD sessions</button><button type="button" role="tab" data-tv="yearly">Yearly review</button><button type="button" role="tab" data-tv="hours">ABAT hours</button>${supEval ? '<button type="button" role="tab" data-tv="supeval">Supervisor evaluations</button>' : ''}</div>` : ''}
+        <button type="button" role="tab" data-tv="qcd">QCD sessions</button><button type="button" role="tab" data-tv="yearly">Yearly review</button><button type="button" role="tab" data-tv="hours">ABAT hours</button>${supEval ? '<button type="button" role="tab" data-tv="supeval">Supervisor evaluations</button>' : ''}${officeGm ? '<button type="button" role="tab" data-tv="office">Office evaluations</button>' : ''}</div>` : ''}
       <div id="sv-team"${isTeam() ? '' : ' hidden'}><p class="muted">Loading…</p></div>
       <div id="sv-yearly" hidden></div>
       <div id="sv-supeval" hidden></div>
+      <div id="sv-office" hidden></div>
       <div id="sv-hours" hidden><div id="sv-hours-abat"></div></div>
     </div>
     <dialog id="sv-dlg" class="dlg"></dialog>`;
@@ -145,6 +149,8 @@ function draw() {
     if (!isTeam()) teamView = 'yearly';
     if (!yearlyTeam()) teamView = 'qcd';
     if (teamView === 'supeval' && !supEval) teamView = 'qcd';
+    if (teamView === 'office' && !officeGm) teamView = 'qcd';
+    if (!isTeam() && !yearlyTeam()) teamView = 'office';
     if (teamView === 'hours' && !(isTeam() && yearlyTeam())) teamView = isTeam() ? 'qcd' : 'yearly';
     const tv = panelEl.querySelector('#sv-teamview');
     const setTv = (v) => {
@@ -153,11 +159,13 @@ function draw() {
       panelEl.querySelector('#sv-team').hidden = v !== 'qcd';
       panelEl.querySelector('#sv-yearly').hidden = v !== 'yearly';
       panelEl.querySelector('#sv-supeval').hidden = v !== 'supeval';
+      panelEl.querySelector('#sv-office').hidden = v !== 'office';
       panelEl.querySelector('#sv-hours').hidden = v !== 'hours';
       if (v === 'hours') {
         drawAbatTeam(panelEl.querySelector('#sv-hours-abat'), { empty: true });
       }
       if (v === 'yearly') drawYearly();
+      if (v === 'office') drawOfficeTeam(panelEl.querySelector('#sv-office'), { panelEl, ctx, openDlg, closeDlg, printReports, year });
       if (v === 'supeval') drawSupTeam(panelEl.querySelector('#sv-supeval'), { panelEl, ctx, openDlg, closeDlg, printReports, role: supEval });
     };
     tv?.addEventListener('click', (e) => { const b = e.target.closest('[data-tv]'); if (b) setTv(b.dataset.tv); });
@@ -171,10 +179,11 @@ function draw() {
 // ---------------------------------------------------------------------------
 async function drawMine() {
   const box = panelEl.querySelector('#sv-mine');
-  box.innerHTML = '<div id="sv-abatconfirm"></div><div id="sv-myabat"></div><div id="sv-myyear"></div><div id="sv-mysup"></div><div id="sv-myqcd"></div>';
+  box.innerHTML = '<div id="sv-abatconfirm"></div><div id="sv-myabat"></div><div id="sv-myyear"></div><div id="sv-mysup"></div><div id="sv-myoffice"></div><div id="sv-myqcd"></div>';
   drawAbatConfirm(box.querySelector('#sv-abatconfirm'));
   drawMyAbat(box.querySelector('#sv-myabat'), ctx.me);
   drawMyYear();
+  drawMyOffice(box.querySelector('#sv-myoffice'), { panelEl, ctx, openDlg, closeDlg, printReports, year });
   if (has('supervisor') && supEval !== 'evaluator') drawMySup(box.querySelector('#sv-mysup'), { panelEl, ctx, openDlg, closeDlg, printReports, role: null });
   if (!myLevel()) return;                  // supervisors / office staff: no QCD sessions
   const qbox = box.querySelector('#sv-myqcd');

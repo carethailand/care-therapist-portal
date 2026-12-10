@@ -912,3 +912,15 @@ Run `supabase/migrations/20261120005800_care_board.sql` after Step 57, then publ
 2. **Publish** the app (Q56).
 
 - From the afternoon the fireplace is lit, and little clouds puff out of the garden chimney (afternoon, evening, night). Before the file is uploaded, a soft wavy smoke shows instead, so nothing breaks.
+
+## Step 83 — Office team yearly evaluation (added 2026-12-10)
+
+1. **Run** `supabase/migrations/20261210008300_office_evaluation.sql`. The last lines list 3 checklists with 12 items each: Admin Assistant, Scheduling Administrator, Housekeeper (แม่บ้าน). Safe to run again (it never overwrites checklists the GM has edited).
+2. **Check the GM has the Portal manager role** (⚙️ People). Only that exact role can run office evaluations; the Admin role alone can't (office staff are admins themselves).
+3. **Publish** the app (Q60).
+
+- **Where:** Supervision → Team → Office evaluations (GM). Staff see theirs in Supervision → My supervision.
+- **Who scores:** the GM only, once a year, 0–3 per item (0 Not meet · 1 Some meet · 2 Meet 80% · 3 Exceeded 100%). Every 0 or 1 needs a comment with evidence before it can be marked finished.
+- **Who sees it:** the GM always. The person, after the GM shares it (then they sign). Extra people the GM picks, once it's finished.
+- **No Portal login (e.g. housekeeper):** the GM types a short name, scores, and prints it to go through on paper. It can't be shared or signed in the Portal.
+- **Checklists:** the GM can edit them or add a new one (Edit checklists). Each evaluation keeps the checklist it was scored with.

@@ -2241,3 +2241,23 @@ a.lh-tool:hover { border-color: var(--line-strong); background: var(--surface-ra
   animation: pet-smoke-rise 7.2s linear infinite, pet-smoke-sway 3.6s ease-in-out infinite alternate, pet-smoke-fade 7.2s ease-in-out infinite; }
 .pet-scene.off .pet-smoke, .pet-scene.pet-paused .pet-smoke { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) { .pet-smoke { animation: none; opacity: .8; } .pet-smoke + .pet-smoke { display: none; } }
+/* Office team yearly evaluation (Portal 083) */
+.oe-head { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; }
+.oe-head h2 { margin: 0; }
+.oe-row .se-note { min-height: 2.4em; }
+.oe-need { border-color: var(--warn-ink) !important; }
+.oe-warn { grid-column: 1 / -1; margin: 0; color: var(--warn-ink); }
+.oe-comment { display: inline-block; margin-top: 2px; font-size: .88rem; }
+.oe-items li > b { font-family: var(--font-serif); font-size: 1.1rem; min-width: 1.5em; text-align: right; }
+.oe-viewers { margin-top: 16px; border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; background: var(--surface-raised); }
+.oe-viewers summary { cursor: pointer; display: flex; gap: 6px; align-items: center; font-weight: 600; }
+.oe-viewers summary svg { width: 16px; height: 16px; }
+.oe-vgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 4px 12px; margin: 6px 0; }
+.oe-v { display: flex; gap: 6px; align-items: center; font-size: .93rem; }
+.oe-v input { width: auto; }
+.oe-fitem { display: grid; gap: 6px; padding: 10px 0; border-top: 1px solid var(--line); }
+.oe-fhead { display: flex; gap: 6px; align-items: center; }
+@media print {
+  #print-area .oe-print .oe-items li { break-inside: avoid; }
+  #print-area .oe-print .oe-comment { color: #000; }
+}
