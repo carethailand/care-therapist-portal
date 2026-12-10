@@ -3,7 +3,7 @@
 // page never sees the answers.
 import {
   loadContent, loadMyTraining, setItemDone, agreeStep, examStart, examSave, examSubmit, examMySummary, examReview,
-  loadTeamProgram, allowRetake, setDueDate, assignPeople, withdraw,
+  loadTeamProgram, allowRetake, examSetOpen, setDueDate, assignPeople, withdraw,
   recommend, approveRecommendation, declineRecommendation, recordResult, logHours, removeHours, saveEval, promote,
   loadGroups, saveGroup, deleteGroup, setGroupMembers, saveSession, deleteSession, takeAttendance,
   uploadAssignment, workUrl, reviewSubmission, WORK_ACCEPT, removeWorkFiles, closeGroup,
@@ -71,6 +71,11 @@ function examLocks(step, enr) {
   }
   return locks;
 }
+
+// Exams Admin opens for each person (Portal 084: ABAT, proctored on a video call).
+// Each opening is good for one start; the database checks it again in exam_start().
+const needsOpening = (step) => !!step.config?.require_open;
+const openingFor = (list, enrId, stepId) => (list || []).find((o) => o.enrollment_id === enrId && o.step_id === stepId);
 
 export async function render(panel, context) {
   ctx = context;
@@ -248,6 +253,12 @@ function drawHome() {
       const enr = mine.enrollments.find((x) => x.id === enrId);
       const slot = practicumSlots(step).find((x) => x.section === section && x.seq === Number(seq));
       practicumDialog(step, enr, slot, evalFor(mine.evals, enrId, stepId, slot), { editable: false });
+    });
+  }
+  for (const b of panelEl.querySelectorAll('[data-exam-check]')) {
+    b.addEventListener('click', async () => {
+      b.disabled = true;
+      try { await refresh(); } catch (e) { alert(e.message); b.disabled = false; }
     });
   }
   for (const b of panelEl.querySelectorAll('[data-start-exam]')) {
@@ -661,6 +672,9 @@ function stepHtml(step, enr, n = 1, state = 'todo') {
       body = `<p>You didn't pass last time. You can re-sit from <strong>${esc(reSitFrom.toLocaleString('en-GB', { timeZone: 'Asia/Bangkok', dateStyle: 'medium', timeStyle: 'short' }))}</strong>. Use the time to review the lessons.</p>
         ${enr.due_on && reSitDay > enr.due_on ? `<p class="error small">⚠️ That is after your finish date (${esc(fmtDate(enr.due_on))}). Please talk to your supervisor about an extension.</p>` : ''}`;
     }
+    else if (needsOpening(step) && !openingFor(mine.openings, enr.id, step.id)) body = `<p>${icon('lock')} <strong>Waiting for Admin to open the ${atts.length ? 're-sit' : 'exam'}.</strong></p>
+      <p class="small">${atts.length ? '' : 'Well done, you have finished the lessons. '}Admin opens the exam at the start of your exam video call, while you share your full screen. When Admin says it is open, press <strong>Check again</strong>.</p>
+      <button type="button" data-exam-check>Check again</button>`;
     else body = `<p class="muted small">The timer keeps running even if you close the page.</p>
       ${atts.length ? `<p>You may re-sit the exam (${left} attempt${left === 1 ? '' : 's'} left).</p>` : ''}
       <button type="button" class="primary" data-start-exam="${esc(step.id)}">${atts.length ? 'Start re-sit' : 'Start exam'}</button>`;
@@ -737,7 +751,9 @@ function stepStatus(step, e, d, team = false) {
       if (atts.some((a) => a.passed)) return 'Passed';
       if (atts.some((a) => a.status === 'in_progress')) return 'In progress';
       if (atts.length) return 'Not passed yet';
-      return team ? 'Not started' : (examLocks(step, e).length ? 'Opens after the lessons' : 'Ready to start');
+      if (team) return 'Not started';
+      if (examLocks(step, e).length) return 'Opens after the lessons';
+      return needsOpening(step) && !openingFor(mine.openings, e.id, step.id) ? 'Waiting for Admin to open it' : 'Ready to start';
     }
     case 'session': {
       const got = hoursFor(e.id, step.id, d.hours);
@@ -1578,6 +1594,15 @@ function traineePanel(programKey, e, people, data) {
       if (canReview()) atts.filter((r) => r.status === 'submitted').slice().reverse().forEach((r, n, arr) => acts.push(`<button type="button" class="small-btn" data-review="${esc(r.attempt_id)}">Review answers${arr.length > 1 ? ` #${n + 1}` : ''}</button>`));
       const left = maxAttempts + (e.extra_attempts ?? 0) - atts.length;
       if (canRetake() && active && atts.length && !passed && left <= 0 && last?.status !== 'in_progress') acts.push(`<button type="button" class="small-btn" data-retake="${esc(e.id)}">Allow extra attempt</button>`);
+      // Admin opens the exam during the proctored video call (one start per opening).
+      if (needsOpening(s) && active && !passed && left > 0 && last?.status !== 'in_progress') {
+        const op = openingFor(data.openings, e.id, s.id);
+        const when = op ? new Date(op.opened_at).toLocaleString('en-GB', { timeZone: 'Asia/Bangkok', dateStyle: 'medium', timeStyle: 'short' }) : '';
+        const line = op ? `🔓 Open since ${when}, waiting for ${name} to start` : `🔒 Locked until Admin opens it${atts.length ? ' (re-sit)' : ''}`;
+        extra = extra ? `${extra} · ${line}` : line;
+        if (isAdmin()) acts.push(op ? `<button type="button" class="small-btn" data-exam-close="${esc(s.id)}">Close exam</button>`
+          : `<button type="button" class="small-btn primary" data-exam-open="${esc(s.id)}">Open exam</button>`);
+      }
     }
     if (s.kind === 'session' && assessor && (active || hoursFor(e.id, s.id, data.hours))) acts.push(`<button type="button" class="small-btn" data-hours="${esc(s.id)}">${active ? 'Log hours' : 'View hours'}</button>`);
     if (s.kind === 'session' && asgChapters(s).length) {
@@ -1634,6 +1659,18 @@ function traineePanel(programKey, e, people, data) {
     b.addEventListener('click', async () => {
       if (!confirm(`${name} has used all their attempts. Allow one extra attempt?`)) return;
       try { await allowRetake(e.id); dlg.close(); await redraw(); } catch (err) { alert(err.message); }
+    });
+  }
+  for (const b of q('[data-exam-open]')) {
+    b.addEventListener('click', async () => {
+      if (!confirm(`Open the exam for ${name} now?\n\nDo this on the video call, once ${name} is sharing their full screen. They can start it once; a re-sit needs you to open it again.`)) return;
+      try { await examSetOpen(e.id, b.dataset.examOpen, true); dlg.close(); await redraw(); } catch (err) { alert(err.message); }
+    });
+  }
+  for (const b of q('[data-exam-close]')) {
+    b.addEventListener('click', async () => {
+      if (!confirm(`Close the exam for ${name}? They won't be able to start it until you open it again.`)) return;
+      try { await examSetOpen(e.id, b.dataset.examClose, false); dlg.close(); await redraw(); } catch (err) { alert(err.message); }
     });
   }
   dlg.querySelector('[data-due]')?.addEventListener('click', () => dueDialog(e.id, name, e.due_on ?? '', programKey));

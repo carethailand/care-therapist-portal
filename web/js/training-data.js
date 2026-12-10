@@ -37,6 +37,7 @@ export async function loadContent() {
 const HOURS_COLS = 'id,enrollment_id,step_id,held_on,hours,topic,chapters,session_id';
 const SUB_COLS = 'id,enrollment_id,step_id,chapter,file_path,file_name,file_type,file_size,submitted_at,status,feedback,reviewed_by,reviewed_at,cleared_at';
 const SESSION_COLS = 'id,group_id,step_id,kind,title,held_on,start_time,hours,chapters,place,trainer_id,status,attended_at';
+const OPEN_COLS = 'id,enrollment_id,step_id,opened_at,opened_by';
 const EVAL_COLS = 'id,enrollment_id,step_id,section,seq,case_code,held_on,marks,comment,assessor_id,updated_at';
 
 export async function loadMyTraining(meId) {
@@ -47,8 +48,8 @@ export async function loadMyTraining(meId) {
     .order('created_at', { ascending: false })
     .then(must);
   const ids = enrollments.map((e) => e.id);
-  if (!ids.length) return { enrollments, done: [], stepsDone: [], attempts: [], certificates: [], results: [], hours: [], evals: [], sessions: [], subs: [] };
-  const [done, stepsDone, attempts, certificates, results, hours, evals, sessions, subs] = await Promise.all([
+  if (!ids.length) return { enrollments, done: [], stepsDone: [], attempts: [], certificates: [], results: [], hours: [], evals: [], sessions: [], subs: [], openings: [] };
+  const [done, stepsDone, attempts, certificates, results, hours, evals, sessions, subs, openings] = await Promise.all([
     supa.from('training_item_done').select('enrollment_id,item_id').in('enrollment_id', ids).then(must),
     supa.from('training_step_done').select('enrollment_id,step_id,done_at').in('enrollment_id', ids).then(must),
     supa.from('exam_attempts').select('id,enrollment_id,step_id,started_at,deadline,submitted_at,status,passed').in('enrollment_id', ids).then(must),
@@ -60,8 +61,10 @@ export async function loadMyTraining(meId) {
     supa.from('training_practicum_evals').select(EVAL_COLS).in('enrollment_id', ids).then(must).catch(() => []),
     supa.rpc('training_my_sessions').then(must).catch(() => []),
     supa.from('training_submissions').select(SUB_COLS).in('enrollment_id', ids).then(must).catch(() => []),
+    // Exam opened by Admin (Portal 084); older databases: none.
+    supa.from('exam_openings').select(OPEN_COLS).in('enrollment_id', ids).is('closed_at', null).then(must).catch(() => []),
   ]);
-  return { enrollments, done, stepsDone, attempts, certificates, results, hours, evals, sessions, subs };
+  return { enrollments, done, stepsDone, attempts, certificates, results, hours, evals, sessions, subs, openings };
 }
 
 // "I have read and agree" (can't be undone by the trainee).
@@ -95,7 +98,7 @@ export async function loadTeamProgram(programKey) {
     .order('created_at', { ascending: false })
     .then(must);
   const ids = enrollments.map((e) => e.id);
-  const [done, stepsDone, results, certificates, stepResults, hours, evals, subs] = await Promise.all([
+  const [done, stepsDone, results, certificates, stepResults, hours, evals, subs, openings] = await Promise.all([
     ids.length ? supa.from('training_item_done').select('enrollment_id,item_id').in('enrollment_id', ids).then(must) : [],
     ids.length ? supa.from('training_step_done').select('enrollment_id,step_id,done_at').in('enrollment_id', ids).then(must) : [],
     supa.rpc('exam_results', { p_program: programKey }).then(must),
@@ -104,8 +107,9 @@ export async function loadTeamProgram(programKey) {
     ids.length ? supa.from('training_hours').select(HOURS_COLS).in('enrollment_id', ids).order('held_on').then(must).catch(() => []) : [],
     ids.length ? supa.from('training_practicum_evals').select(EVAL_COLS).in('enrollment_id', ids).then(must).catch(() => []) : [],
     ids.length ? supa.from('training_submissions').select(SUB_COLS).in('enrollment_id', ids).then(must).catch(() => []) : [],
+    ids.length ? supa.from('exam_openings').select(OPEN_COLS).in('enrollment_id', ids).is('closed_at', null).then(must).catch(() => []) : [],
   ]);
-  return { enrollments, done, stepsDone, results, certificates, stepResults, hours, evals, subs };
+  return { enrollments, done, stepsDone, results, certificates, stepResults, hours, evals, subs, openings };
 }
 
 export const setDueDate = (enrollmentId, dueOn) =>
@@ -263,6 +267,8 @@ export const reviewSubmission = (id, status, feedback) =>
 
 export const promote = (enrollmentId) => supa.rpc('training_promote', { p_enrollment: enrollmentId }).then(must);
 
+// Admin opens (or closes) the exam for one learner (Portal 084: ABAT, proctored).
+export const examSetOpen = (enrollmentId, stepId, open) => supa.rpc('exam_set_open', { p_enrollment: enrollmentId, p_step: stepId, p_open: open }).then(must);
 export const allowRetake = (enrollmentId) => supa.rpc('exam_allow_retake', { p_enrollment: enrollmentId }).then(must);
 
 // ---------------------------------------------------------------------------

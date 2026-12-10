@@ -271,6 +271,7 @@ async function drawExam(step, el) {
       <label>Attempts allowed <input name="max" type="number" min="1" max="10" required value="${esc(cfg.max_attempts ?? 1)}"></label>
       <label>Days between attempts <input name="wait" type="number" min="0" max="365" required value="${esc(cfg.retake_wait_days ?? 0)}"></label>
       <label class="check"><input type="checkbox" name="reqmod"${cfg.require_modules ? ' checked' : ''}> <span>All modules must be ticked before the exam</span></label>
+      <label class="check"><input type="checkbox" name="reqopen"${cfg.require_open ? ' checked' : ''}> <span>Admin opens the exam for each person (proctored video call). One opening = one start.</span></label>
       <p class="muted small">${qs.length} questions · ${total} marks${pct !== null ? ` · pass mark = ${pct}%` : ''}</p>
       <p><button type="submit" class="small-btn primary">Save settings</button> <span class="small" data-saved></span></p>
     </form>
@@ -302,6 +303,7 @@ async function drawExam(step, el) {
         max_attempts: Number(settings.max.value),
         retake_wait_days: Number(settings.wait.value),
         require_modules: settings.reqmod.checked,
+        require_open: settings.reqopen.checked,
       });
       await reloadContent();
     } catch (e) { alert(e.message); }

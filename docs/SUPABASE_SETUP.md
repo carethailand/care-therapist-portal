@@ -924,3 +924,16 @@ Run `supabase/migrations/20261120005800_care_board.sql` after Step 57, then publ
 - **Who sees it:** the GM always. The person, after the GM shares it (then they sign). Extra people the GM picks, once it's finished.
 - **No Portal login (e.g. housekeeper):** the GM types a short name, scores, and prints it to go through on paper. It can't be shared or signed in the Portal.
 - **Checklists:** the GM can edit them or add a new one (Edit checklists). Each evaluation keeps the checklist it was scored with.
+
+## Step 84 — ABAT exam lock: Admin opens the exam (added 2026-12-10)
+
+1. **Run** `supabase/migrations/20261210008400_abat_exam_lock.sql` (after 083). The last lines list each exam: ABAT says **true** under `admin_opens_exam`; other exams are empty (unchanged). Safe to run again.
+2. **Run** `supabase/checks/rls_check.sql`: it must return no rows.
+3. **Publish** the app (Q64).
+
+- **Why:** Admin proctors the ABAT exam on a video call (full-screen share), so the exam no longer opens by itself when the lessons are done.
+- **Who opens it:** Admin (and the Portal manager) only, in Training → My trainees → ABAT → the learner → **Open exam**. Supervisors see whether it is open but can't open it.
+- **How long:** no clock. One opening = one start. Once started, the exam runs until it is handed in or its time limit ends (reloading carries on). If the call ends before they start, click **Close exam**.
+- **Re-sit:** Admin opens it again (the 7-day wait and attempt limit still apply).
+- **The lock is in the database** (inside `exam_start()`), not just a hidden button. Every opening is kept (who, when).
+- **Switch it off or on:** ⚙️ Admin → Training content → ABAT exam → "Admin opens the exam for each person".
