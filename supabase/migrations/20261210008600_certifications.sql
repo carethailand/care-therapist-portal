@@ -16,6 +16,7 @@
 --     leaves are not yet spent on skill points. The award is kept in the list as
 --     "removed" (nothing is erased), and it can be ticked again later.
 --   * Leaves are worked out here in the database only (SAFEGUARDS 14).
+--   * Certification badges are never announced on the CARE board (kept quiet).
 -- Safe to run again.
 
 begin;
@@ -210,6 +211,43 @@ revoke execute on function public.badge_give(uuid, text), public.badge_take_back
 grant  execute on function public.badge_give(uuid, text), public.badge_take_back(uuid, text),
                            public.team_set_showcase(text[]), public.cert_list(uuid), public.cert_set(uuid, text, boolean)
   to authenticated;
+
+-- 8. Certification badges are NOT announced on the CARE board (Songg, 2026-12-10) -----------------------
+-- They are still saved (so a badge taken back leaves cleanly) but marked quiet, like old badges.
+-- Only certifications that are switched on count, so today's ABAT news is unchanged; when ABAT is
+-- switched on in the Certifications box, its board news stops too (decide then).
+create or replace function private.badge_sync()
+returns void
+language plpgsql security definer
+set search_path = ''
+as $$
+begin
+  insert into public.badge_awards (therapist_id, badge_key, quiet)
+  select k.therapist_id, k.badge_key,
+         not exists (select 1 from public.board_people p where p.therapist_id = k.therapist_id)
+         or exists (select 1 from public.certifications c where c.key = k.badge_key and c.active)
+  from private.badge_keys() k
+  on conflict (therapist_id, badge_key) do nothing;
+
+  -- A badge that's gone (e.g. taken back) leaves the board, with its reactions
+  delete from public.badge_awards
+   where id in (select a.id from public.badge_awards a
+                  join public.therapists t on t.id = a.therapist_id and t.status <> 'exited' and t.track = 'care_hire'
+                  left join private.badge_keys() k on k.therapist_id = a.therapist_id and k.badge_key = a.badge_key
+                 where k.therapist_id is null);
+
+  -- Everyone on the staff list is now known to the board
+  insert into public.board_people (therapist_id)
+  select t.id from public.therapists t
+   where t.status <> 'exited' and t.track = 'care_hire'
+     and exists (select 1 from public.staff_roles r where r.therapist_id = t.id and r.role <> 'applicant')
+  on conflict do nothing;
+end $$;
+revoke execute on function private.badge_sync() from public, anon;
+
+-- Anything already on the board for a switched-on certification goes quiet now
+update public.badge_awards set quiet = true
+ where not quiet and badge_key in (select c.key from public.certifications c where c.active);
 
 commit;
 
