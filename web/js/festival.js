@@ -146,8 +146,15 @@ function drawLights(show) {
 function placeLights() {
   if (!lightsEl) return;
   const tabs = document.getElementById('tabs');
+  const top = document.querySelector('.topbar');
   const shown = tabs && tabs.offsetParent !== null;
-  lightsEl.style.top = `${shown ? Math.round(tabs.getBoundingClientRect().bottom) : 0}px`;
+  let y = 0;
+  if (shown) {
+    const t = tabs.getBoundingClientRect();
+    // On a computer the tabs are a rail down the left: hang the lights under the top bar instead.
+    y = t.width < window.innerWidth * 0.6 && top ? top.getBoundingClientRect().bottom : t.bottom;
+  }
+  lightsEl.style.top = `${Math.round(y)}px`;
 }
 window.addEventListener('resize', () => { if (lightsEl) { drawLights(true); } });
 window.addEventListener('hashchange', () => setTimeout(placeLights, 60));

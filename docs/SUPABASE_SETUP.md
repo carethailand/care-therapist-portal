@@ -943,7 +943,7 @@ Run `supabase/migrations/20261120005800_care_board.sql` after Step 57, then publ
 1. **Run** `supabase/migrations/20261210008500_festival_theme.sql` (after 084). The last line shows one row, `mode` = **off**. Safe to run again (it keeps what Admin has set).
 2. **Run** `supabase/checks/rls_check.sql`: it must return no rows.
 3. **Upload the tree picture** (once): Storage → `pet-art` → folder `decor` → upload `xmas_web_tree_clean.png` from CARE's private folder `Portal stickers/Web decoration/`, then **rename it to `xmas_web_tree.png`** (never the repo: SAFEGUARDS 15). Without it the festival still works, just without the tree.
-4. **Publish** the app (Q65).
+4. **Publish** the app (Q65; Q66 puts the lights under the top bar on computers and spreads the Festival page across the width).
 
 - **Who controls it:** Admin and the Portal manager, in ⚙️ Admin → **Festival**. Everyone signed in sees the same thing.
 - **Switch:** *By dates* (first and last day both included, Thailand days), *On now*, or *Off*. It starts **off**.

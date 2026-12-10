@@ -20,32 +20,42 @@ export async function render(panel) {
   panel.innerHTML = `
     <div class="page-head"><h1 class="page-title">Festival</h1></div>
     <p class="muted">Dress the whole Portal for a festival. Everyone sees the same thing. Nothing is deleted: switching it off puts the normal look straight back.</p>
-    <form id="fest-form" class="card" style="display:grid;gap:14px;max-width:560px">
-      <p id="fest-now" class="small" role="status"></p>
-      <label>Festival
-        <select id="f-theme">${themeOpts}</select>
-      </label>
-      <fieldset style="border:0;padding:0;margin:0;display:grid;gap:6px">
-        <legend class="small muted" style="padding:0">Switch</legend>
-        <label style="display:flex;gap:8px;align-items:center"><input type="radio" name="f-mode" value="dates"> By dates (switches on and off by itself)</label>
-        <label style="display:flex;gap:8px;align-items:center"><input type="radio" name="f-mode" value="on"> On now (until I turn it off)</label>
-        <label style="display:flex;gap:8px;align-items:center"><input type="radio" name="f-mode" value="off"> Off</label>
-      </fieldset>
-      <div id="f-dates" style="display:flex;gap:12px;flex-wrap:wrap">
-        <label>First day <input type="date" id="f-start"></label>
-        <label>Last day <input type="date" id="f-end"></label>
+    <form id="fest-form" style="display:grid;gap:16px">
+      <p id="fest-now" class="small" role="status" style="margin:0"></p>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;align-items:start">
+        <section class="card" style="display:grid;gap:14px">
+          <h2 style="margin:0">When</h2>
+          <label>Festival
+            <select id="f-theme">${themeOpts}</select>
+          </label>
+          <fieldset style="border:0;padding:0;margin:0;display:grid;gap:6px">
+            <legend class="small muted" style="padding:0">Switch</legend>
+            <label style="display:flex;gap:8px;align-items:center"><input type="radio" name="f-mode" value="dates"> By dates (switches on and off by itself)</label>
+            <label style="display:flex;gap:8px;align-items:center"><input type="radio" name="f-mode" value="on"> On now (until I turn it off)</label>
+            <label style="display:flex;gap:8px;align-items:center"><input type="radio" name="f-mode" value="off"> Off</label>
+          </fieldset>
+          <div id="f-dates" style="display:flex;gap:12px;flex-wrap:wrap">
+            <label>First day <input type="date" id="f-start"></label>
+            <label>Last day <input type="date" id="f-end"></label>
+          </div>
+        </section>
+        <section class="card" style="display:grid;gap:14px">
+          <h2 style="margin:0">What people see</h2>
+          <label>Greeting on Home <input type="text" id="f-banner" maxlength="120"></label>
+          <label>Small line under it <input type="text" id="f-sub" maxlength="160"></label>
+          <fieldset style="border:0;padding:0;margin:0;display:flex;gap:8px 20px;flex-wrap:wrap">
+            <legend class="small muted" style="padding:0">Decorations</legend>
+            <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="f-lights"> Twinkle lights</label>
+            <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="f-snow"> Snow</label>
+            <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="f-art"> Tree picture</label>
+          </fieldset>
+          <p class="small muted" style="margin:0">Everyone can also choose <strong>Full</strong>, <strong>Calm</strong> (no snow or blinking, saves battery) or <strong>Off</strong> on their own device, with the small Festival button at the top.</p>
+        </section>
       </div>
-      <label>Greeting on Home <input type="text" id="f-banner" maxlength="120"></label>
-      <label>Small line under it <input type="text" id="f-sub" maxlength="160"></label>
-      <fieldset style="border:0;padding:0;margin:0;display:grid;gap:6px">
-        <legend class="small muted" style="padding:0">Decorations</legend>
-        <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="f-lights"> Twinkle lights</label>
-        <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="f-snow"> Snow</label>
-        <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="f-art"> Tree picture behind the cards</label>
-      </fieldset>
-      <p class="small muted" style="margin:0">Everyone can also choose <strong>Full</strong>, <strong>Calm</strong> (no snow or blinking, saves battery) or <strong>Off</strong> on their own device, with the small Festival button at the top.</p>
-      <div><button type="submit" class="primary">Save</button></div>
-      <p id="fest-msg" class="msg" role="status" hidden></p>
+      <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">
+        <button type="submit" class="primary">Save</button>
+        <p id="fest-msg" class="msg" role="status" hidden style="margin:0"></p>
+      </div>
     </form>`;
 
   const f = (id) => panel.querySelector(id);
