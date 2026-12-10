@@ -8,6 +8,7 @@
 // The database decides who sees what; these pages only show it.
 import { esc, todayLocal, sortByName } from './ui.js';
 import { icon } from './icons.js';
+import { qabaAbatHtml } from './qaba-abat.js';
 import { hoursApi as api, hoursTotals, HOUR_MILESTONES, hoursAbout, fmtH, monthLabel, nameOf, n } from './hours-data.js';
 
 const dayText = (iso) => (iso ? new Date(`${String(iso).slice(0, 10)}T00:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
@@ -286,6 +287,7 @@ export async function drawMyAbat(el, me) {
     <div class="hr-dlg-head"><h2>My ABAT hours</h2><span class="chip track-abat">${esc(KIND[mine.kind])}</span></div>
     <p class="muted small">Hours count from ${esc(dayText(mine.since))}. ${esc(ABAT_RULE)}</p>
     <p class="small">Your ABAT supervisors: ${sups.length ? sups.map((s) => `<b>${esc(nameOf(s))}</b>`).join(', ') : '<span class="muted">none yet. Ask Admin to add your contracted supervisor.</span>'}</p>
+    ${qabaAbatHtml()}
     <div class="hr-kpis">
       <div class="hr-kpi hr-main"><span>Valid months</span><b>${tot.months}</b></div>
       <div class="hr-kpi"><span>Direct h in valid months</span><b>${fmtH(tot.hours)}</b></div>

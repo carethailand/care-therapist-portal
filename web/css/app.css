@@ -797,6 +797,16 @@ fieldset { min-width: 0; }
 .course-accr { display: inline-flex; align-items: center; gap: 6px; margin: 6px 0 0; font-size: .85rem; font-weight: 500; color: var(--clay); }
 .course-accr .ico { width: 16px; height: 16px; }
 .course-sum { margin: 10px 0 0; color: var(--muted); max-width: 62ch; }
+/* QABA ABAT requirements box (Q63): ABAT course card + My ABAT hours */
+.qaba-req { margin: 12px 0 0; padding: 8px 14px; border: 1px solid var(--line, #e5e1da); border-radius: 12px; max-width: 62ch; }
+.qaba-req > summary { display: flex; align-items: center; gap: 6px; cursor: pointer; font-weight: 500; font-size: .92rem; color: var(--accent); }
+.qaba-req > summary .ico { width: 16px; height: 16px; }
+.qaba-req ul { margin: 8px 0 6px; padding-left: 20px; font-size: .9rem; }
+.qaba-req li { margin: 3px 0; }
+.qaba-req .qaba-note { padding: 8px 12px; border-radius: 10px; background: var(--accent-soft); font-size: .9rem; }
+.qaba-req p { margin: 6px 0; }
+.qaba-req a { display: inline-flex; align-items: center; gap: 4px; font-weight: 500; }
+.qaba-req a .ico { width: 15px; height: 15px; }
 .course-pills { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 0; }
 span.pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: .82rem; background: var(--surface-raised); border: 1px solid var(--line); color: var(--text); }
 span.pill .ico { width: 15px; height: 15px; color: var(--accent); }

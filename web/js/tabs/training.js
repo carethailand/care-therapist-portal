@@ -15,6 +15,7 @@ import { listStaff, updatePerson } from '../data.js';
 import { inOnboarding, drawMine as drawOnbMine, drawTeam as drawOnbTeam, drawLed as drawOnbLed, CAREWAY_KEY } from '../onboarding.js';
 import { esc, fmtDate, todayLocal, sortByName } from '../ui.js';
 import { icon } from '../icons.js';
+import { qabaAbatHtml } from '../qaba-abat.js';
 
 const TEAM = ['admin', 'hr', 'supervisor', 'qcd'];
 // Who sees the certificate register (every certificate ever issued).
@@ -498,6 +499,7 @@ function courseHero(prog, enr, statusChip) {
       ${statusChip}
     </div>
     ${prog.summary ? `<p class="course-sum">${esc(prog.summary)}</p>` : ''}
+    ${prog.key === 'abat' ? qabaAbatHtml({ external: ctx.me.track === 'abat' }) : ''}
     <div class="course-pills">
       ${mods.length ? `<span class="pill">${icon('book')} ${mods.length} lessons${hrs ? ` · about ${Math.round(hrs)} h` : ''}</span>` : ''}
       ${vids.length ? `<span class="pill">${icon('player-play')} ${vids.length} videos</span>` : ''}
@@ -571,6 +573,7 @@ function completedCard(prog, enr, legacy = false) {
             ${cert ? `<button type="button" class="primary small-btn" data-cert="${esc(cert.id)}">${icon('award')} View certificate</button>` : ''}
             ${enr ? `<button type="button" class="course-toggle" data-steps-toggle="${esc(prog.key)}" aria-expanded="${courseOpen.has(prog.key)}">${courseOpen.has(prog.key) ? 'Hide steps' : 'Show steps'} ${icon('chevron-down')}</button>` : ''}
           </p>
+          ${prog.key === 'abat' ? qabaAbatHtml({ external: ctx.me.track === 'abat' }) : ''}
         </div>
       </div>
       ${enr ? `<ol class="csteps" data-steps="${esc(prog.key)}"${courseOpen.has(prog.key) ? '' : ' hidden'}>${steps.map((s, i) => stepHtml(s, enr, i + 1, states[i])).join('')}</ol>` : ''}
