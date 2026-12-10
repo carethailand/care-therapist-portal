@@ -552,12 +552,12 @@ code.pw { background: var(--surface); }
 /* The logo file has a white background: blend it into the cream in light mode. */
 :root:not([data-theme="dark"]) .logo-img, :root:not([data-theme="dark"]) .login-logo { mix-blend-mode: multiply; }
 /* Colour mode button */
-.theme-btn { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; font-size: .85rem; color: var(--muted); }
-.theme-btn:hover { color: var(--text); }
+.theme-btn, .snow-btn { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; font-size: .85rem; color: var(--muted); }
+.theme-btn:hover, .snow-btn:hover { color: var(--text); }
 .login-card .theme-btn { margin-top: 6px; }
 @media (max-width: 600px) {
-  .topbar .theme-btn span, .me small { display: none; }
-  .topbar .theme-btn { padding: 6px 9px; }
+  .topbar .theme-btn span, .topbar .snow-btn span, .me small { display: none; }
+  .topbar .theme-btn, .topbar .snow-btn { padding: 6px 9px; }
   .me { gap: 4px 8px; }
 }
 

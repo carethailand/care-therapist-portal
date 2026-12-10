@@ -187,7 +187,7 @@ function drawModeButton(show) {
     const anchor = document.getElementById('theme-btn');
     if (!anchor) return;
     snowBtn = document.createElement('button');
-    snowBtn.type = 'button'; snowBtn.className = 'theme-btn snow-btn';
+    snowBtn.type = 'button'; snowBtn.className = 'snow-btn';   // not .theme-btn: app.js rewrites every .theme-btn as the colour-mode button
     snowBtn.addEventListener('click', cycleMode);
     anchor.after(snowBtn);
   }
