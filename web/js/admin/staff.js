@@ -2,7 +2,8 @@
 // Visible to admin and HR. The database (RLS) enforces who may change what;
 // this page only hides controls a person can't use.
 import { listStaff, addPerson, updatePerson, setRoles, staffLogin } from '../data.js';
-import { esc, titleCase, todayLocal } from '../ui.js';
+import { certList, certSet } from '../team-data.js';
+import { esc, titleCase, todayLocal, fmtDate } from '../ui.js';
 import { stageLabel, TRACK_LABEL, roleLabel, displayRoles, RANKS, OFFICE_ROLES, RANK_LABEL, rankOf } from '../labels.js';
 import { openRecord, exportEveryone } from './export.js';
 
@@ -222,6 +223,12 @@ function openPerson(p) {
         <p class="muted small">Senior Therapist Training is counted automatically for Senior therapists and above.</p>
       </fieldset>
 
+      ${!isNew && isAdmin() ? `<fieldset class="cert-box">
+        <legend>Certifications <span class="muted small">(admin only)</span></legend>
+        <p class="muted small">Tick when you have seen the certificate or checked the public register. Ticking gives the badge and the Learning Hub leaves once. Unticking undoes it, but only while the leaves are not spent yet.</p>
+        <div id="cert-list" class="muted small">Loading…</div>
+      </fieldset>` : ''}
+
       <fieldset>
         <legend>Office roles <span class="muted small">(optional, on top of the rank)</span></legend>
         ${OFFICE_ROLES.map((r) => {
@@ -289,6 +296,42 @@ function openPerson(p) {
     } else {
       showHint('');
     }
+  }
+
+  // Certifications (Portal 086): each tick saves straight away (after asking), not with Save.
+  const certBox = form.querySelector('#cert-list');
+  if (certBox) {
+    const who = p.nickname || p.full_name;
+    const drawCerts = async () => {
+      try {
+        const list = (await certList(p.id)).filter((c) => c.active);
+        const mine = p.id === ctx.me.id;
+        certBox.className = '';
+        certBox.innerHTML = list.map((c) => `<label class="check${mine ? ' locked' : ''}">
+          <input type="checkbox" data-cert="${esc(c.key)}"${c.given ? ' checked' : ''}${mine ? ' disabled' : ''}>
+          <span><strong>${esc(c.name)}</strong> <span class="muted small">${c.given
+            ? `given ${esc(fmtDate(c.given_on))} · ${c.leaves_given} leaves`
+            : `badge + ${c.leaves} leaves, once`}</span></span></label>`).join('')
+          + (mine ? '<p class="muted small">You can’t change your own. Ask another Admin or the Portal manager.</p>' : '');
+        certBox.dataset.names = JSON.stringify(Object.fromEntries(list.map((c) => [c.key, [c.name, c.leaves]])));
+      } catch (e) { certBox.textContent = e.message; }
+    };
+    certBox.addEventListener('change', async (ev) => {
+      const box = ev.target.closest('input[data-cert]');
+      if (!box) return;
+      const [name, leaves] = JSON.parse(certBox.dataset.names)[box.dataset.cert];
+      const on = box.checked;
+      const ok = on
+        ? confirm(`Give ${who} the ${name} badge and ${leaves} Learning Hub leaves? This is a one-time gift.`)
+        : confirm(`Undo the ${name} certification for ${who}? The badge and its ${leaves} leaves are taken back. This only works while they have not spent the leaves.`);
+      if (!ok) { box.checked = !on; return; }
+      box.disabled = true;
+      say('');
+      try { await certSet(p.id, box.dataset.cert, on); say(on ? `${name} badge given to ${who} ✓` : `${name} undone for ${who}`, 'ok'); }
+      catch (e) { say(e.message); }
+      await drawCerts();
+    });
+    drawCerts();
   }
 
   fillStages(p?.stage ?? null);

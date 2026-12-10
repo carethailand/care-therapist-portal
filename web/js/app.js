@@ -8,6 +8,7 @@ import { $, esc, showView, setMessage } from './ui.js';
 import { icon } from './icons.js';
 import * as theme from './theme.js';
 import { applyRemembered, loadFestival, clearOnSignOut } from './festival.js';
+import { loadBadgeArt, clearBadgeArt } from './badge-art.js';
 import './dialog-close.js';
 
 // Fixed page frame (Q43): tab content scrolls inside #page-scroll. If a browser
@@ -73,7 +74,7 @@ const rolesFor = (key) => (REAL_ROLE_TABS.includes(key) ? state.roles : state.ui
 // page still fails to load we refresh them again and reload once.
 const SHARED = ['auth', 'config', 'connect-data', 'data', 'doc-text', 'icons', 'labels', 'learning-data', 'leave-data',
   'milestones', 'stickers', 'supabase', 'team-card', 'team-data', 'theme', 'training-data', 'training-export',
-  'tree-art', 'tree', 'ui', 'safmeds', 'onboarding', 'pet-data', 'pet-scene', 'pet-panel', 'festival'].map((n) => `js/${n}.js`);
+  'tree-art', 'tree', 'ui', 'safmeds', 'onboarding', 'pet-data', 'pet-scene', 'pet-panel', 'festival', 'badge-art'].map((n) => `js/${n}.js`);
 async function freshenCode(force = false) {
   let seen = null;
   try { seen = localStorage.getItem('care_portal_code'); } catch { /* storage blocked */ }
@@ -181,7 +182,7 @@ async function boot() {
 
   supa.auth.onAuthStateChange((event) => {
     if (event === 'PASSWORD_RECOVERY') showSetPassword('Choose a new password');
-    if (event === 'SIGNED_OUT') { clearOnSignOut(); applyRemembered(); showView('view-login'); }
+    if (event === 'SIGNED_OUT') { clearOnSignOut(); clearBadgeArt(); applyRemembered(); showView('view-login'); }
   });
 
   if (signinLink) return showLinkView();
@@ -226,7 +227,7 @@ async function enterApp(user) {
   $('#admin-btn').hidden = !canAdmin();
   renderNav();
   showView('view-app');
-  await Promise.race([loadFestival(), new Promise((r) => setTimeout(r, 1500))]);   // Portal 085: never holds sign-in for long
+  await Promise.race([Promise.all([loadFestival(), loadBadgeArt()]), new Promise((r) => setTimeout(r, 1500))]);   // Portal 085 + 086: never holds sign-in for long
   route();
   checkDot(true);
 }

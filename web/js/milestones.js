@@ -7,6 +7,7 @@
 // Art: the blason set from Vecteezy.com (credit required), recoloured, with
 // stars = years.
 import { supa } from './supabase.js';
+import { badgeArt } from './badge-art.js';
 import { todayLocal } from './ui.js';
 import { rankOf } from './labels.js';
 import { HOUR_MILESTONES, hoursAbout } from './hours-data.js';
@@ -14,7 +15,8 @@ import { HOUR_MILESTONES, hoursAbout } from './hours-data.js';
 export const YEARS = [1, 2, 3, 4, 5, 7, 10];
 const WORD = { 3: 'Hat trick', 5: 'High five', 10: 'Legend' };
 const THERAPIST_RANKS = ['therapist', 'senior', 'qcd', 'supervisor'];
-const file = (name) => `assets/milestones/${name}.svg`;
+// Private licensed art (badge-art.js, SAFEGUARDS 15) if it is uploaded, else the drawing in the repo.
+const file = (name) => badgeArt(name) || `assets/milestones/${name}.svg`;
 
 // Achievement badges (round 2). Kudos = thank-yous GIVEN (Portal 043). They unlock from team_badges():
 // { abat, safmeds, resources, logs, kudos } where the last three are the level
@@ -42,6 +44,8 @@ export const GIVEN = [
   { key: 'scheduler', label: 'Scheduler', about: 'Keeps CARE’s schedule running smoothly: sessions, cover and changes, with great attention to detail', by: 'admin' },
   { key: 'centre-manager', label: 'Centre manager', about: 'Leads the CARE centre and the office team, keeping everything running well', by: 'admin' },
   { key: 'assistant', label: 'Assistant', about: 'The office team’s helping hand: always ready to help, sorts things out and keeps the day running smoothly', by: 'admin' },
+  // Certifications (Portal 086): given in Admin → People → Edit → Certifications, never from Our Team (cert: true).
+  { key: 'bcba', label: 'BCBA', about: 'Board Certified Behavior Analyst: holds the BCBA certification', by: 'admin', cert: true },
 ];
 export const givenImg = (key) => file(key);
 const NAMED_ABOUT = {

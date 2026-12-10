@@ -951,3 +951,16 @@ Run `supabase/migrations/20261120005800_care_board.sql` after Step 57, then publ
 - **Battery / motion:** each person has a small **Festival** button at the top (this device only): **Full** (snow and blinking lights), **Calm** (colours, tree and still lights; no snow, blinking or blur: saves battery) or **Off** (the normal look). Devices that ask for less motion start on Calm. Phones get a smaller tree and no blur.
 - **Sign-in page:** shows the colours, lights and snow from the person's last visit on that device (the database can't be read before sign-in). The tree only shows after sign-in.
 - **Next festivals** (Valentine…): add the colours in `app.css` and one line in `festival.js`, then pick it in the Festival page. No new SQL needed.
+
+## Step 86 — Certifications: BCBA badge + one-time leaves (added 2026-12-10)
+
+1. **Run** `supabase/migrations/20261210008600_certifications.sql` (after 085). The last lines list two certifications: **BCBA** (100 leaves, active **true**) and **ABAT certificate** (50 leaves, active **false** for now). Safe to run again (it keeps amounts if you changed them).
+2. **Run** `supabase/checks/rls_check.sql`: it must return no rows.
+3. **Publish** the app (Q68).
+
+- **Who gives it:** Admin and the Portal manager only, in ⚙️ Admin → People → **Edit** a person → **Certifications** (tick-box). Nobody can change their own: another Admin or the Portal manager ticks it. The database checks all of this.
+- **What a tick does:** gives the **BCBA badge** (all CARE staff see it, like the other badges; the person can choose it for their team card) and **100 Learning Hub leaves** (10 skill points), **once**. A person can hold each certification once. The leaves show in their Learning Hub as "BCBA certification" and are private as before.
+- **Mistake?** Untick it. The badge and its leaves are taken back, **but only while the leaves are not spent** on skill points (otherwise the box says so). The award is kept as "removed" (nothing is erased) and can be ticked again.
+- **Change an amount:** in the SQL Editor, `update public.certifications set leaves = 120 where key = 'bcba';` (affects only future awards).
+- **ABAT later:** to add ABAT to the box, switch it on (`update public.certifications set active = true where key = 'abat';`) in the same step that connects ABAT passes and a catch-up for people who already passed. Not done yet.
+- **Badge art (licensed, private):** the BCBA badge is a deep metallic blue round medallion with "BCBA" inside a laurel wreath (soft shadows and a domed look for depth), made from a Magnific pack (licence: no sharing, so **never in the repo**, SAFEGUARDS 15). Upload it once: Storage → `pet-art` → make a folder `badges` → upload `bcba.svg` from CARE's private folder `Portal stickers/BCBA badge/` (exact name `bcba.svg`). Until then (or if the link fails) the Portal shows a plain drawn version of the same medallion and wreath that is in the repo. The BACB logo is a registered mark and is not used.

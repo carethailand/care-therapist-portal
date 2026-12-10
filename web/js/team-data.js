@@ -17,6 +17,9 @@ export const badges = () => supa.rpc('team_badges').then(must);
 // Hand-given badges (Portal 055)
 export const giveBadge = (who, key) => supa.rpc('badge_give', { p_who: who, p_key: key }).then(must);
 export const takeBackBadge = (who, key) => supa.rpc('badge_take_back', { p_who: who, p_key: key }).then(must);
+// Certifications (Portal 086): Admin / Portal manager only (the database checks)
+export const certList = (who) => supa.rpc('cert_list', { p_who: who }).then(must);
+export const certSet = (who, key, on) => supa.rpc('cert_set', { p_who: who, p_key: key, p_on: on }).then(must);
 export const setShowcase = (keys) => supa.rpc('team_set_showcase', { p_keys: keys }).then(must);
 // Explorer (Portal 060): tick a tab as opened; `tabs` = every tab in my menu.
 // Answers { seen: [tabs opened], done } (null if not CARE staff).
