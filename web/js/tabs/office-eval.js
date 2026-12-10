@@ -29,7 +29,7 @@ const api = {
   remove: (id) => supa.rpc('oe_delete', { p_id: id }).then(must),
 };
 
-const SCALE = ['Not meet', 'Some meet', 'Meet (80%)', 'Exceeded (100%)'];
+const SCALE = ['Not meet (below 40%)', 'Some meet (40%+)', 'Meet (70%+)', 'Exceeded (90%+)'];
 const SCALE_TEXT = SCALE.map((l, i) => `${i} ${l}`).join(' · ');
 const SUMMARY = [
   ['strengths', 'Strengths'],
