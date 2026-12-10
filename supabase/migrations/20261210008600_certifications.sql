@@ -16,7 +16,8 @@
 --     leaves are not yet spent on skill points. The award is kept in the list as
 --     "removed" (nothing is erased), and it can be ticked again later.
 --   * Leaves are worked out here in the database only (SAFEGUARDS 14).
---   * Certification badges are never announced on the CARE board (kept quiet).
+--   * Board news is a setting per certification (announce): BCBA is NOT announced (it is held
+--     since long ago, so news now would feel like showing off); ABAT stays on the board.
 -- Safe to run again.
 
 begin;
@@ -29,6 +30,9 @@ create table if not exists public.certifications (
   active     boolean not null default true,    -- false = not yet on the Certifications box
   sort_order integer not null default 0
 );
+-- Is this badge announced on the CARE board? BCBA no (held for a long time, so it isn't news now),
+-- ABAT yes. A new certification starts as "no"; change it with SQL if it should be news.
+alter table public.certifications add column if not exists announce boolean not null default false;
 alter table public.certifications enable row level security;
 revoke all on public.certifications from public, anon, authenticated;
 grant select on public.certifications to authenticated;
@@ -40,6 +44,7 @@ insert into public.certifications (key, name, leaves, active, sort_order) values
   ('bcba', 'BCBA', 100, true, 1),
   ('abat', 'ABAT certificate', 50, false, 2)
 on conflict (key) do nothing;     -- keeps amounts if they were changed later
+update public.certifications set announce = true where key = 'abat';   -- ABAT stays on the board news
 
 -- 2. Who has been given what ---------------------------------------------------------------------
 create table if not exists public.certification_awards (
@@ -212,10 +217,9 @@ grant  execute on function public.badge_give(uuid, text), public.badge_take_back
                            public.team_set_showcase(text[]), public.cert_list(uuid), public.cert_set(uuid, text, boolean)
   to authenticated;
 
--- 8. Certification badges are NOT announced on the CARE board (Songg, 2026-12-10) -----------------------
--- They are still saved (so a badge taken back leaves cleanly) but marked quiet, like old badges.
--- Only certifications that are switched on count, so today's ABAT news is unchanged; when ABAT is
--- switched on in the Certifications box, its board news stops too (decide then).
+-- 8. Board news per certification (Songg, 2026-12-10) ------------------------------------------------------
+-- A certification with announce = false (BCBA) is still saved (so a badge taken back leaves cleanly)
+-- but marked quiet, like old badges: no news, no reactions. ABAT (announce = true) is unchanged.
 create or replace function private.badge_sync()
 returns void
 language plpgsql security definer
@@ -225,7 +229,7 @@ begin
   insert into public.badge_awards (therapist_id, badge_key, quiet)
   select k.therapist_id, k.badge_key,
          not exists (select 1 from public.board_people p where p.therapist_id = k.therapist_id)
-         or exists (select 1 from public.certifications c where c.key = k.badge_key and c.active)
+         or exists (select 1 from public.certifications c where c.key = k.badge_key and not c.announce)
   from private.badge_keys() k
   on conflict (therapist_id, badge_key) do nothing;
 
@@ -245,11 +249,11 @@ begin
 end $$;
 revoke execute on function private.badge_sync() from public, anon;
 
--- Anything already on the board for a switched-on certification goes quiet now
+-- Anything already on the board for a certification that is not announced goes quiet now
 update public.badge_awards set quiet = true
- where not quiet and badge_key in (select c.key from public.certifications c where c.active);
+ where not quiet and badge_key in (select c.key from public.certifications c where not c.announce);
 
 commit;
 
 -- Check: two certifications (BCBA on, ABAT off for now)
-select key, name, leaves, active from public.certifications order by sort_order;
+select key, name, leaves, active, announce from public.certifications order by sort_order;
