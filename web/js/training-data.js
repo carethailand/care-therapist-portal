@@ -28,7 +28,21 @@ export async function loadContent() {
   ]);
   const byId = new Map((links ?? []).map((l) => [l.id, l]));
   for (const it of items) { const l = byId.get(it.id); it.url = l?.url ?? null; it.locked = !!l?.locked; }
-  return { programs, steps, items };
+  return { programs, steps, items, readings: await loadReadings() };
+}
+
+// The ABAT reading list (Portal 087). Quietly empty if 087 hasn't been run yet,
+// so the Training tab keeps working either way.
+async function loadReadings() {
+  try {
+    const [rows, links] = await Promise.all([
+      supa.from('training_readings').select('id,item_id,sort_order,kind,citation,note,also_item_id').order('sort_order'),
+      supa.rpc('training_reading_links'),
+    ]);
+    if (rows.error || links.error) return [];
+    const byId = new Map((links.data ?? []).map((l) => [l.id, l]));
+    return rows.data.map((r) => ({ ...r, url: byId.get(r.id)?.url ?? null, locked: !!byId.get(r.id)?.locked }));
+  } catch { return []; }
 }
 
 // ---------------------------------------------------------------------------
@@ -280,6 +294,13 @@ export function saveItem({ id, ...fields }) {
     : supa.from('training_items').insert(fields)).then(must);
 }
 export const removeItem = (id) => supa.from('training_items').delete().eq('id', id).then(must);
+// Readings under a module (Portal 087). Admin / Portal manager only: the database checks it.
+export function saveReading({ id, ...fields }) {
+  return (id
+    ? supa.from('training_readings').update(fields).eq('id', id)
+    : supa.from('training_readings').insert(fields)).then(must);
+}
+export const removeReading = (id) => supa.from('training_readings').delete().eq('id', id).then(must);
 export const saveProgram = (key, fields) => supa.from('training_programs').update(fields).eq('key', key).then(must);
 export const saveStepConfig = (stepId, config) => supa.from('training_steps').update({ config }).eq('id', stepId).then(must);
 

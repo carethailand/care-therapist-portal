@@ -2,11 +2,12 @@
 // questions. Answers are read and written only through admin-only database
 // functions; they never appear in the trainee's browser.
 import {
-  loadContent, saveItem, removeItem, saveStepConfig, saveProgram,
+  loadContent, saveItem, removeItem, saveReading, removeReading, saveStepConfig, saveProgram,
   questionsAdmin, questionSave, questionRemove, questionsImport,
   setModuleEnabled, loadModule,
 } from '../training-data.js';
 import { esc } from '../ui.js';
+import { READING_KINDS, readingsOf, moduleLabel } from '../readings.js';
 
 const KINDS = { canva: '🎨 Canva', document: '📄 Document (read in the Portal)', pdf: '📄 PDF link', video: '▶️ Video', link: '🔗 Link', other: '📎 Other' };
 // Canva links the Portal can show inside itself (see tabs/training.js).
@@ -16,6 +17,7 @@ const STEP_ICON = { agree: '🤝', learn: '📖', exam: '📝', session: '👥',
 let host;
 let content;
 let program = 'abat';
+const readingsOpen = new Set(); // module ids whose reading fold-out stays open after a save
 
 export async function render(panel) {
   host = panel;
@@ -162,7 +164,8 @@ function drawLearn(step, el) {
           ${it.kind === 'document' ? `<div class="muted small">${it.body ? `${it.body.length.toLocaleString()} characters of text` : '<span class="error">No text yet</span>'}</div>`
             : it.url ? `<div class="muted small ellipsis">${esc(it.url)}</div>${it.kind === 'canva' && !EMBEDDABLE.test(it.url) ? '<div class="error small">⚠️ This Canva link opens in a new tab, where it can be copied. Use the full link that starts with https://www.canva.com/design/ (Share → Copy link, with "Anyone with the link" set to Can view).</div>' : ''}`
             : '<div class="error small">No link yet (trainees see "Link coming soon")</div>'}
-          ${it.note ? `<div class="small">${esc(it.note)}</div>` : ''}</div>
+          ${it.note ? `<div class="small">${esc(it.note)}</div>` : ''}
+          ${step.program_key === 'abat' && step.kind === 'learn' && it.kind !== 'document' ? readingsEditHtml(it) : ''}</div>
         <span class="row-actions">
           <button type="button" class="small-btn" data-up="${esc(it.id)}"${n === 0 ? ' disabled' : ''} aria-label="Move up">↑</button>
           <button type="button" class="small-btn" data-down="${esc(it.id)}"${n === items.length - 1 ? ' disabled' : ''} aria-label="Move down">↓</button>
@@ -172,6 +175,18 @@ function drawLearn(step, el) {
       </li>`).join('')}</ol>` : '<p class="muted">No lessons yet.</p>'}
     <p><button type="button" class="primary" data-add>+ Add ${step.kind === 'agree' ? 'document' : 'module'}</button></p>`;
 
+  for (const d of el.querySelectorAll('details[data-rd]')) d.addEventListener('toggle', () => { d.open ? readingsOpen.add(d.dataset.rd) : readingsOpen.delete(d.dataset.rd); });
+  for (const b of el.querySelectorAll('[data-add-reading]')) b.addEventListener('click', () => readingDialog(items.find((i) => i.id === b.dataset.addReading), null, items));
+  for (const b of el.querySelectorAll('[data-edit-reading]')) {
+    const r = content.readings.find((x) => x.id === b.dataset.editReading);
+    b.addEventListener('click', () => readingDialog(items.find((i) => i.id === r.item_id), r, items));
+  }
+  for (const b of el.querySelectorAll('[data-del-reading]')) {
+    b.addEventListener('click', async () => {
+      if (!confirm('Remove this reading from the module?')) return;
+      try { await removeReading(b.dataset.delReading); await reloadContent(); } catch (e) { alert(e.message); }
+    });
+  }
   el.querySelector('[data-add]').addEventListener('click', () => itemDialog(step, null, items));
   for (const b of el.querySelectorAll('[data-edit]')) b.addEventListener('click', () => itemDialog(step, items.find((i) => i.id === b.dataset.edit), items));
   for (const b of el.querySelectorAll('[data-del]')) {
@@ -195,6 +210,70 @@ function drawLearn(step, el) {
   };
   for (const b of el.querySelectorAll('[data-up]')) b.addEventListener('click', () => move(b.dataset.up, -1));
   for (const b of el.querySelectorAll('[data-down]')) b.addEventListener('click', () => move(b.dataset.down, 1));
+}
+
+// Readings under one module (Portal 087). Only Admin / Portal manager can save: the database checks it.
+function readingsEditHtml(it) {
+  const rows = readingsOf(content, it.id);
+  return `<div class="readings-edit"><details data-rd="${esc(it.id)}"${readingsOpen.has(it.id) ? ' open' : ''}>
+    <summary class="small">Readings (${rows.length})</summary>
+    ${rows.length ? `<ul>${rows.map((r) => `<li>
+      <span class="grow"><strong>${esc(READING_KINDS[r.kind] ?? r.kind)}</strong> ${esc(r.citation)}
+        ${r.also_item_id ? `<span class="muted"> · also in ${esc(moduleLabel(content.items.find((x) => x.id === r.also_item_id)))}</span>` : ''}
+        ${r.url ? '' : '<span class="muted"> · no link yet</span>'}</span>
+      <span class="row-actions"><button type="button" class="small-btn" data-edit-reading="${esc(r.id)}">Edit</button>
+        <button type="button" class="small-btn" data-del-reading="${esc(r.id)}">Remove</button></span></li>`).join('')}</ul>` : '<p class="muted small">No readings yet.</p>'}
+    <button type="button" class="small-btn" data-add-reading="${esc(it.id)}">+ Add reading</button>
+  </details></div>`;
+}
+
+function readingDialog(mod, r, items) {
+  const dlg = host.querySelector('#tc-dlg');
+  const others = items.filter((i) => i.id !== mod.id && /^\s*module\s*\d+/i.test(i.title));
+  dlg.innerHTML = `
+    <form method="dialog" class="person-form">
+      <h2>${r ? 'Edit' : 'Add'} reading · ${esc(moduleLabel(mod))}</h2>
+      <label>Type
+        <select name="kind">${Object.entries(READING_KINDS).map(([k, l]) => `<option value="${k}"${(r?.kind ?? 'required') === k ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
+      <label>Reference (authors, year, title, journal)
+        <textarea name="citation" rows="4" required maxlength="700">${esc(r?.citation ?? '')}</textarea></label>
+      <label>Short note (optional) <input name="note" maxlength="200" value="${esc(r?.note ?? '')}" placeholder="e.g. Relevant chapters"></label>
+      <label>Link to the PDF (optional, Google Drive share link)
+        <input name="url" type="url" placeholder="https://…" value="${esc(r?.url ?? '')}"></label>
+      <label>Already listed in another module?
+        <select name="also"><option value="">No</option>${others.map((i) => `<option value="${esc(i.id)}"${r?.also_item_id === i.id ? ' selected' : ''}>First listed in ${esc(moduleLabel(i))}</option>`).join('')}</select>
+        <span class="muted small">Learners see: "Also in Module N. Skip it if you've already read it there."</span></label>
+      <p class="muted small">Never put a child's name or details here. Share the PDF only if CARE is allowed to share it; the link opens only for assigned learners and staff.</p>
+      <p class="msg" role="status" hidden></p>
+      <div class="dlg-actions"><span class="spacer"></span>
+        <button type="button" data-act="cancel">Cancel</button>
+        <button type="submit" class="primary">Save</button></div>
+    </form>`;
+  const form = dlg.querySelector('form');
+  form.querySelector('[data-act="cancel"]').addEventListener('click', () => dlg.close());
+  form.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const msg = form.querySelector('.msg');
+    const url = form.url.value.trim();
+    if (url && !/^https?:\/\//i.test(url)) { msg.hidden = false; msg.textContent = 'The link must start with https://'; return; }
+    const mine = readingsOf(content, mod.id);
+    try {
+      await saveReading({
+        id: r?.id,
+        item_id: mod.id,
+        kind: form.kind.value,
+        citation: form.citation.value.trim(),
+        note: form.note.value.trim() || null,
+        url: url || null,
+        also_item_id: form.also.value || null,
+        ...(r ? {} : { sort_order: (Math.max(0, ...mine.map((x) => x.sort_order)) || 0) + 10 }),
+      });
+      dlg.close();
+      await reloadContent();
+    } catch (e) { msg.hidden = false; msg.textContent = e.message; }
+  });
+  dlg.showModal();
+  form.citation.focus();
 }
 
 function itemDialog(step, it, items) {

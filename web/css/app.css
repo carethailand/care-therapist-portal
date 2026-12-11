@@ -840,7 +840,7 @@ span.pill.warn { border-color: var(--clay); color: var(--clay); }
 .cstep .locks li { display: flex; gap: 6px; align-items: flex-start; color: var(--muted); font-size: .9rem; }
 .cstep .locks .ico { width: 16px; height: 16px; flex: none; margin-top: 2px; }
 .lessons { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 0; }
-.lesson { display: flex; align-items: center; gap: 12px; padding: 10px 2px; border-top: 1px solid var(--line); }
+.lesson { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 2px; border-top: 1px solid var(--line); }
 .lesson:first-child { border-top: 0; }
 .lesson-tile { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 12px; font-family: var(--font-serif); font-size: 1.05rem; font-weight: 600; }
 .lesson-tile .ico { width: 19px; height: 19px; }
@@ -858,6 +858,28 @@ span.pill.warn { border-color: var(--clay); color: var(--clay); }
 .lesson-sub { font-size: .85rem; color: var(--muted); }
 .lesson-meta { font-size: .78rem; color: var(--muted); letter-spacing: .02em; }
 .lesson-act { display: flex; align-items: center; gap: 10px; flex: none; }
+/* Readings under a module (Portal 087) */
+.readings { flex: 1 0 100%; margin: 0 0 4px 50px; max-width: calc(100% - 50px); }
+.readings > summary { display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: .88rem; font-weight: 500; color: var(--accent); list-style: none; }
+.readings > summary::-webkit-details-marker { display: none; }
+.readings > summary .ico { width: 16px; height: 16px; }
+.reading-list { list-style: none; margin: 8px 0 2px; padding: 0; display: grid; gap: 0; }
+.reading { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 4px 10px; padding: 8px 0; border-top: 1px solid var(--line); font-size: .9rem; }
+.reading:first-child { border-top: 0; }
+.reading-tag { flex: none; font-size: .72rem; padding: 2px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); margin-top: 2px; }
+.reading-tag.k-text { background: var(--bg-soft, #f1ede6); color: var(--muted); }
+.reading-tag.k-recommended { background: #E3E8DF; color: #4F6149; }
+.reading-main { flex: 1 1 220px; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.reading-note { font-size: .82rem; color: var(--muted); }
+.reading-repeat { display: inline-flex; align-items: center; gap: 5px; align-self: flex-start; font-size: .8rem; padding: 3px 8px; border-radius: 8px; background: #F5EAD3; color: #8F6512; }
+.reading-repeat .ico { width: 13px; height: 13px; flex: none; }
+.reading-act { flex: none; }
+.reading-act .small-btn .ico { width: 13px; height: 13px; vertical-align: -2px; }
+.readings-edit { margin-top: 6px; }
+.readings-edit ul { list-style: none; margin: 4px 0; padding: 0; }
+.readings-edit li { display: flex; gap: 8px; align-items: flex-start; padding: 4px 0; border-top: 1px solid var(--line); font-size: .85rem; }
+.readings-edit li:first-child { border-top: 0; }
+@media (max-width: 600px) { .readings { margin-left: 0; max-width: 100%; } }
 .lesson-act .small-btn .ico { width: 13px; height: 13px; vertical-align: -2px; }
 .lesson.done .lesson-title { color: var(--muted); }
 .tick { position: relative; display: inline-grid; cursor: pointer; }

@@ -16,6 +16,7 @@ import { inOnboarding, drawMine as drawOnbMine, drawTeam as drawOnbTeam, drawLed
 import { esc, fmtDate, todayLocal, sortByName } from '../ui.js';
 import { icon } from '../icons.js';
 import { qabaAbatHtml } from '../qaba-abat.js';
+import { readingsHtml } from '../readings.js';
 
 const TEAM = ['admin', 'hr', 'supervisor', 'qcd'];
 // Who sees the certificate register (every certificate ever issued).
@@ -431,6 +432,7 @@ function lessonRow(it, enr, ico = null) {
       ${meta ? `<span class="lesson-meta">${esc(meta)}</span>` : ''}
     </span>
     <span class="lesson-act">${lessonAction(it, enr)}${tick}</span>
+    ${readingsHtml(it, content)}
   </li>`;
 }
 

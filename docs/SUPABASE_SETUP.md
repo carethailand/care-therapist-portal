@@ -965,3 +965,15 @@ Run `supabase/migrations/20261120005800_care_board.sql` after Step 57, then publ
 - **Change an amount:** in the SQL Editor, `update public.certifications set leaves = 120 where key = 'bcba';` (affects only future awards).
 - **ABAT later:** to add ABAT to the box, switch it on (`update public.certifications set active = true where key = 'abat';`) in the same step that connects ABAT passes and a catch-up for people who already passed. Not done yet.
 - **Badge art (licensed, private):** the BCBA badge is a deep metallic blue round medallion with "BCBA" inside a laurel wreath (soft shadows and a domed look for depth), made from a Magnific pack (licence: no sharing, so **never in the repo**, SAFEGUARDS 15). Upload it once: Storage → `pet-art` → make a folder `badges` → upload `bcba.svg` from CARE's private folder `Portal stickers/BCBA badge/` (exact name `bcba.svg`). Until then (or if the link fails) the Portal shows a plain drawn version of the same medallion and wreath that is in the repo. The BACB logo is a registered mark and is not used.
+
+## Step 87 — ABAT reading list inside each module (added 2026-12-11)
+
+1. **Run** `supabase/migrations/20261211008700_abat_readings.sql` (after 086). At the end it shows two small checks: readings per module (a first run gives 3, 2, 4, 3, 2, 2, 2, 4, 2 for Modules 1–9) and the list of columns the browser can read (**`url` must not be in it**). Safe to run again (it only loads the list when the table is empty).
+2. **Run** `supabase/checks/rls_check.sql`: it must return no rows.
+3. **Publish** the app (Q70). The Training tab keeps working even before step 1; the readings just appear after it.
+
+- **What learners see:** under each ABAT module, a fold-out **Readings** with Required, Course text and Recommended items. A reading that belongs to two modules shows in both; the second one says "Also in Module N. Skip it if you've already read it there."
+- **Links:** each reading has an optional **Open** link. Until Admin adds one it shows "Link soon". Links follow the same rule as the ABAT lesson links: only Admin / Portal manager, supervisors and running ABAT learners get them; others see "Assigned learners only".
+- **Who changes it:** Admin and the Portal manager only (checked in the database): ⚙️ Admin → Training content → ABAT → Course modules → under a module, **Readings** → **+ Add reading**, **Edit**, **Remove**.
+- **The PDFs are not stored in the Portal or on GitHub** (journal copyright). Upload each to CARE's Google Drive, set "anyone with the link can view", and paste the share link into the reading.
+- **The old single "Required & Recommended Readings" document** is removed by this migration (its text stays in the private ABAT course setup file) because the same list now sits under each module.
