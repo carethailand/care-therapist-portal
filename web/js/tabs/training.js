@@ -16,7 +16,7 @@ import { inOnboarding, drawMine as drawOnbMine, drawTeam as drawOnbTeam, drawLed
 import { esc, fmtDate, todayLocal, sortByName } from '../ui.js';
 import { icon } from '../icons.js';
 import { qabaAbatHtml } from '../qaba-abat.js';
-import { readingsHtml } from '../readings.js';
+import { readingsButton, readingsPanel, bindReadings } from '../readings.js';
 
 const TEAM = ['admin', 'hr', 'supervisor', 'qcd'];
 // Who sees the certificate register (every certificate ever issued).
@@ -271,6 +271,7 @@ function drawHome() {
   for (const b of panelEl.querySelectorAll('[data-summary]')) {
     b.addEventListener('click', () => showSummary(b.dataset.summary));
   }
+  bindReadings(panelEl);
   for (const b of panelEl.querySelectorAll('[data-read]')) {
     b.addEventListener('click', () => showDocument(content.items.find((i) => i.id === b.dataset.read)));
   }
@@ -431,8 +432,8 @@ function lessonRow(it, enr, ico = null) {
       ${sub ? `<span class="lesson-sub">${esc(sub)}</span>` : ''}
       ${meta ? `<span class="lesson-meta">${esc(meta)}</span>` : ''}
     </span>
-    <span class="lesson-act">${lessonAction(it, enr)}${tick}</span>
-    ${readingsHtml(it, content)}
+    <span class="lesson-act">${readingsButton(it, content)}${lessonAction(it, enr)}${tick}</span>
+    ${readingsPanel(it, content, { external: ctx.me.track === 'abat' })}
   </li>`;
 }
 

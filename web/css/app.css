@@ -860,9 +860,10 @@ span.pill.warn { border-color: var(--clay); color: var(--clay); }
 .lesson-act { display: flex; align-items: center; gap: 10px; flex: none; }
 /* Readings under a module (Portal 087) */
 .readings { flex: 1 0 100%; margin: 0 0 4px 50px; max-width: calc(100% - 50px); }
-.readings > summary { display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: .88rem; font-weight: 500; color: var(--accent); list-style: none; }
-.readings > summary::-webkit-details-marker { display: none; }
-.readings > summary .ico { width: 16px; height: 16px; }
+.readings[hidden] { display: none; }
+.readings-btn .ico { width: 14px; height: 14px; vertical-align: -2px; }
+.readings-n { display: inline-block; min-width: 1.3em; margin-left: 2px; padding: 0 5px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: .75rem; text-align: center; }
+.readings-btn[aria-expanded="true"] { background: var(--accent-soft); }
 .reading-list { list-style: none; margin: 8px 0 2px; padding: 0; display: grid; gap: 0; }
 .reading { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 4px 10px; padding: 8px 0; border-top: 1px solid var(--line); font-size: .9rem; }
 .reading:first-child { border-top: 0; }
@@ -873,6 +874,9 @@ span.pill.warn { border-color: var(--clay); color: var(--clay); }
 .reading-note { font-size: .82rem; color: var(--muted); }
 .reading-repeat { display: inline-flex; align-items: center; gap: 5px; align-self: flex-start; font-size: .8rem; padding: 3px 8px; border-radius: 8px; background: #F5EAD3; color: #8F6512; }
 .reading-repeat .ico { width: 13px; height: 13px; flex: none; }
+.reading-book { display: inline-flex; align-items: flex-start; gap: 5px; align-self: flex-start; font-size: .8rem; padding: 3px 8px; border-radius: 8px; background: var(--accent-soft); color: var(--accent); }
+.reading-book .ico { width: 13px; height: 13px; flex: none; margin-top: 2px; }
+.reading-act:empty { display: none; }
 .reading-act { flex: none; }
 .reading-act .small-btn .ico { width: 13px; height: 13px; vertical-align: -2px; }
 .readings-edit { margin-top: 6px; }
