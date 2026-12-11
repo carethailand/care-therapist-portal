@@ -320,6 +320,11 @@ function drawWrite(kind = null) {
       <label data-person hidden>Who is it for?
         <select name="recipient"><option value="">Choose a person…</option>${others.map((p) => `<option value="${esc(p.id)}">${esc(p.nickname ? `${p.nickname} (${p.full_name})` : p.full_name)}</option>`).join('')}</select></label>
       <p class="muted small" data-tohint></p>
+      <fieldset class="sticker-pick" data-stickers hidden><legend>🎨 Add a sticker <span class="muted small">(optional)</span></legend>
+        <p class="sticker-hint">Tap a picture to add it to your thank-you. A web address pasted into the message will not turn into a picture.</p>
+        <label class="stk none"><input type="radio" name="sticker" value="" checked><span>No sticker</span></label>
+        ${STICKERS.map((st) => `<label class="stk" title="${esc(st.label)}"><input type="radio" name="sticker" value="${esc(st.key)}"><img src="${stickerSrc(st.key)}" alt="${esc(st.label)}" width="256" height="256" loading="lazy"></label>`).join('')}
+      </fieldset>
       <label>Your message
         <textarea name="body" rows="6" maxlength="4000" required placeholder="Tell us what's on your mind."></textarea></label>
       <p class="muted small">Please don't write a child's name. Use the 3-letter case code (e.g. ABC) if you need to.</p>
@@ -328,10 +333,6 @@ function drawWrite(kind = null) {
         <span class="muted small">An admin reads it first and may tidy the wording. Everyone at CARE can then see it.</span></span></label>
       <label class="kudos-to-field" data-kudosto hidden>Who is this kudos for? <span class="muted small">(optional)</span>
         <input name="kudosTo" maxlength="80" placeholder="e.g. Pao and Ploy, the Monday team. Leave empty for everyone at CARE"></label>
-      <fieldset class="sticker-pick" data-stickers hidden><legend>Add a sticker <span class="muted small">(optional)</span></legend>
-        <label class="stk none"><input type="radio" name="sticker" value="" checked><span>No sticker</span></label>
-        ${STICKERS.map((st) => `<label class="stk" title="${esc(st.label)}"><input type="radio" name="sticker" value="${esc(st.key)}"><img src="${stickerSrc(st.key)}" alt="${esc(st.label)}" width="256" height="256" loading="lazy"></label>`).join('')}
-      </fieldset>
       <label class="check anon-box"><input type="checkbox" name="anon">
         <span><strong>Send without my name</strong><br>
         <span class="muted small" data-anonhint></span></span></label>

@@ -78,6 +78,11 @@ export async function render(panel, ctx) {
     if (!dlg) { dlg = document.createElement('dialog'); dlg.id = 'tm-kudos'; dlg.className = 'dlg'; panel.append(dlg); }
     dlg.innerHTML = `<form class="lh-form od-form" method="dialog">
       <h2>💌 Kudos for ${esc(name)}</h2>
+      <fieldset class="sticker-pick"><legend>🎨 Add a sticker <span class="muted small">(optional)</span></legend>
+        <p class="sticker-hint">Tap a picture to add it to your thank-you. A web address pasted into the message will not turn into a picture.</p>
+        <label class="stk none"><input type="radio" name="sticker" value="" checked><span>No sticker</span></label>
+        ${STICKERS.map((st) => `<label class="stk" title="${esc(st.label)}"><input type="radio" name="sticker" value="${esc(st.key)}"><img src="${stickerSrc(st.key)}" alt="${esc(st.label)}" width="256" height="256" loading="lazy"></label>`).join('')}
+      </fieldset>
       <label>Your message
         <textarea name="body" rows="5" maxlength="4000" required placeholder="Thank you for…"></textarea></label>
       <p class="muted small">Please don't write a child's name. Use the 3-letter case code (e.g. ABC) if you need to.</p>
@@ -86,10 +91,6 @@ export async function render(panel, ctx) {
           <span><strong>Just ${esc(name)}</strong><br><span class="muted small">It goes to ${esc(name)}'s messages in CARE Connect.</span></span></label>
         <label class="check"><input type="radio" name="where" value="board">
           <span><strong>Everyone, on the CARE board</strong><br><span class="muted small">${esc(name)} gets it now. An admin reads it first (and may tidy the wording), then posts it on the board.</span></span></label>
-      </fieldset>
-      <fieldset class="sticker-pick"><legend>Add a sticker <span class="muted small">(optional)</span></legend>
-        <label class="stk none"><input type="radio" name="sticker" value="" checked><span>No sticker</span></label>
-        ${STICKERS.map((st) => `<label class="stk" title="${esc(st.label)}"><input type="radio" name="sticker" value="${esc(st.key)}"><img src="${stickerSrc(st.key)}" alt="${esc(st.label)}" width="256" height="256" loading="lazy"></label>`).join('')}
       </fieldset>
       <label class="check anon-box"><input type="checkbox" name="anon">
         <span><strong>Send without my name</strong><br><span class="muted small">Nobody in the Portal can see who sent it. Kudos without a name don't count toward badges.</span></span></label>

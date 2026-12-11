@@ -700,7 +700,9 @@ fieldset { min-width: 0; }
 .kudos-list.compact .kudos-card.has-sticker { padding-right: 76px; min-height: 76px; }
 .kudos-list.compact .kudos-stk { width: 56px; height: 56px; }
 .sticker-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 8px; }
-.sticker-pick legend { padding: 0 4px; }
+.sticker-pick { padding: 10px 12px 12px; background: var(--accent-soft); border: 1px solid var(--line-strong); border-radius: var(--radius-sm); }
+.sticker-pick legend { padding: 0 6px; font-weight: 600; }
+.sticker-pick .sticker-hint { grid-column: 1 / -1; margin: 0 0 2px; font-size: .85rem; color: var(--text); }
 .sticker-pick .stk { position: relative; display: grid; place-items: center; aspect-ratio: 1; border-radius: 50%; cursor: pointer; border: 2px solid transparent; transition: transform .12s ease; }
 .sticker-pick .stk input { position: absolute; opacity: 0; pointer-events: none; }
 .sticker-pick .stk img { width: 100%; height: 100%; border-radius: 50%; }
@@ -1886,7 +1888,7 @@ a.lh-tool:hover { border-color: var(--line-strong); background: var(--surface-ra
 .tm-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .tm-kudos-where { border: 0; padding: 0; margin: 4px 0; display: grid; gap: 8px; }
 .tm-kudos-where legend { font-weight: 600; margin-bottom: 4px; }
-#tm-kudos .sticker-pick { max-height: 220px; overflow-y: auto; }
+#tm-kudos .sticker-pick { max-height: 340px; overflow-y: auto; }
 
 /* Our Team card v3 (Q17): left half = photo + name, badges, buttons; right half = the garden (years under it) */
 .tm-card { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: center; padding: 14px 16px; }
