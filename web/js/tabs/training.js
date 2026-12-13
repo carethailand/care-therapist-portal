@@ -673,7 +673,7 @@ function stepHtml(step, enr, n = 1, state = 'todo') {
     else if (reSitFrom && reSitFrom > new Date()) {
       const reSitDay = reSitFrom.toLocaleDateString('en-CA', { timeZone: 'Asia/Bangkok' });
       body = `<p>You didn't pass last time. You can re-sit from <strong>${esc(reSitFrom.toLocaleString('en-GB', { timeZone: 'Asia/Bangkok', dateStyle: 'medium', timeStyle: 'short' }))}</strong>. Use the time to review the lessons.</p>
-        ${enr.due_on && reSitDay > enr.due_on ? `<p class="error small">⚠️ That is after your finish date (${esc(fmtDate(enr.due_on))}). Please talk to your supervisor about an extension.</p>` : ''}`;
+        ${enr.due_on && reSitDay > enr.due_on ? `<p class="error small">${icon('alert-triangle')} That is after your finish date (${esc(fmtDate(enr.due_on))}). Please talk to your supervisor about an extension.</p>` : ''}`;
     }
     else if (needsOpening(step) && !openingFor(mine.openings, enr.id, step.id)) body = `<p>${icon('lock')} <strong>Waiting for Admin to open the ${atts.length ? 're-sit' : 'exam'}.</strong></p>
       <p class="small">${atts.length ? '' : 'Well done, you have finished the lessons. '}Admin opens the exam at the start of your exam video call, while you share your full screen. When Admin says it is open, press <strong>Check again</strong>.</p>
@@ -1121,8 +1121,8 @@ function resultView(step, passed, timeUp, attemptId) {
     <section class="card result-card">
       ${timeUp ? '<p class="muted">Time is up. Your exam was handed in automatically.</p>' : ''}
       ${passed
-        ? `<h2>🎉 You passed!</h2><p>Well done. Your result is saved, and your supervisor can see it.</p>
-           ${cert ? `<button type="button" class="primary" data-cert="${esc(cert.id)}">🎓 View your certificate</button>` : ''}`
+        ? `<h2>${icon('confetti')} You passed!</h2><p>Well done. Your result is saved, and your supervisor can see it.</p>
+           ${cert ? `<button type="button" class="primary" data-cert="${esc(cert.id)}">${icon('school')} View your certificate</button>` : ''}`
         : `<h2>Thank you for taking the exam</h2>
            <p>You didn't pass this time. Your supervisor will talk with you about the next step. Keep going!</p>`}
       <div id="my-summary" class="summary-box"></div>
@@ -1195,7 +1195,7 @@ async function showReview(attemptId) {
   const answerList = (q) => (Array.isArray(q.answer) ? q.answer : [q.answer]);
   const qHtml = (q) => `
     <li class="rv-q ${q.correct ? 'right' : 'wrong'}" data-correct="${q.correct ? 1 : 0}">
-      <p class="q-prompt">${q.correct ? '✅' : '❌'} ${esc(q.prompt)} ${q.tag ? `<span class="chip stage">${esc(q.tag)}</span>` : ''}</p>
+      <p class="q-prompt">${q.correct ? '' + icon('circle-check','ok') + '' : '' + icon('x','bad') + ''} ${esc(q.prompt)} ${q.tag ? `<span class="chip stage">${esc(q.tag)}</span>` : ''}</p>
       <ul class="rv-opts">${q.options.map((o, i) => {
         const isAns = answerList(q).includes(i);
         const isGiven = (q.given || []).includes(i);
@@ -2238,7 +2238,7 @@ function reviewDialog(programKey, step, enrs, people, data, waitingOnly = false)
         ${sub && sub.file_path ? `<div class="rv-form"><textarea rows="2" maxlength="2000" placeholder="Comment for the trainee (optional)">${esc(sub.feedback || '')}</textarea>
           <div class="row-actions"><button type="button" class="small-btn" data-rv="redo">Please redo</button>
             <button type="button" class="small-btn primary" data-rv="reviewed">Reviewed</button></div></div>` : ''}
-      </li>`).join('')}</ul>` : '<p class="muted">Nothing waiting for review. 🎉</p>'}
+      </li>`).join('')}</ul>` : '<p class="muted">Nothing waiting for review. ' + icon('confetti') + '</p>'}
       <p class="msg" role="status" hidden></p>
       <div class="dlg-actions"><span class="spacer"></span><button type="button" data-act="close">Close</button></div>
     </div>`;

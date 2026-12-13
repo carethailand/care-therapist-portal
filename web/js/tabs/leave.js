@@ -230,7 +230,7 @@ function ssReminderHtml(requests) {
   if (!ssEligible() || year !== Number(today.slice(0, 4))) return '';
   const due = specialSatDue(ref.holidays, requests, today);
   if (!due) return '';
-  return `<p class="lv-ss">🎉 You have ${due.left === 1 ? 'a <strong>Special Sat</strong>' : `<strong>${due.left} Special Sats</strong>`} to use by <strong>${esc(fmtDate(due.by))}</strong>
+  return `<p class="lv-ss">${icon('confetti')} You have ${due.left === 1 ? 'a <strong>Special Sat</strong>' : `<strong>${due.left} Special Sats</strong>`} to use by <strong>${esc(fmtDate(due.by))}</strong>
     (${due.sats.map((h) => `${esc(h.label)} falls on Saturday ${esc(fmtDate(h.day))}`).join('; ')}). Choose your free day off: <button type="button" class="link" data-act="ss">Request Special Sat</button></p>`;
 }
 
@@ -255,11 +255,11 @@ function requestRow(r, { mine = false, people = picklist, team = false } = {}) {
       <p class="lv-title">${who}<span class="chip">${esc(r.type)}</span> ${esc(r.type === 'OL' ? kindLabel(r.kind) : typeLabel(r.type))} · ${esc(fmtDays(r.days))}</p>
       <p class="muted small">${esc(range(r))}${r.reason ? ` · ${esc(r.reason)}` : ''}</p>
       ${sessionsText(r, people)}
-      ${r.status === 'pending' && r.edited_at ? `<p class="small muted">✏️ Changed ${esc(fmtDate(String(r.edited_at).slice(0, 10)))}</p>` : ''}
+      ${r.status === 'pending' && r.edited_at ? `<p class="small muted">${icon('pencil')} Changed ${esc(fmtDate(String(r.edited_at).slice(0, 10)))}</p>` : ''}
       ${r.decision_note ? `<p class="small">HR note: ${esc(r.decision_note)}</p>` : ''}
       ${r.status === 'approved' && r.cancel_requested_at ? `<p class="small lv-cancelreq">🙋 ${mine ? 'You asked' : 'Asked'} to cancel ${esc(fmtDate(String(r.cancel_requested_at).slice(0, 10)))}${r.cancel_reason ? `: “${esc(r.cancel_reason)}”` : ''}</p>` : ''}
       ${r.cancel_note ? `<p class="small">${r.status === 'cancelled' ? 'Cancel approved' : 'Leave kept'}: ${esc(r.cancel_note)}</p>` : ''}
-      ${r.status === 'approved' && r.change_requested_at && r.change ? `<div class="small lv-cancelreq">✏️ ${mine ? 'You asked' : 'Asked'} to change it ${esc(fmtDate(String(r.change_requested_at).slice(0, 10)))} to:
+      ${r.status === 'approved' && r.change_requested_at && r.change ? `<div class="small lv-cancelreq">${icon('pencil')} ${mine ? 'You asked' : 'Asked'} to change it ${esc(fmtDate(String(r.change_requested_at).slice(0, 10)))} to:
         <strong>${esc(r.change.type)} ${esc(r.change.type === 'OL' ? kindLabel(r.change.kind) : typeLabel(r.change.type))} · ${esc(fmtDays(r.change.days))}</strong> · ${esc(range(r.change))}${r.change.reason ? ` · ${esc(r.change.reason)}` : ''}
         ${r.change.sessions?.length ? `<br>Sessions: ${r.change.sessions.map((s) => `${esc(s.case_code)} ${esc(fmtDate(s.session_date))}${s.session_time ? ` ${esc(s.session_time)}` : ''}`).join(' · ')}` : ''}</div>` : ''}
       ${r.change_ok != null && r.change_note ? `<p class="small">${r.change_ok ? 'Change approved' : 'Change not approved'}: ${esc(r.change_note)}</p>` : ''}
@@ -390,7 +390,7 @@ function requestDialog(bal, editing = null, mode = 'edit', preset = null) {
       <input name="case" placeholder="ABC" maxlength="3" minlength="3" pattern="[A-Z]{3}" required aria-label="Case code (3 letters)" title="3-letter case code, e.g. ABC" class="case-input" value="${esc(s?.case_code || '')}">
       <input name="sdate" type="date" required aria-label="Session date" value="${esc(s?.session_date || form.start.value)}">
       <input name="stime" placeholder="10:15–12:15" maxlength="20" aria-label="Session time" value="${esc(s?.session_time || '')}">
-      <button type="button" class="small-btn" aria-label="Remove session">✕</button>`;
+      <button type="button" class="small-btn" aria-label="Remove session">${icon('x')}</button>`;
     row.querySelector('button').addEventListener('click', () => row.remove());
     row.querySelector('[name="case"]').addEventListener('input', (e) => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3); });
     box.append(row);

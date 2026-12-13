@@ -94,7 +94,7 @@ function earnHtml(ST) {
   return `<div class="lh-earn-wrap"><table class="lh-earn">
       <thead><tr><th>How</th><th>Leaves</th><th>Good to know</th></tr></thead>
       <tbody>${rows.join('')}</tbody></table></div>
-    <p class="small lh-earn-secret">🎁 <strong>Surprise leaves:</strong> sometimes leaves just appear. What for? That’s a secret 🤫</p>
+    <p class="small lh-earn-secret">${icon('gift')} <strong>Surprise leaves:</strong> sometimes leaves just appear. What for? That’s a secret 🤫</p>
     <p class="small"><strong>${LEAVES_PER_POINT} leaves = 1 skill point.</strong> Your ${field() ? 'flower field' : 'tree'} grows as your points add up:</p>
     <ol class="lh-earn-stages">${ST.map((x) => `<li${me.points >= x.at ? ' class="done"' : ''}><strong>${esc(x.name)}</strong> <span class="muted small">${x.at ? `${x.at} points` : 'to start'}${field() ? ` · ${x.n} flowers` : ''}</span></li>`).join('')}</ol>`;
 }
@@ -181,7 +181,7 @@ async function drawMe(body) {
         </div>
         ${pr.next ? `<div class="bar" role="progressbar" aria-valuenow="${pr.pct}" aria-valuemin="0" aria-valuemax="100" aria-label="Progress to ${esc(ST[pr.stage + 1].name)}"><span style="width:${pr.pct}%"></span></div>
           <p class="small muted">${pr.next - me.points} more point${pr.next - me.points === 1 ? '' : 's'} to <strong>${esc(ST[pr.stage + 1].name)}</strong>${field() ? ` · ${ST[pr.stage + 1].n} flowers, mix ${ST[pr.stage + 1].kinds} kinds` : ''}</p>`
-          : `<p class="small">You are a <strong>${esc(ST[GUARDIAN].name)}</strong>. ✨</p>`}
+          : `<p class="small">You are a <strong>${esc(ST[GUARDIAN].name)}</strong>. ${icon('sparkles')}</p>`}
         <p class="muted small lh-wheel-about"><strong>Self-reflection skill wheel:</strong> your own check of where you feel strong and where you’d like to grow.
           It isn’t a score from anyone else. You choose where your skill points go, and ${reviewer()} use${field() ? 's' : ''} it to plan support and training for what you need.
           ${icon('lock')} ${field() ? 'Only you and the Portal manager / admin see the wheel; everyone sees your flower field.' : 'Only you and your supervisors / QCD / admin see the wheel; everyone sees your tree.'}</p>
@@ -279,7 +279,7 @@ function drawStart(body) {
 }
 
 function reflList(list, { team = false } = {}) {
-  if (!list.length) return `<p class="muted">${team ? 'Nothing waiting. 🎉' : 'No study sessions yet. Log your first one!'}</p>`;
+  if (!list.length) return `<p class="muted">${team ? 'Nothing waiting. ' + icon('confetti') + '' : 'No study sessions yet. Log your first one!'}</p>`;
   return `<ul class="lh-refl">${list.map((r) => {
     const t = topicOf(r.topic_code);
     return `<li>
@@ -452,7 +452,7 @@ function logDialog(preset = null) {
     const n = BOXES.filter(([k]) => boxOk(f[k].value)).length;
     d.querySelector('[data-earn]').innerHTML = me.logs_today >= 2
       ? 'You’ve already had leaves for 2 logs today. You can still save this one.'
-      : `This log earns <strong>${n} ${n === 1 ? 'leaf' : 'leaves'}</strong> 🍃 (1 for each box with at least 15 characters).`;
+      : `This log earns <strong>${n} ${n === 1 ? 'leaf' : 'leaves'}</strong> ${icon('leaf')} (1 for each box with at least 15 characters).`;
   };
   f.addEventListener('input', earn); earn();
   d.querySelector('[data-cancel]').addEventListener('click', closeDlg);
@@ -564,7 +564,7 @@ function lookDialog() {
 function celebrate(stage) {
   const ST = stagesFor(hub);
   openDlg(`<div class="lh-form lh-celebrate">
-    <h2>Level up! 🎉</h2>
+    <h2>Level up! ${icon('confetti')}</h2>
     <div class="lh-preview">${sceneSvg(myScene())}</div>
     <p>Your ${field() ? 'flower field' : 'tree'} is now a <strong>${esc(ST[stage].name)}</strong>.${stage === GUARDIAN ? ' Choose an animal friend to join it!'
       : field() ? ` You can now mix ${ST[stage].kinds} kinds of flower.` : ' New looks are unlocked.'}</p>
@@ -813,7 +813,7 @@ function setDialog(s) {
     box.innerHTML = cards.map((c, i) => `<li>
       <input data-f maxlength="200" placeholder="Front: term" value="${esc(c.front || '')}" aria-label="Card ${i + 1} front">
       <textarea data-b rows="2" maxlength="1000" placeholder="Back: definition" aria-label="Card ${i + 1} back">${esc(c.back || '')}</textarea>
-      <button type="button" class="small-btn" data-rm="${i}" aria-label="Remove card ${i + 1}">✕</button></li>`).join('');
+      <button type="button" class="small-btn" data-rm="${i}" aria-label="Remove card ${i + 1}">${icon('x')}</button></li>`).join('');
     d.querySelector('[data-n]').textContent = `(${cards.length})`;
     box.querySelectorAll('[data-rm]').forEach((b) => b.addEventListener('click', () => {
       sync(); const [c] = cards.splice(Number(b.dataset.rm), 1); if (c.id) removed.push(c.id); paint();

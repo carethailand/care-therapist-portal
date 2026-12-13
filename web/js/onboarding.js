@@ -206,7 +206,7 @@ export function pathCard(person, items, online, { team = false, admin = false, r
   return `<section class="card onb" data-onb-person="${esc(person.id)}">
     <div class="onb-hero">
       <div><p class="level-kicker">Training</p><h2>New therapist onboarding</h2></div>
-      <span class="chip ${cur < 0 ? 'ok' : 'stage'}">${cur < 0 ? 'Completed 🎉' : `Step ${cur + 1} of ${STEPS.length}`}</span>
+      <span class="chip ${cur < 0 ? 'ok' : 'stage'}">${cur < 0 ? 'Completed ' + icon('confetti') + '' : `Step ${cur + 1} of ${STEPS.length}`}</span>
     </div>
     <ol class="onb-path" aria-label="Onboarding steps">${STEPS.map((s, i) => `<li class="${states[i]}"><button type="button" data-onb-go="${s.key}">
       <span>${states[i] === 'done' ? icon('check') : i + 1}</span>${esc(s.label)}</button></li>`).join('')}</ol>

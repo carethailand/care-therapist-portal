@@ -2344,3 +2344,9 @@ a.lh-tool:hover { border-color: var(--line-strong); background: var(--surface-ra
 .fest-banner-title { margin: 0; font-family: var(--font-serif); font-size: 1.15rem; color: var(--accent); }
 .fest-banner .muted { margin: 2px 0 0; }
 .fest-credit { text-align: center; margin: 0; }
+
+/* Portal icons that replace emoji (Q72): green tick, red cross, calm accent in headings */
+.ico.ok { color: var(--ok); }
+.ico.bad { color: var(--error); }
+h2 > .ico:first-child, h3 > .ico:first-child { color: var(--accent); }
+.small-btn .ico { width: 1.05em; height: 1.05em; vertical-align: -0.17em; }

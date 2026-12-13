@@ -6,6 +6,7 @@ import { certList, certSet } from '../team-data.js';
 import { esc, titleCase, todayLocal, fmtDate } from '../ui.js';
 import { stageLabel, TRACK_LABEL, roleLabel, displayRoles, RANKS, OFFICE_ROLES, RANK_LABEL, rankOf } from '../labels.js';
 import { openRecord, exportEveryone } from './export.js';
+import { icon } from '../icons.js';
 
 // Each track has its own steps. CARE new hires become Therapist at Probation
 // (after field overlap session 8 + contract); the database switches the role.
@@ -43,7 +44,7 @@ export async function render(panel, context) {
         <h2>People</h2>
         <span class="spacer"></span>
         ${ctx.roles.includes('admin') ? '<button type="button" id="staff-export" title="Download everyone and every timeline as one Excel file (backup)">⬇︎ Export everyone</button>' : ''}
-        <button type="button" id="staff-links" title="Make one-time 'set your password' links to send on Slack">🔗 Sign-in links</button>
+        <button type="button" id="staff-links" title="Make one-time 'set your password' links to send on Slack">${icon('link')} Sign-in links</button>
         <button type="button" class="primary" id="staff-add">+ Add person</button>
       </div>
       <div class="filters">
@@ -448,7 +449,7 @@ function showPassword(p, res, action) {
   const dlg = panelEl.querySelector('#pw-dlg');
   dlg.innerHTML = `
     <div class="pw-box">
-      <h2>${action === 'create_login' ? 'Login created 🎉' : 'New temporary password'}</h2>
+      <h2>${action === 'create_login' ? 'Login created ' + icon('confetti') + '' : 'New temporary password'}</h2>
       <p>For <strong>${esc(p.nickname || p.full_name)}</strong></p>
       <dl class="facts">
         <div><dt>Sign in with</dt><dd>${esc(res.email)}</dd></div>
@@ -496,7 +497,7 @@ function openLinks() {
         <span class="sl-state">${p.auth_user_id ? '<span class="chip ok">Has a login</span>' : '<span class="chip">No login yet</span>'}</span>
       </li>`).join('')}</ul>
       <div class="dlg-actions">
-        <button type="button" class="primary" data-act="make">🔗 Make links</button>
+        <button type="button" class="primary" data-act="make">${icon('link')} Make links</button>
         <span class="muted small" data-count></span>
         <span class="spacer"></span>
         <button type="button" data-act="close">Close</button>

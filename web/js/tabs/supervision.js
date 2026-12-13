@@ -281,7 +281,7 @@ async function resultsHtml(list) {
   const focusBox = `<div class="qr-box">
     <h3>${icon('help-circle')} Focus items <span class="muted small">(latest session)</span></h3>
     ${focus.length ? `<ul class="qr-focus">${focus.map((p) => `<li><span>${esc(p.it.text)}</span><b class="qr-c v${band(p.v)}">${p.v}</b></li>`).join('')}</ul>`
-      : '<p class="muted small">Every item was scored 3 (or N/A). 🎉</p>'}
+      : '<p class="muted small">Every item was scored 3 (or N/A). ' + icon('confetti') + '</p>'}
   </div>`;
   const ng = last.notes?.new_goals; const pg = last.notes?.prev_goals; const st = last.notes?.strengths;
   const strengths = st ? `<div class="qr-box qr-goal">
@@ -589,7 +589,7 @@ async function recordDialog(p, rec) {
     main.innerHTML = `<div class="sv-live-tools"><input type="search" data-q placeholder="Find an item (e.g. prompt, SD, BIP)" value="${esc(query)}" aria-label="Find an item">
         <button type="button" class="small-btn" data-undo${history.length ? '' : ' disabled'}>↶ Undo</button></div>
       <div class="sv-lrows">${list.length ? list.map(rowHtml).join('') : `<p class="muted">${view === 'recent' ? 'Items you tap appear here.' : 'Nothing matches.'}</p>`}</div>
-      <p class="muted small">Counted items: ✓ correct / ✕ missed. The score shows after ${(rule || DEFAULT_RULE).min ?? 3} chances (${st.level === 'junior' ? 'Junior' : 'Senior / QCD'}: ${((rule || DEFAULT_RULE)[st.level] || DEFAULT_RULE.senior).slice().reverse().map((x, n) => `${x}%+ = ${3 - n}`).join(', ')}). Tap a score to set it by hand.</p>`;
+      <p class="muted small">Counted items: ${icon('check')} correct / ${icon('x')} missed. The score shows after ${(rule || DEFAULT_RULE).min ?? 3} chances (${st.level === 'junior' ? 'Junior' : 'Senior / QCD'}: ${((rule || DEFAULT_RULE)[st.level] || DEFAULT_RULE.senior).slice().reverse().map((x, n) => `${x}%+ = ${3 - n}`).join(', ')}). Tap a score to set it by hand.</p>`;
     const qi = main.querySelector('[data-q]');
     qi.addEventListener('input', () => { query = qi.value; const pos = qi.selectionStart; paintMain(); const n = main.querySelector('[data-q]'); n.focus(); n.setSelectionRange(pos, pos); });
   };

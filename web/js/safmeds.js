@@ -172,9 +172,9 @@ export function practice(dlg, set, { timings = [], onSaved = () => {}, toast = (
           <div><b class="sf-no">${no}</b><span>missed</span></div>
           <div><b>${best}</b><span>your best</span></div>
         </div>
-        ${err ? `<p class="error">Couldn't save: ${esc(err)}</p>` : `<p class="small">${res.aim_met ? '🎯 Aim met today! ' : ''}${res.mastered
-          ? (res.new_master ? '🏆 <strong>Set mastered!</strong> +5 leaves.' : '✅ You’ve mastered this set. Keep it fresh!')
-          : `Aim met on <strong>${res.aim_days} of 3</strong> days for mastery.`} ${res.leaves && !res.new_master ? '+1 leaf for today’s timing 🍃' : ''}</p>`}
+        ${err ? `<p class="error">Couldn't save: ${esc(err)}</p>` : `<p class="small">${res.aim_met ? '' + icon('target') + ' Aim met today! ' : ''}${res.mastered
+          ? (res.new_master ? '' + icon('trophy') + ' <strong>Set mastered!</strong> +5 leaves.' : '' + icon('circle-check','ok') + ' You’ve mastered this set. Keep it fresh!')
+          : `Aim met on <strong>${res.aim_days} of 3</strong> days for mastery.`} ${res.leaves && !res.new_master ? '+1 leaf for today’s timing ' + icon('leaf') + '' : ''}</p>`}
         ${chartSvg(set, timings)}
         <div class="sf-marks"><button type="button" data-again>Again</button><button type="button" class="primary" data-x>Done</button></div>
       </div>`;

@@ -230,7 +230,7 @@ function drawMilestones(panel, me, roles, longest) {
       <img src="${esc(m.img)}" alt="" width="96" height="96" loading="lazy">
       <span class="ms-name">${esc(m.label)}</span>
       ${m.word ? `<span class="ms-word">${esc(m.word)}</span>` : ''}
-      <span class="muted small">${m.earned ? '' : '🔒 '}${esc(when)}</span>
+      <span class="muted small">${m.earned ? '' : '' + icon('lock') + ' '}${esc(when)}</span>
       ${n >= 0 ? `<span class="ms-on" aria-hidden="true">${n + 1}</span><span class="ms-onlabel">On my card</span>` : ''}`;
     return canPick(m)
       ? `<li class="ms-item earned pickable${n >= 0 ? ' on' : ''}"><button type="button" class="ms-pick" data-key="${m.key}" aria-pressed="${n >= 0}"

@@ -6,6 +6,7 @@ import { esc } from './ui.js';
 import { rankOf, RANK_LABEL, OFFICE_ROLES, roleLabel, BADGE_FILE } from './labels.js';
 import { cardBadges } from './milestones.js';
 import { sceneSvg, stagesFor, stageOf } from './tree.js';
+import { icon } from './icons.js';
 
 export const initials = (p) => (p.nickname || p.full_name).trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
 
@@ -26,7 +27,7 @@ export function cardHtml(p, { url = null, badge = {}, tree = null, isMe = false,
   const posName = (r) => (OFFICE_ROLES.includes(r) ? roleLabel(r) : RANK_LABEL[r]);
   const treeName = tree ? stagesFor(tree.hub)[stageOf(tree.points)].name : '';
   // Years at CARE: under the garden (or under the photo when there's no garden).
-  const yearsHtml = `<p class="muted small tm-years">${p.years == null ? '' : p.years < 1 ? 'New to CARE 🌱' : `${p.years} year${p.years > 1 ? 's' : ''} at CARE`}</p>`;
+  const yearsHtml = `<p class="muted small tm-years">${p.years == null ? '' : p.years < 1 ? 'New to CARE ' + icon('leaf') + '' : `${p.years} year${p.years > 1 ? 's' : ''} at CARE`}</p>`;
   return `<li class="tm-card${isMe ? ' is-me' : ''}${tree ? '' : ' no-tree'}">
     <div class="tm-main">
     <div class="tm-left">

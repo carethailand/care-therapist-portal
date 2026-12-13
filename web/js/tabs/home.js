@@ -70,7 +70,7 @@ export async function render(panel, { me, roles, visible = [], canAdmin = false 
             <ol class="level-track" aria-label="Journey progress">
               ${levels.map(([k, label], i) => `<li class="${i < idx ? 'done' : i === idx ? 'current' : ''}" title="${esc(label)}"${i === idx ? ' aria-current="step"' : ''}><span class="sr-only">${esc(label)}</span></li>`).join('')}
             </ol>
-            <p class="muted small">${idx < levels.length - 1 ? `Next: ${esc(levels[idx + 1][1])}` : 'You have reached the top of the journey 🌿'}</p>` : ''}
+            <p class="muted small">${idx < levels.length - 1 ? `Next: ${esc(levels[idx + 1][1])}` : 'You have reached the top of the journey ' + icon('leaf') + ''}</p>` : ''}
           <div class="ms-row" id="home-ms" hidden></div>
           <a class="text-link" href="#/journey">See my journey ${icon('arrow-right')}</a>
         </article>
@@ -164,7 +164,7 @@ async function drawSpecialSat(el, me) {
     const [holidays, reqs] = await Promise.all([l.loadHolidays(), l.loadMyMonthLeave(me.id, today)]);
     const due = l.specialSatDue(holidays, reqs, today);
     if (!due) return;
-    el.innerHTML = `<p class="level-kicker">Special Sat 🎉</p>
+    el.innerHTML = `<p class="level-kicker">Special Sat ${icon('confetti')}</p>
       <h2>${due.left === 1 ? 'You have a free day off' : `You have ${due.left} free days off`} to use by ${esc(fmtDate(due.by))}</h2>
       <p>${due.sats.map((h) => `${esc(h.label)} falls on Saturday ${esc(fmtDate(h.day))}`).join('; ')}. Pick your day in the leave form (type “Special Sat”). It doesn’t use any other leave.</p>
       <a class="btn-clay" href="#/leave">Request my Special Sat ${icon('arrow-right')}</a>`;
@@ -209,7 +209,7 @@ async function drawTraining(el, me) {
 
   el.innerHTML = enr.status === 'passed'
     ? `<p class="level-kicker">Training</p><h2>${esc(prog?.title ?? 'Training')}</h2>
-       <p>Completed 🎓 Well done.</p>
+       <p>Completed ${icon('school')} Well done.</p>
        <a class="btn-clay" href="#/training">View certificate ${icon('arrow-right')}</a>`
     : `<p class="level-kicker">Training</p><h2>${esc(prog?.title ?? 'Training')}</h2>
        <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><span style="width:${pct}%"></span></div>

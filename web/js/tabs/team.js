@@ -10,6 +10,7 @@ import { ART_CREDIT, STICKERS, stickerSrc } from '../stickers.js';
 import { sendMessage } from '../connect-data.js';
 import { trees as loadTrees } from '../learning-data.js';
 import { cardHtml, wireAbout } from '../team-card.js';
+import { icon } from '../icons.js';
 
 // Groups, in page order. Office staff without a clinical rank go under Admin & HR.
 const GROUPS = [
@@ -49,8 +50,8 @@ export async function render(panel, ctx) {
   const card = (p) => {
     const isMe = p.id === ctx.me.id;
     const btns = [
-      canKudos ? `<button type="button" class="small-btn" data-kudos="${esc(p.id)}">💌 Give kudos</button>` : '',
-      canGive && badgeOf[p.id] ? `<button type="button" class="small-btn" data-give="${esc(p.id)}">🎖️ Give a badge</button>` : '',
+      canKudos ? `<button type="button" class="small-btn" data-kudos="${esc(p.id)}">${icon('message-heart')} Give kudos</button>` : '',
+      canGive && badgeOf[p.id] ? `<button type="button" class="small-btn" data-give="${esc(p.id)}">${icon('award')} Give a badge</button>` : '',
     ].filter(Boolean).join(' ');
     const give = !isMe && btns ? `<p class="tm-edit-link tm-actions">${btns}</p>` : '';
     return cardHtml(p, {
@@ -77,8 +78,8 @@ export async function render(panel, ctx) {
     let dlg = panel.querySelector('#tm-kudos');
     if (!dlg) { dlg = document.createElement('dialog'); dlg.id = 'tm-kudos'; dlg.className = 'dlg'; panel.append(dlg); }
     dlg.innerHTML = `<form class="lh-form od-form" method="dialog">
-      <h2>💌 Kudos for ${esc(name)}</h2>
-      <fieldset class="sticker-pick"><legend>🎨 Add a sticker <span class="muted small">(optional)</span></legend>
+      <h2>${icon('message-heart')} Kudos for ${esc(name)}</h2>
+      <fieldset class="sticker-pick"><legend>${icon('palette')} Add a sticker <span class="muted small">(optional)</span></legend>
         <p class="sticker-hint">Tap a picture to add it to your thank-you. A web address pasted into the message will not turn into a picture.</p>
         <label class="stk none"><input type="radio" name="sticker" value="" checked><span>No sticker</span></label>
         ${STICKERS.map((st) => `<label class="stk" title="${esc(st.label)}"><input type="radio" name="sticker" value="${esc(st.key)}"><img src="${stickerSrc(st.key)}" alt="${esc(st.label)}" width="256" height="256" loading="lazy"></label>`).join('')}
@@ -109,7 +110,7 @@ export async function render(panel, ctx) {
       try {
         await sendMessage({ kind: 'thanks', topic: 'team', sendTo: 'person', recipient: p.id, body,
           anonymous: form.anon.checked, kudos: board, kudosTo: '', sticker: form.sticker.value || null });
-        form.innerHTML = `<h2>💌 Sent!</h2><p>${board ? `${esc(name)} has your kudos. It goes on the CARE board once an admin has read it.` : `${esc(name)} will find your kudos in CARE Connect.`}</p>
+        form.innerHTML = `<h2>${icon('message-heart')} Sent!</h2><p>${board ? `${esc(name)} has your kudos. It goes on the CARE board once an admin has read it.` : `${esc(name)} will find your kudos in CARE Connect.`}</p>
           <div class="dlg-actions"><button type="button" class="primary" data-close>Close</button></div>`;
         form.querySelector('[data-close]').addEventListener('click', () => dlg.close());
       } catch (e) { say(e.message); btn.disabled = false; }

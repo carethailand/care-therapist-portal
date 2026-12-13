@@ -8,6 +8,7 @@ import {
 } from './pet-data.js';
 import { makeScene } from './pet-scene.js';
 import { esc } from './ui.js';
+import { icon } from './icons.js';
 
 const SIZE = { S: 'Small', M: 'Medium', B: 'Big' };
 const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -88,9 +89,9 @@ export async function mountPet(box, { onError } = {}) {
     <p class="pet-msg muted small" data-msg aria-live="polite"></p>
     <div class="pet-actions">
       <button type="button" class="small-btn primary" data-treat>🐟 Treat · 1 ♥︎</button>
-      <button type="button" class="small-btn" data-shop>🎁 Room gifts</button>
-      <button type="button" class="small-btn" data-tricks>✨ Tricks</button>
-      <button type="button" class="small-btn" data-admin hidden>⚙️ Pet settings</button>
+      <button type="button" class="small-btn" data-shop>${icon('gift')} Room gifts</button>
+      <button type="button" class="small-btn" data-tricks>${icon('sparkles')} Tricks</button>
+      <button type="button" class="small-btn" data-admin hidden>${icon('settings')} Pet settings</button>
     </div>
     <p class="pet-info muted small"><span data-treats></span><span data-chips></span></p>
     <p class="muted small pet-how">Everyone starts with 3 hearts. Send a kudos to earn 2 more (the person it's for gets 1). Hearts arrive each Monday. Only you see your hearts.</p>
@@ -224,7 +225,7 @@ export async function mountPet(box, { onError } = {}) {
       <span class="pet-item-act">${status}</span></li>`;
   }
   function openShop() {
-    dlg.innerHTML = `<h2>🎁 Room gifts</h2>
+    dlg.innerHTML = `<h2>${icon('gift')} Room gifts</h2>
       <p class="muted small">Gifts for the fireplace room. Each one can be given once, and stays in the room for everyone. You have <strong>${st.my_hearts ?? 0} ♥︎</strong>.</p>
       <ul class="pet-list">${(st.gifts || []).map(giftRow).join('')}</ul>
       <div class="dlg-actions"><button type="button" data-close>Close</button></div>`;
@@ -238,7 +239,7 @@ export async function mountPet(box, { onError } = {}) {
     const enough = (st.my_hearts ?? 0) >= g.price;
     dlg.innerHTML = `<h2>Give the ${esc(g.name.toLowerCase())}?</h2>
       <p>${g.price} hearts. It goes to: ${esc(g.spot)}. You have ${st.my_hearts ?? 0} hearts.</p>
-      ${enough ? '' : `<p class="small">⚠️ Not enough hearts yet: you need ${g.price}. Send a kudos to earn 2 (they arrive each Monday).</p>`}
+      ${enough ? '' : `<p class="small">${icon('alert-triangle')} Not enough hearts yet: you need ${g.price}. Send a kudos to earn 2 (they arrive each Monday).</p>`}
       <label class="check"><input type="checkbox" data-show checked> <span>Show my name on this gift</span></label>
       <div class="dlg-actions"><button type="button" class="primary" data-ok ${enough ? '' : 'disabled'}>Give it · ${g.price} ♥︎</button><button type="button" data-back>Back</button></div>
       <p class="error small" data-err></p>`;
@@ -267,7 +268,7 @@ export async function mountPet(box, { onError } = {}) {
         <span class="pet-item-act">${t.learned ? `<button type="button" class="small-btn" data-show-trick="${esc(t.key)}">Show me</button>`
           : `<button type="button" class="small-btn primary" data-chip="${esc(t.key)}">Chip in 1 ♥︎</button>`}</span></li>`;
     }).join('');
-    dlg.innerHTML = `<h2>✨ Tricks</h2>
+    dlg.innerHTML = `<h2>${icon('sparkles')} Tricks</h2>
       <p class="muted small">The team chips in hearts together. When a trick is paid for, the pet knows it for good: tap its thing in the scene to see it. Nobody's name is shown. You have <strong>${st.my_hearts ?? 0} ♥︎</strong>.</p>
       <ul class="pet-list">${rows}</ul>
       <p class="error small" data-err></p>
@@ -323,13 +324,13 @@ export async function mountPet(box, { onError } = {}) {
   $('[data-admin]').addEventListener('click', () => openAdmin());
   function openAdmin() {
     const bought = (st.gifts || []).filter((g) => g.bought);
-    dlg.innerHTML = `<h2>⚙️ Pet settings</h2>
+    dlg.innerHTML = `<h2>${icon('settings')} Pet settings</h2>
       <p class="muted small">Only Admin and the Portal manager see this.</p>
       <form data-name-form class="pet-form"><label>The pet's name
         <input name="name" maxlength="30" value="${esc(st.pet?.name || '')}" placeholder="Leave empty for “Our team pet”"></label>
         <button type="submit" class="small-btn primary">Save name</button></form>
       <h3>Bath time</h3>
-      <p>${st.pet?.bath_today ? 'The pet had a bath today. ✨' : '<button type="button" class="small-btn" data-bath>🛁 Give a bath today</button>'}</p>
+      <p>${st.pet?.bath_today ? 'The pet had a bath today. ✨' : '<button type="button" class="small-btn" data-bath>' + icon('bath') + ' Give a bath today</button>'}</p>
       ${decorHtml()}
       <h3>🎆 New Year</h3>
       <p class="muted small">Fireworks and a “Happy New Year” banner come up by themselves from ${NY_FROM} December to ${NY_TO} January, then go away. Nothing to do.</p>

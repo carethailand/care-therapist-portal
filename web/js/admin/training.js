@@ -8,6 +8,7 @@ import {
 } from '../training-data.js';
 import { esc } from '../ui.js';
 import { READING_KINDS, readingsOf, moduleLabel } from '../readings.js';
+import { icon } from '../icons.js';
 
 const KINDS = { canva: '🎨 Canva', document: '📄 Document (read in the Portal)', pdf: '📄 PDF link', video: '▶️ Video', link: '🔗 Link', other: '📎 Other' };
 // Canva links the Portal can show inside itself (see tabs/training.js).
@@ -57,7 +58,7 @@ async function drawTabSwitch() {
     const m = await loadModule('training');
     if (!m) { el.innerHTML = ''; return; }
     el.innerHTML = `<p>${m.enabled
-      ? '✅ The <strong>Training</strong> tab is <strong>visible</strong> to staff and applicants.'
+      ? '' + icon('circle-check','ok') + ' The <strong>Training</strong> tab is <strong>visible</strong> to staff and applicants.'
       : '🙈 The <strong>Training</strong> tab is <strong>hidden</strong> from staff (only admins can see it). Switch it on when the lessons and questions are ready.'}
       <button type="button" class="small-btn" id="tc-toggle">${m.enabled ? 'Hide from staff' : 'Show to staff'}</button></p>`;
     el.querySelector('#tc-toggle').addEventListener('click', async (ev) => {
@@ -79,7 +80,7 @@ function drawBody() {
     body.innerHTML = `<section class="card"><p class="muted">${esc(prog.title)} isn't built yet. It comes after ABAT.</p></section>`;
     return;
   }
-  body.innerHTML = `<section class="card"><h3>⚙️ Course settings</h3>
+  body.innerHTML = `<section class="card"><h3>${icon('settings')} Course settings</h3>
       <form class="course-settings person-form">
         <div class="grid2">
           <label>Course name <input name="title" required value="${esc(prog.title)}"></label>
@@ -162,7 +163,7 @@ function drawLearn(step, el) {
       <li>
         <div class="grow"><strong>${esc(it.title)}</strong> <span class="muted small">${esc(KINDS[it.kind] ?? it.kind)}</span>
           ${it.kind === 'document' ? `<div class="muted small">${it.body ? `${it.body.length.toLocaleString()} characters of text` : '<span class="error">No text yet</span>'}</div>`
-            : it.url ? `<div class="muted small ellipsis">${esc(it.url)}</div>${it.kind === 'canva' && !EMBEDDABLE.test(it.url) ? '<div class="error small">⚠️ This Canva link opens in a new tab, where it can be copied. Use the full link that starts with https://www.canva.com/design/ (Share → Copy link, with "Anyone with the link" set to Can view).</div>' : ''}`
+            : it.url ? `<div class="muted small ellipsis">${esc(it.url)}</div>${it.kind === 'canva' && !EMBEDDABLE.test(it.url) ? '<div class="error small">' + icon('alert-triangle') + ' This Canva link opens in a new tab, where it can be copied. Use the full link that starts with https://www.canva.com/design/ (Share → Copy link, with "Anyone with the link" set to Can view).</div>' : ''}`
             : '<div class="error small">No link yet (trainees see "Link coming soon")</div>'}
           ${it.note ? `<div class="small">${esc(it.note)}</div>` : ''}
           ${step.program_key === 'abat' && step.kind === 'learn' && it.kind !== 'document' ? readingsEditHtml(it) : ''}</div>
@@ -421,7 +422,7 @@ function questionDialog(step, q) {
             <div class="opt-row">
               <input type="${type === 'mcq' ? 'radio' : 'checkbox'}" name="right" value="${i}"${right.has(i) ? ' checked' : ''} aria-label="Correct">
               <input name="opt" value="${esc(o)}" placeholder="Option ${i + 1}">
-              <button type="button" class="small-btn" data-rm="${i}"${options.length <= 2 ? ' disabled' : ''} aria-label="Remove option">✕</button>
+              <button type="button" class="small-btn" data-rm="${i}"${options.length <= 2 ? ' disabled' : ''} aria-label="Remove option">${icon('x')}</button>
             </div>`).join('')}
           <button type="button" class="small-btn" data-addopt>+ Add option</button>
         </fieldset>

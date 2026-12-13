@@ -320,7 +320,7 @@ function drawWrite(kind = null) {
       <label data-person hidden>Who is it for?
         <select name="recipient"><option value="">Choose a person…</option>${others.map((p) => `<option value="${esc(p.id)}">${esc(p.nickname ? `${p.nickname} (${p.full_name})` : p.full_name)}</option>`).join('')}</select></label>
       <p class="muted small" data-tohint></p>
-      <fieldset class="sticker-pick" data-stickers hidden><legend>🎨 Add a sticker <span class="muted small">(optional)</span></legend>
+      <fieldset class="sticker-pick" data-stickers hidden><legend>${icon('palette')} Add a sticker <span class="muted small">(optional)</span></legend>
         <p class="sticker-hint">Tap a picture to add it to your thank-you. A web address pasted into the message will not turn into a picture.</p>
         <label class="stk none"><input type="radio" name="sticker" value="" checked><span>No sticker</span></label>
         ${STICKERS.map((st) => `<label class="stk" title="${esc(st.label)}"><input type="radio" name="sticker" value="${esc(st.key)}"><img src="${stickerSrc(st.key)}" alt="${esc(st.label)}" width="256" height="256" loading="lazy"></label>`).join('')}
@@ -522,7 +522,7 @@ function convoHtml(m, replies, viewer) {
     </article>
     ${replies.map((r) => `
       <article class="od-reply ${r.author_kind === 'team' ? 'from-team' : 'from-sender'}${r.internal ? ' internal' : ''}">
-        <p class="muted small">${r.internal ? '🔒 Internal note · ' : ''}${esc(r.author_kind === 'team' ? (r.author || 'CARE team') : (viewer === 'sender' ? 'You' : (r.author || 'Sender')))} · ${esc(r.author_kind === 'sender' && m.anonymous ? fmtDate(bkkDate(r.created_at)) : when(r.created_at))}</p>
+        <p class="muted small">${r.internal ? '' + icon('lock') + ' Internal note · ' : ''}${esc(r.author_kind === 'team' ? (r.author || 'CARE team') : (viewer === 'sender' ? 'You' : (r.author || 'Sender')))} · ${esc(r.author_kind === 'sender' && m.anonymous ? fmtDate(bkkDate(r.created_at)) : when(r.created_at))}</p>
         <p class="od-body">${esc(r.body)}</p>
       </article>`).join('') || '<p class="muted small">No replies yet.</p>'}`;
 }
