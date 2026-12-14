@@ -1399,19 +1399,28 @@ a.lh-tool:hover { border-color: var(--line-strong); background: var(--surface-ra
 }
 
 /* Leave balances: summary tiles that fill the row (P8u) */
-.balances { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
-.bal { padding: 14px 16px; border-radius: 16px; display: grid; gap: 4px; align-content: start; }
+/* One row on tablets and computers (6 tiles for a Junior, 7 with Special Sat); phones keep 3 per row. */
+.balances { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; container-type: inline-size; }
+.bal { padding: 12px 14px; border-radius: 16px; display: grid; gap: 4px; align-content: start; min-width: 0; }
 .bal-top { display: grid; gap: 2px; }
-.bal-code { font-family: var(--font-serif); font-size: 1.6rem; letter-spacing: .02em; color: var(--accent); font-weight: 500; line-height: 1; }
+.bal-code { font-family: var(--font-serif); font-size: 1.45rem; letter-spacing: .02em; color: var(--accent); font-weight: 500; line-height: 1; }
 .bal-num { white-space: nowrap; margin-top: 6px !important; }
-.bal-num strong { font-size: 1.5rem; font-weight: 600; }
+.bal-num strong { font-size: 1.35rem; font-weight: 600; }
 .bal-num span { font-size: .85rem; color: var(--muted); }
 .bal-label { font-family: inherit; font-size: .8rem; color: var(--muted); margin: 0 !important; line-height: 1.3; }
 .bal .progress { margin: 8px 0 0; height: 6px; }
-.bal .small { font-size: .72rem; }
-@media (min-width: 561px) and (max-width: 1000px) { .balances { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-@media (max-width: 560px) {
-  .balances { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.bal .small { font-size: .72rem; overflow-wrap: anywhere; }
+/* When the row gets narrow, drop the word "left" and tighten the tiles so all of them still fit in one line. */
+@container (max-width: 980px) {
+  .bal { padding: 10px 10px; }
+  .bal-left { display: none; }
+  .bal-code { font-size: 1.25rem; }
+  .bal-num strong { font-size: 1.15rem; }
+  .bal-num span { font-size: .78rem; }
+  .bal-label { font-size: .72rem; }
+}
+@media (max-width: 699px) {
+  .balances { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
   .bal-left { display: none; }
   .bal { padding: 10px 11px; }
   .bal-code { font-size: 1.25rem; }
