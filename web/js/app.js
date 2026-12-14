@@ -230,6 +230,7 @@ async function enterApp(user) {
   await Promise.race([Promise.all([loadFestival(), loadBadgeArt()]), new Promise((r) => setTimeout(r, 1500))]);   // Portal 085 + 086: never holds sign-in for long
   route();
   checkDot(true);
+  checkSvDot(true);
 }
 
 // ---------------------------------------------------------------------------
@@ -252,16 +253,35 @@ async function checkDot(force = false) {
   setDot(!onConnect && (n?.board > 0 || n?.inbox > 0), n);
 }
 function setDot(on, n = {}) {
-  const a = document.querySelector('#tabs a[data-key="connect"]');
+  const what = [n.board ? 'new on the CARE board' : '', n.inbox ? 'new in your inbox' : ''].filter(Boolean).join(' and ');
+  setTabDot('connect', on, `Something ${what}`);
+}
+function setTabDot(key, on, text) {
+  const a = document.querySelector(`#tabs a[data-key="${key}"]`);
   if (!a) return;
   a.querySelector('.tab-dot')?.remove();
   if (!on) return;
-  const what = [n.board ? 'new on the CARE board' : '', n.inbox ? 'new in your inbox' : ''].filter(Boolean).join(' and ');
-  a.insertAdjacentHTML('beforeend', `<span class="tab-dot" role="img" aria-label="Something ${what}" title="Something ${what}"></span>`);
+  a.insertAdjacentHTML('beforeend', `<span class="tab-dot" role="img" aria-label="${esc(text)}" title="${esc(text)}"></span>`);
 }
+// The red dot on the Supervision tab (Portal 088): QCD scores waiting for the person to
+// press Accept. It stays until they do (opening the tab does not clear it).
+let svDotAt = 0;
+async function checkSvDot(force = false) {
+  if (!state.me || !state.visible.some((m) => m.key === 'supervision')) return;
+  if (!force && Date.now() - svDotAt < 60000) return;
+  svDotAt = Date.now();
+  let n = 0;
+  try {
+    const { data, error } = await supa.rpc('sv_accept_count');
+    if (error) return;   // not on Portal 088 yet: no dot
+    n = Number(data) || 0;
+  } catch { return; }
+  setTabDot('supervision', n > 0, `${n} QCD score${n === 1 ? '' : 's'} waiting for you to accept`);
+}
+window.addEventListener('sv-accept-changed', () => checkSvDot(true));
 window.addEventListener('connect-seen', () => setDot(false));
-window.addEventListener('hashchange', () => checkDot());
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkDot(); });
+window.addEventListener('hashchange', () => { checkDot(); checkSvDot(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { checkDot(); checkSvDot(); } });
 
 // ---------------------------------------------------------------------------
 // Tabs

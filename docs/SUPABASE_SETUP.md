@@ -977,3 +977,15 @@ Run `supabase/migrations/20261120005800_care_board.sql` after Step 57, then publ
 - **Who changes it:** Admin and the Portal manager only (checked in the database): ⚙️ Admin → Training content → ABAT → Course modules → under a module, **Readings** → **+ Add reading**, **Edit**, **Remove**.
 - **The PDFs are not stored in the Portal or on GitHub** (journal copyright). Upload each to CARE's Google Drive, set "anyone with the link can view", and paste the share link into the reading.
 - **The old single "Required & Recommended Readings" document** is removed by this migration (its text stays in the private ABAT course setup file) because the same list now sits under each module.
+
+## Step 88 — QCD scores: "Accept" + red dot on Supervision (added 2026-12-14)
+
+1. **Run** `supabase/migrations/20261214008800_qcd_accept.sql` (after 087). The last line shows one row: on a first run **`before_accept_existed`** = all your old QCD sessions, **`waiting_now`** = 0. Safe to run again (the old sessions are marked only the first time).
+2. **Run** `supabase/checks/rls_check.sql`: it must return no rows.
+3. **Publish** the app (Q73). Before step 1 the app keeps working; there is just no dot and no Accept button.
+
+- **Who gets it:** everyone who is given QCD sessions (Junior, Senior, QCD). A **red dot** shows on their Supervision tab until they open each new session and press **Accept**. Opening the tab does **not** clear it. If a session is from an earlier year, it is listed at the top of My supervision under "Waiting for you to accept".
+- **Who sees the status:** QCD, supervisors and Admin (the people who already see the sessions): "Waiting to accept" on the session, "Accepted by [name] on [date]" inside it, and "N to accept" next to the person in the team list.
+- **Old scores:** everything recorded before this step is marked "Recorded before the Accept step existed" and needs nothing from anyone.
+- **If a score is edited later,** the acceptance is cleared and the person accepts the changed score again.
+- **Only the scored person** can accept their own session (checked in the database).

@@ -3,6 +3,7 @@
 //   Team ............. QCD / supervisors / admin: everyone's QCD summary, record a
 //                      session (QCD + supervisors), and edit the checklist
 //                      (supervisors + admin). Two QCDs in a row below 2.5 = "PIP suggested".
+// Portal 088: the scored person presses Accept on each new session (red dot on the tab until then).
 // Scores are worked out again in the database; this page only shows them.
 // Case codes only (3 letters), never a child's name. No files.
 import { supa } from '../supabase.js';
@@ -23,6 +24,8 @@ const api = {
     p_level: r.level, p_scores: r.scores, p_notes: r.notes, p_tallies: r.tallies || null,
   }).then(must),
   remove: (id) => supa.rpc('sv_record_delete', { p_id: id }).then(must),
+  accept: (id) => supa.rpc('sv_record_accept', { p_id: id }).then(must),                       // Portal 088
+  waiting: () => supa.rpc('sv_records_waiting').then(must),
   reflection: (who, yr) => supa.rpc('sv_reflection_get', { p_who: who, p_year: yr }).then(must),
   saveReflection: (yr, answers, submit) => supa.rpc('sv_reflection_save', { p_year: yr, p_answers: answers, p_submit: submit }).then(must),
   adminGet: (who, yr) => supa.rpc('sv_admin_eval_get', { p_who: who, p_year: yr }).then(must),
@@ -189,13 +192,19 @@ async function drawMine() {
   const qbox = box.querySelector('#sv-myqcd');
   let list = [];
   try { list = await api.records(ctx.me.id, year); } catch (e) { qbox.innerHTML = `<p class="error">${esc(e.message)}</p>`; return; }
-  qbox.innerHTML = `<section class="card">
+  let waiting = [];                       // sessions (any year) waiting for my Accept; empty before Portal 088
+  try { waiting = await api.waiting(); } catch { waiting = []; }
+  qbox.innerHTML = `${waiting.length ? `<section class="card sv-accept-card">
+      <h2>${icon('help-circle')} Waiting for you to accept <span class="chip warn">${waiting.length}</span></h2>
+      <p class="muted small">Open each session, read the scores and notes, then press <strong>Accept</strong>. The red dot on the Supervision tab goes away when you have accepted them all.</p>
+      <div id="sv-waiting">${sessionList(waiting)}</div>
+    </section>` : ''}<section class="card">
       <h2>My QCD sessions <span class="chip">${list.length}</span></h2>
       <p class="muted small">Scored 0–3 by a QCD or supervisor during a session (the schedule is in the timesheet). Tap a session to see every item and the notes.</p>
       ${list.length ? `${await resultsHtml(list)}<h3 class="sv-listhead">Sessions</h3>${sessionList(list)}` : `<p class="muted">No QCD sessions in ${year} yet.</p>`}
     </section>`;
   wireResults(qbox);
-  wireSessions(qbox, list, { who: ctx.me, readOnly: true });
+  wireSessions(qbox, [...waiting, ...list], { who: ctx.me, readOnly: true });
 }
 
 // ---------------------------------------------------------------------------
@@ -325,12 +334,16 @@ function wireResults(root) {
   }
 }
 
+// Portal 088: true only when the database tells us this session still waits for the person's Accept.
+const notAccepted = (r) => 'accepted_at' in r && !r.accepted_at;
+
 function sessionList(list) {
   return `<ul class="sv-list">${list.map((r) => `
     <li><button type="button" class="sv-row" data-rec="${esc(r.id)}">
       <span><strong>${esc(fmtDate(r.held_on))}</strong>${r.case_code ? ` · case ${esc(r.case_code)}` : ''}
         <span class="muted small"> · ${esc(LEVEL[r.level] || r.level)} · by ${esc(r.recorder || 'someone')}</span></span>
       <span class="sv-total${Number(r.total) < LOW ? ' low' : ''}">${outOf(r.total)}</span>
+      ${notAccepted(r) ? `<span class="chip warn sv-wait">Waiting to accept</span>` : ''}
     </button></li>`).join('')}</ul>`;
 }
 
@@ -374,6 +387,7 @@ async function drawTeam() {
         <span class="muted small">${p.sessions ? `${p.sessions} QCD${p.sessions === 1 ? '' : 's'} in ${year}` : `No QCD in ${year}`}${p.last_on ? ` · last ${esc(fmtDate(p.last_on))}` : ''}</span>
         <span class="sv-total${p.last_total != null && Number(p.last_total) < LOW ? ' low' : ''}">${outOf(p.last_total)}</span>
         ${p.flag ? `<span class="chip warn sv-flag">PIP suggested</span>` : ''}
+        ${p.waiting > 0 ? `<span class="chip warn sv-wait">${p.waiting} to accept</span>` : ''}
       </button></li>`;
     box.querySelector('#sv-people').innerHTML = shown.length
       ? RANK_GROUPS.map(([k, label]) => {
@@ -423,11 +437,26 @@ function liveScore(body, level, scores) {
   return { sec, total: tn ? tot / tn : null };
 }
 
+// Portal 088: who accepted it and when. The scored person sees the Accept request; QCD,
+// supervisors and Admin see the same status on each session.
+function acceptHtml(r, who) {
+  if (!('accepted_at' in r)) return '';
+  if (!r.accepted_at) {
+    return who.id === ctx.me.id
+      ? `<p class="sv-alert">${icon('help-circle')} Please read the scores and notes above, then press <strong>Accept</strong>.</p>`
+      : `<p class="sv-alert">${icon('help-circle')} Waiting for ${esc(nameOf(who))} to read and accept this session.</p>`;
+  }
+  return r.accepted_legacy
+    ? '<p class="muted small">Recorded before the Accept step existed.</p>'
+    : `<p class="muted small">${icon('check')} Accepted by ${esc(who.id === ctx.me.id ? 'you' : nameOf(who))} on ${esc(fmtDate(new Date(r.accepted_at).toLocaleDateString('en-CA', { timeZone: 'Asia/Bangkok' })))}</p>`;
+}
+
 async function viewDialog(r, { who, readOnly }) {
   const body = await bodyOf(r.form_version);
   const mineToEdit = !readOnly && (r.recorded_by === ctx.me.id || has('supervisor'));
   const canDel = !readOnly && (r.recorded_by === ctx.me.id || has('admin', 'supervisor'));
   const label = (v) => (v === 'na' ? 'N/A' : v == null ? '—' : String(v));
+  const ownToAccept = who.id === ctx.me.id && notAccepted(r);
   const d = openDlg(`<div class="lh-form">
     <h2>${esc(nameOf(who))} · QCD ${esc(fmtDate(r.held_on))}</h2>
     <p class="muted small">${r.case_code ? `Case ${esc(r.case_code)} · ` : ''}${esc(LEVEL[r.level] || r.level)} level · by ${esc(r.recorder || 'someone')}</p>
@@ -436,13 +465,21 @@ async function viewDialog(r, { who, readOnly }) {
         <span class="sv-total small">${fmtScore(r.sections?.[s.key])}</span></summary>
       <ul class="sv-items">${s.items.map((i) => `<li><span>${esc(i.text)}${r.tallies?.[i.key]?.n ? ` <span class="muted small">(${r.tallies[i.key].c}/${r.tallies[i.key].n})</span>` : ''}</span><b class="sv-score s${esc(String(r.scores?.[i.key] ?? ''))}">${esc(label(r.scores?.[i.key]))}</b></li>`).join('')}</ul></details>`).join('')}
     ${(body.notes || []).map((n) => (r.notes?.[n.key] ? `<p class="sv-note"><strong>${esc(n.label)}</strong><br>${esc(r.notes[n.key])}</p>` : '')).join('')}
+    ${acceptHtml(r, who)}
     <div class="dlg-actions">
+      ${ownToAccept ? `<button type="button" class="primary" data-accept>${icon('check')} Accept</button>` : ''}
       ${mineToEdit ? '<button type="button" class="primary" data-edit>Edit</button>' : ''}
       <button type="button" data-back>${readOnly ? 'Close' : 'Back'}</button>
       ${canDel ? '<span class="spacer"></span><button type="button" class="small-btn" data-del>Remove</button>' : ''}
     </div></div>`, true);
   d.querySelector('[data-back]').addEventListener('click', () => (readOnly ? closeDlg() : personDialog(who)));
   d.querySelector('[data-edit]')?.addEventListener('click', () => recordDialog(who, r));
+  d.querySelector('[data-accept]')?.addEventListener('click', async (e) => {
+    e.target.closest('button').disabled = true;
+    try { await api.accept(r.id); } catch (err) { alert(err.message); e.target.closest('button').disabled = false; return; }
+    window.dispatchEvent(new CustomEvent('sv-accept-changed'));     // clears the red dot on the tab
+    if (readOnly) { closeDlg(); drawMine(); } else { personDialog(who); }
+  });
   d.querySelector('[data-del]')?.addEventListener('click', async () => {
     if (!confirm('Remove this QCD session? This can’t be undone.')) return;
     try { await api.remove(r.id); await drawTeam(); personDialog(who); } catch (e) { alert(e.message); }
