@@ -88,7 +88,7 @@ export async function mountPet(box, { onError } = {}) {
     </div>
     <p class="pet-msg muted small" data-msg aria-live="polite"></p>
     <div class="pet-actions">
-      <button type="button" class="small-btn primary" data-treat>🐟 Treat · 1 ♥︎</button>
+      <button type="button" class="small-btn primary" data-treat>🐟 Treat · free</button>
       <button type="button" class="small-btn" data-shop>${icon('gift')} Room gifts</button>
       <button type="button" class="small-btn" data-tricks>${icon('sparkles')} Tricks</button>
       <button type="button" class="small-btn" data-admin hidden>${icon('settings')} Pet settings</button>
@@ -202,7 +202,6 @@ export async function mountPet(box, { onError } = {}) {
   $('[data-treat]').addEventListener('click', async (e) => {
     if (env.t === 'night') { say('Treats are for daytime. The pet is napping.'); return; }
     if ((st.treats_left ?? 0) < 1) { say('No treats left today. Come back tomorrow!'); return; }
-    if ((st.my_hearts ?? 0) < 1) { say('You need 1 heart for a treat. Send a thank-you, idea or concern to earn hearts (they arrive each Monday).'); return; }
     e.target.disabled = true;
     try { await giveTreat(); } catch (err) { say(err.message); e.target.disabled = false; return; }
     const c = catWhere();

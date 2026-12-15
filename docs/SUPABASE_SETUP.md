@@ -883,7 +883,7 @@ Run `supabase/migrations/20261120005800_care_board.sql` after Step 57, then publ
 
 - **Who sees it:** everyone signed in. **Who controls it:** Admin + Portal manager (name the pet, put room gifts out or away, bath time, prices).
 - **Hearts:** a posted kudos gives the sender 2 and the person it's for 1 (named and anonymous kudos). They arrive once a week, each Monday (Thailand time), counting kudos from the week this step was first run. Only your own total is stored and only you can see it.
-- **Spending:** room gifts (Small 3, Medium 8, Big 15; each given once; the giver's name shows only if they tick it), tricks (30 hearts each, the team chips in, no names), treats (1 heart, 2 a day for the whole team, no name).
+- **Spending:** room gifts (Small 3, Medium 8, Big 15; each given once; the giver's name shows only if they tick it), tricks (30 hearts each, the team chips in, no names), treats (free since Step 90; 2 a day for the whole team, no name).
 
 ## Step 81 — Team pet: 3 starter hearts + catch-up for older kudos (added 2026-12-06)
 
@@ -1001,3 +1001,11 @@ Run `supabase/migrations/20261120005800_care_board.sql` after Step 57, then publ
 - **When:** in the Monday batch, as before.
 - **Catch-up (once, "from the start"):** this step also gives hearts for everything **before** the "hearts counted until" time under the new rules: private or declined thank-yous to a person and ideas / concerns the team replied to, from the very first message. Thank-yous already posted on the board are not counted twice. It runs once (the last line says **catch-up 089: done**); running the file again adds nothing. Those hearts show on the pet page straight away (the catch-up is not a Monday batch); everything after that time comes in the Monday batch.
 - **Privacy:** anonymous senders earn through the same locked link; only wallet totals are stored and only you see your own (SAFEGUARDS 12 updated).
+
+## Step 90 — Team pet: treats are free (added 2026-12-15)
+
+1. **Run** `supabase/migrations/20261215009000_pet_free_treats.sql` (after 089). The last line must say **false** (the treat no longer spends hearts). Safe to run again.
+2. **Run** `supabase/checks/rls_check.sql`: it must return no rows.
+3. **Publish** the app (Q75: the button says "Treat · free").
+
+- **What changed:** a treat costs **no hearts**. Anyone can give one. The limit stays: **2 treats a day for the whole team** (Thailand days), no name shown. Room gifts and tricks still cost hearts.
