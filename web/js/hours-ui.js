@@ -104,7 +104,7 @@ export async function drawTeamHours(el, { year, canEditYears = false, note = '' 
   el.innerHTML = `<section class="card">
     <h2>Direct hours <span class="chip">${year}</span></h2>
     ${note ? `<p class="muted small">${esc(note)}</p>` : ''}
-    <p class="muted small">Direct = Therapy + Shadow + Clinic (supervisors: Therapy + Shadow). All hours = All direct + All supervision. Months saved for ${year}: ${yearUploads.length ? yearUploads.map((u) => esc(monthLabel(u.month, true).split(' ')[0])).join(', ') : 'none yet'}.</p>
+    <p class="muted small">Direct hours = time with children (therapy, school shadow, clinic). For supervisors, clinic time counts as supervision instead. All hours = direct + supervision. Months saved for ${year}: ${yearUploads.length ? yearUploads.map((u) => esc(monthLabel(u.month, true).split(' ')[0])).join(', ') : 'none yet'}.</p>
     <div class="reg-tools"><input type="search" id="hr-q" placeholder="Search a name" aria-label="Search a name"></div>
     <div class="table-wrap tb-scroll scrollbox sb-l"><table class="team-table">
       <thead><tr><th>Name</th><th>${year} direct h</th><th>${year} supervision h</th><th>All direct h</th><th>All supervision h</th><th>All hours</th><th>${year} QCD h</th><th>Last month</th></tr></thead>
