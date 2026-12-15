@@ -133,7 +133,7 @@ export async function drawHoursDashboard(el) {
 
     <section class="card dv-card">
       <h2>Therapists each year</h2>
-      <p class="muted small">People with hours in that year, split by who is still at CARE today and who has since left.</p>
+      <p class="muted small">People with hours in that year. “Have since left” = has hours in an earlier year but none in the latest year (or is marked as left in the Portal).</p>
       <div class="dv-legend"><span><i style="background:var(--dv-now)"></i>Still at CARE</span><span><i style="background:var(--dv-left)"></i>Have since left</span></div>
       ${columns(years.map((y) => ({ label: String(y.year), tip: `${lbl(y)}: ${y.people} people (${y.people_now} still here, ${y.people_left} left)`, parts: [{ v: y.people_now, c: 'var(--dv-now)' }, { v: y.people_left, c: 'var(--dv-left)' }] })), pMax)}
       ${tableOf(['Year', 'People', 'Still at CARE', 'Have since left', 'Average hours per person'], years.map((y) => [lbl(y), String(y.people), String(y.people_now), String(y.people_left), y.people ? fmtH(y.direct / y.people, 0) : '–']))}
