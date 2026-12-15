@@ -2417,3 +2417,8 @@ h2 > .ico:first-child, h3 > .ico:first-child { color: var(--accent); }
 .dv-table { margin-top: 10px; font-size: .9rem; }
 .dv-table summary { cursor: pointer; color: var(--accent); }
 @media (max-width: 520px) { .dv-chart { grid-template-columns: 34px 1fr; } .dv-x span { font-size: .62rem; } }
+
+.dv-band { position: absolute; top: 0; bottom: 0; background: color-mix(in srgb, var(--care-yellow) 16%, transparent); border-radius: 6px; pointer-events: auto; }
+.dv-band span { position: absolute; top: 3px; left: 0; right: 0; text-align: center; font-size: .68rem; color: var(--muted); }
+.dv-events { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; font-size: .82rem; color: var(--muted); }
+.dv-events b { color: var(--text); font-weight: 600; }

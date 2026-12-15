@@ -9,6 +9,20 @@ const HOURS_PER_YEAR = 8760;
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 // Top of the axis: four even steps, each a "round" number (1, 2, 3, 4, 5, 6, 8 or 10 x a power of ten).
+// Big situations outside CARE that can change the hours (public facts, shown as shaded years on the yearly charts).
+// Edit this list to add or correct one. Plain wording, no private data.
+const EVENTS = [
+  { from: 2020, to: 2021, label: 'COVID-19', note: '2020–2021: COVID-19 lockdowns in Thailand. Schools and clinics were closed or limited, so shadow and clinic hours fell.' },
+  { from: 2022, to: 2022, label: 'Reopening', note: '2022: schools and clinics came back on site step by step, with some COVID waves still interrupting sessions.' },
+];
+const bandsHtml = (labels) => EVENTS.map((e) => {
+  const i0 = labels.findIndex((l) => Number(l) >= e.from);
+  let i1 = -1; labels.forEach((l, i) => { if (Number(l) <= e.to && Number(l) >= e.from) i1 = i; });
+  if (i0 < 0 || i1 < i0) return '';
+  const N = labels.length;
+  return `<div class="dv-band" style="left:${(i0 / N) * 100}%;width:${((i1 - i0 + 1) / N) * 100}%" title="${esc(e.note)}"><span>${esc(e.label)}</span></div>`;
+}).join('');
+
 const niceMax = (v) => {
   if (!(v > 0)) return 4;
   const raw = v / 4;
@@ -29,7 +43,7 @@ function frame(max, inner, xLabels, { cls = '' } = {}) {
 
 // Stacked columns. cols: [{label, tip, parts:[{v, c}]}]
 function columns(cols, max, opts = {}) {
-  const inner = `<div class="dv-cols">${cols.map((c) => `<div class="dv-col${c.soft ? ' soft' : ''}" title="${esc(c.tip)}">
+  const inner = bandsHtml(cols.map((c) => c.label)) + `<div class="dv-cols">${cols.map((c) => `<div class="dv-col${c.soft ? ' soft' : ''}" title="${esc(c.tip)}">
       ${c.parts.filter((p) => p.v > 0).map((p) => `<i style="height:${(p.v / max) * 100}%;background:${p.c}"></i>`).join('')}</div>`).join('')}</div>`;
   return frame(max, inner, cols.map((c) => c.label), opts);
 }
@@ -44,7 +58,7 @@ function area(points, max, dashLast) {
   const solidEnd = dashLast ? last - 1 : last;
   const line = seg(0, solidEnd);
   const fill = `${line} L${X(solidEnd)},200 L${X(0)},200 Z`;
-  const inner = `<svg class="dv-area" viewBox="0 0 600 200" preserveAspectRatio="none" aria-hidden="true">
+  const inner = bandsHtml(points.map((p) => p.label)) + `<svg class="dv-area" viewBox="0 0 600 200" preserveAspectRatio="none" aria-hidden="true">
       <path d="${fill}" class="dv-fill"/><path d="${line}" class="dv-line"/>
       ${dashLast ? `<path d="M${X(last - 1)},${Y(points[last - 1].v)} L${X(last)},${Y(points[last].v)}" class="dv-line dash"/>` : ''}</svg>
     ${points.map((p, i) => `<span class="dv-dot${dashLast && i === last ? ' open' : ''}" style="left:${((i + 0.5) / N) * 100}%;bottom:${(p.v / max) * 100}%" title="${esc(p.tip)}"></span>`).join('')}`;
@@ -132,6 +146,7 @@ export async function drawHoursDashboard(el) {
       <p class="muted small">“Each year” = the hours in that year alone; “Adding up” = all hours so far. All billable hours per year: therapists’ Therapy, Shadow and Clinic, plus supervisors’ own Therapy, Shadow, Overlap, Clinic and Supervision. They add up on top of each other, as CARE bills them. QCD hours are free to families and are not counted. ${years[0].year}–${Math.max(...years.filter((y) => y.months_saved === 0).map((y) => y.year), 0) || years[0].year} are one total per person; school shadow is counted with 1:1 therapy. “Each year” shows finished years only: this year so far is in the big number and in “Adding up”.</p>
       <div class="seg" role="tablist" id="dv-gmode"><button type="button" role="tab" data-m="each" aria-selected="true">Each year</button><button type="button" role="tab" data-m="sum" aria-selected="false">Adding up</button></div>
       <div id="dv-growth">${growth('each')}</div>
+      <ul class="dv-events">${EVENTS.filter((e) => years.some((y) => y.year >= e.from && y.year <= e.to)).map((e) => `<li><b>${esc(e.label)}</b> ${esc(e.note)}</li>`).join('')}</ul>
       ${tableOf(['Year', 'All hours', 'of which direct', 'of which supervision', 'People'], years.map((y) => [lbl(y), fmtH(y.bill, 0), fmtH(y.direct, 0), y.supervision ? fmtH(y.supervision, 0) : '–', String(y.people)]))}
     </section>
 
