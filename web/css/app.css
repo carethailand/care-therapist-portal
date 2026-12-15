@@ -2438,3 +2438,13 @@ h2 > .ico:first-child, h3 > .ico:first-child { color: var(--accent); }
   .scrollbox { max-height: min(var(--sb-h, 420px), 58vh); }
   .sb-badges { --sb-h: 300px; }
 }
+
+/* Tables: header row stays put, rows scroll up and down on desktop only (Q82) */
+@media (min-width: 641px) {
+  .tb-scroll { overflow: auto; }
+  .tb-scroll th { position: sticky; top: 0; z-index: 1; background: var(--surface); box-shadow: 0 1px 0 var(--line-strong, var(--line)); }
+}
+@media (max-width: 640px) {
+  .tb-scroll.scrollbox { max-height: none; overflow-y: visible; }
+  .tb-scroll + .sb-hint { display: none !important; }
+}

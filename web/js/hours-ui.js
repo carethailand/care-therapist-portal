@@ -104,7 +104,7 @@ export async function drawTeamHours(el, { year, canEditYears = false, note = '' 
     ${note ? `<p class="muted small">${esc(note)}</p>` : ''}
     <p class="muted small">Direct = Therapy + Shadow + Clinic (supervisors: Therapy + Shadow). Months saved for ${year}: ${yearUploads.length ? yearUploads.map((u) => esc(monthLabel(u.month, true).split(' ')[0])).join(', ') : 'none yet'}.</p>
     <div class="reg-tools"><input type="search" id="hr-q" placeholder="Search a name" aria-label="Search a name"></div>
-    <div class="table-wrap"><table class="team-table">
+    <div class="table-wrap tb-scroll scrollbox sb-l"><table class="team-table">
       <thead><tr><th>Name</th><th>${year} direct h</th><th>All direct h</th><th>${year} supervision h</th><th>${year} QCD h</th><th>Last month</th></tr></thead>
       <tbody id="hr-team-body"></tbody></table></div>
   </section>`;

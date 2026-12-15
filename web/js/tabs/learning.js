@@ -653,7 +653,7 @@ async function drawTeam(body) {
     </section>
     <section class="card">
       <h2>People</h2>
-      <div class="table-wrap"><table class="lh-table">
+      <div class="table-wrap tb-scroll scrollbox sb-l"><table class="lh-table">
         <thead><tr><th>Name</th><th>Tree / field</th><th>Points</th><th>Leaves</th><th>Logs</th><th>Waiting</th><th>Last study</th><th></th></tr></thead>
         <tbody>${list.map((p) => `<tr>
           <td>${esc(p.nickname || p.full_name)}${p.hub === 'admin' ? ' <span class="chip">Admin team</span>' : ''}</td>

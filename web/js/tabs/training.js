@@ -1428,7 +1428,7 @@ async function drawRegister(body) {
       <button type="button" class="small-btn" id="reg-xlsx">${icon('file-text')} Save as Excel</button>
     </div>
     <p class="muted small" id="reg-count"></p>
-    <div class="table-wrap"><table class="team-table">
+    <div class="table-wrap tb-scroll scrollbox sb-l"><table class="team-table">
       <thead><tr><th>Name</th><th>Course</th><th>Certificate no.</th><th>Dates of attendance</th><th>Hours</th><th></th></tr></thead>
       <tbody id="reg-rows"></tbody>
     </table></div>`;

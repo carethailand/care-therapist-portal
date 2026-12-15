@@ -504,7 +504,7 @@ async function drawTeam() {
     <section class="card">
       <h2>Annual leave allowances ${year}</h2>
       <p class="muted small">Set each person's annual leave (AL) for ${year}. It depends on how long they've worked at CARE.</p>
-      <div class="table-wrap"><table class="team-table">
+      <div class="table-wrap tb-scroll scrollbox sb-l"><table class="team-table">
         <thead><tr><th>Person</th><th>Joined</th><th>AL days</th><th>Carried over</th><th>AL used</th><th></th></tr></thead>
         <tbody>${staff.map((p) => {
           const ent = data.entitlements.find((e) => e.therapist_id === p.id);

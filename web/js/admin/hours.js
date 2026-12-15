@@ -182,7 +182,7 @@ async function drawAbat(box) {
     <section class="card">
       <h2>People on the ABAT track</h2>
       <p class="muted small">Candidates (before certification) and certified ABATs. Each month needs 20–140 direct hours and supervision of at least 5%, by one of their contracted supervisors. Hours count from the start date.</p>
-      ${onTrack.length ? `<div class="table-wrap"><table class="team-table"><thead><tr><th>Name</th><th>Track</th><th>From</th><th>Contracted supervisors</th><th></th></tr></thead><tbody>
+      ${onTrack.length ? `<div class="table-wrap tb-scroll scrollbox sb-l"><table class="team-table"><thead><tr><th>Name</th><th>Track</th><th>From</th><th>Contracted supervisors</th><th></th></tr></thead><tbody>
         ${onTrack.map((p) => `<tr>
           <td><button type="button" class="linklike" data-months="${esc(p.id)}">${esc(nameOf(p))}</button></td>
           <td><select data-kind="${esc(p.id)}"><option value="candidate"${p.kind === 'candidate' ? ' selected' : ''}>Candidate</option><option value="certified"${p.kind === 'certified' ? ' selected' : ''}>Certified ABAT</option></select></td>
