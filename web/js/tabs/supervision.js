@@ -338,7 +338,7 @@ function wireResults(root) {
 const notAccepted = (r) => 'accepted_at' in r && !r.accepted_at;
 
 function sessionList(list) {
-  return `<ul class="sv-list">${list.map((r) => `
+  return `<ul class="sv-list scrollbox sb-m" aria-label="Sessions">${list.map((r) => `
     <li><button type="button" class="sv-row" data-rec="${esc(r.id)}">
       <span><strong>${esc(fmtDate(r.held_on))}</strong>${r.case_code ? ` · case ${esc(r.case_code)}` : ''}
         <span class="muted small"> · ${esc(LEVEL[r.level] || r.level)} · by ${esc(r.recorder || 'someone')}</span></span>

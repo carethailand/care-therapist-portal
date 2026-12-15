@@ -280,7 +280,7 @@ function drawStart(body) {
 
 function reflList(list, { team = false } = {}) {
   if (!list.length) return `<p class="muted">${team ? 'Nothing waiting. ' + icon('confetti') + '' : 'No study sessions yet. Log your first one!'}</p>`;
-  return `<ul class="lh-refl">${list.map((r) => {
+  return `<ul class="lh-refl scrollbox sb-m" aria-label="Study sessions">${list.map((r) => {
     const t = topicOf(r.topic_code);
     return `<li>
       <details>

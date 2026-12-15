@@ -2422,3 +2422,19 @@ h2 > .ico:first-child, h3 > .ico:first-child { color: var(--accent); }
 .dv-band span { position: absolute; top: 3px; left: 0; right: 0; text-align: center; font-size: .68rem; color: var(--muted); }
 .dv-events { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; font-size: .82rem; color: var(--muted); }
 .dv-events b { color: var(--text); font-weight: 600; }
+
+/* ---------- Long lists scroll inside their card (Q81) ---------- */
+.sb-wrap { position: relative; }
+.scrollbox { overflow-y: auto; overscroll-behavior: auto; scrollbar-width: thin; max-height: var(--sb-h, 420px); padding-right: 4px; }
+.scrollbox:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 8px; }
+.sb-s { --sb-h: 360px; } .sb-m { --sb-h: 420px; } .sb-l { --sb-h: 520px; } .sb-badges { --sb-h: 330px; }
+.sb-wrap.more > .scrollbox { padding-bottom: 26px;
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 30px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 30px), transparent); }
+.sb-hint { display: none; position: absolute; left: 50%; bottom: 4px; transform: translateX(-50%); pointer-events: none;
+  font-size: .72rem; color: var(--muted); background: var(--surface-raised, var(--surface)); border: 1px solid var(--line-strong, var(--line));
+  border-radius: 999px; padding: 2px 10px; white-space: nowrap; }
+.sb-wrap.more > .sb-hint { display: block; }
+@media (max-width: 600px) {
+  .scrollbox { max-height: min(var(--sb-h, 420px), 58vh); }
+  .sb-badges { --sb-h: 300px; }
+}

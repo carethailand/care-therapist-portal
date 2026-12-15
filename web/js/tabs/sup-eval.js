@@ -181,7 +181,7 @@ async function historyDialog(p, box) {
       <div class="se-past-add"><select data-past-kind aria-label="Type">${KINDS.map((k) => `<option value="${k}">${esc(KIND[k])}</option>`).join('')}</select>
         <input type="date" data-past-on max="${esc(todayLocal())}" aria-label="Date"><button type="button" class="small-btn" data-past-add>${icon('plus')} Add</button></div>
       <p class="error" data-smsg hidden></p></div><h3>In the Portal</h3>` : ''}
-    ${list.length ? `<ul class="se-hist">${list.map((x) => `<li><button type="button" data-id="${esc(x.id)}">
+    ${list.length ? `<ul class="se-hist scrollbox sb-s" aria-label="History">${list.map((x) => `<li><button type="button" data-id="${esc(x.id)}">
         <span><b>${esc(KIND[x.kind])}</b> · ${esc(dayText(x.eval_on))}${x.period ? ` <span class="muted small">(${esc(x.period)})</span>` : ''}</span>
         <span>${x.weighted != null ? `<b>${num(x.weighted)}</b> ${esc(x.band || '')}` : ''}
           ${stateChip(x)}</span></button></li>`).join('')}</ul>`
@@ -462,7 +462,7 @@ export async function drawMySup(box, e) {
   box.innerHTML = `<section class="card">
     <h2>My evaluations <span class="chip">${list.length}</span></h2>
     <p class="muted small">${icon('lock')} Your supervisor evaluations. Only you and your evaluator can read them. They show here once your evaluator shares them.</p>
-    ${list.length ? `<ul class="se-hist">${list.map((x) => `<li><button type="button" data-id="${esc(x.id)}">
+    ${list.length ? `<ul class="se-hist scrollbox sb-s" aria-label="History">${list.map((x) => `<li><button type="button" data-id="${esc(x.id)}">
         <span><b>${esc(KIND[x.kind])}</b> · ${esc(dayText(x.eval_on))}</span>
         <span>${x.weighted != null ? `<b>${num(x.weighted)}</b> ${esc(x.band || '')}` : ''} ${x.signed_at ? '<span class="chip ok">Signed</span>' : '<span class="chip warn">Please read and sign</span>'}</span></button></li>`).join('')}</ul>`
       : '<p class="muted">No evaluations shared with you yet.</p>'}

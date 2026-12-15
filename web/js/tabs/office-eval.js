@@ -69,7 +69,7 @@ export async function drawOfficeTeam(box, e) {
       <button type="button" class="small-btn" data-forms>${icon('settings')} Edit checklists</button>
       <button type="button" class="small-btn" data-paper>${icon('plus')} Someone without a login</button></div>
     <p class="muted small">${icon('lock')} Only you (the GM) score these. Each person sees theirs after you share it. Scores: ${esc(SCALE_TEXT)}.</p>
-    ${list.length ? `<ul class="se-hist">${list.map((p, i) => `<li><button type="button" data-i="${i}">
+    ${list.length ? `<ul class="se-hist scrollbox sb-s" aria-label="History">${list.map((p, i) => `<li><button type="button" data-i="${i}">
         <span><b>${esc(p.name)}</b>${p.paper ? ' <span class="muted small">(no login)</span>' : ''}${p.form_title ? ` · <span class="muted">${esc(p.form_title)}</span>` : ''}</span>
         <span>${p.average != null && p.finished_at ? `<b>${num(p.average)}</b><span class="muted small"> / 3</span> ` : ''}${p.viewers ? `<span class="chip" title="Extra people who can see it">${icon('users')} ${p.viewers}</span> ` : ''}${stateChip(p)}</span>
       </button></li>`).join('')}</ul>` : '<p class="muted">No office staff found. Office staff are people whose only roles are Admin, HR or Portal manager.</p>'}
@@ -390,10 +390,10 @@ export async function drawMyOffice(box, e) {
   box.innerHTML = `<section class="card">
     ${own.length ? `<h2>My yearly evaluation</h2>
       <p class="muted small">${icon('lock')} Your job evaluation from the GM. It shows here once the GM shares it.</p>
-      <ul class="se-hist">${own.map(li).join('')}</ul>` : ''}
+      <ul class="se-hist scrollbox sb-s" aria-label="History">${own.map(li).join('')}</ul>` : ''}
     ${others.length ? `<h2>Office evaluations shared with you</h2>
       <p class="muted small">${icon('lock')} The GM chose you to see these. Please keep them private.</p>
-      <ul class="se-hist">${others.map(li).join('')}</ul>` : ''}
+      <ul class="se-hist scrollbox sb-s" aria-label="History">${others.map(li).join('')}</ul>` : ''}
   </section>`;
   box.querySelectorAll('[data-id]').forEach((b) => b.addEventListener('click', async () => {
     let rec;

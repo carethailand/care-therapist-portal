@@ -184,7 +184,7 @@ async function drawMine() {
     </section>
     <section class="card">
       <h2>My requests</h2>
-      ${mine.requests.length ? `<ul class="lv-list">${mine.requests.map((r) => requestRow(r, { mine: true })).join('')}</ul>`
+      ${mine.requests.length ? `<ul class="lv-list scrollbox sb-m" aria-label="My leave requests">${mine.requests.map((r) => requestRow(r, { mine: true })).join('')}</ul>`
         : `<p class="muted">No leave requested for ${year} yet.</p>`}
     </section>`;
   box.querySelector('[data-act="new"]').addEventListener('click', () => requestDialog(bal));
@@ -499,7 +499,7 @@ async function drawTeam() {
           <option value="all"${teamFilter === 'all' ? ' selected' : ''}>All ${year}</option>
         </select>
       </div>
-      ${shown.length ? `<ul class="lv-list">${shown.map((r) => requestRow(r, { people, team: true })).join('')}</ul>` : '<p class="muted">Nothing here.</p>'}
+      ${shown.length ? `<ul class="lv-list scrollbox sb-l" aria-label="Leave requests">${shown.map((r) => requestRow(r, { people, team: true })).join('')}</ul>` : '<p class="muted">Nothing here.</p>'}
     </section>
     <section class="card">
       <h2>Annual leave allowances ${year}</h2>

@@ -707,7 +707,7 @@ function stepHtml(step, enr, n = 1, state = 'todo') {
         <ol class="chapters">${topics.map((t, i) => `<li class="${covered.has(i + 1) ? 'done' : ''}"><span class="ch-num">${covered.has(i + 1) ? icon('check') : i + 1}</span><span>${esc(t)}</span></li>`).join('')}</ol>` : ''}
       ${myAssignments(step, enr, topics)}
       ${mySchedule(step, enr, topics)}
-      ${log.length ? `<h4 class="ch-h">Hours logged</h4><ul class="hours-list">${log.map((h) => sessionLine(h, topics)).join('')}</ul>`
+      ${log.length ? `<h4 class="ch-h">Hours logged</h4><ul class="hours-list scrollbox sb-s" aria-label="Hours logged">${log.map((h) => sessionLine(h, topics)).join('')}</ul>`
         : '<p class="muted small">Your hours appear here after each session.</p>'}`, status);
   }
 
@@ -1509,7 +1509,7 @@ async function drawTeam(programKey) {
   rows.sort((a, b) => (order[a.status] ?? 9) - (order[b.status] ?? 9) || nameOf(a.therapist_id).localeCompare(nameOf(b.therapist_id)));
 
   body.innerHTML = `${tools ? `<p class="row-actions">${tools}</p>` : ''}
-    ${rows.length ? `<ul class="tr-list">${rows.map((e) => {
+    ${rows.length ? `<ul class="tr-list scrollbox sb-l" aria-label="Enrolments">${rows.map((e) => {
       const p = people.find((x) => x.id === e.therapist_id);
       const name = nameOf(e.therapist_id);
       const states = steps.map((s) => (stepDoneFor(s, e, td) ? 'done' : 'todo'));
@@ -1739,7 +1739,7 @@ function hoursDialog(programKey, step, enrs, nameOf, data, single = false) {
   dlg.innerHTML = `
     <form method="dialog" class="person-form">
       <h2>${single ? `Training hours · ${esc(nameOf(enrs[0].therapist_id))}` : 'Log a group session'}</h2>
-      ${single ? (log.length ? `<ul class="hours-list">${log.map((h) => sessionLine(h, topics, ` <button type="button" class="link small" data-del="${esc(h.id)}">Remove</button>`)).join('')}</ul>`
+      ${single ? (log.length ? `<ul class="hours-list scrollbox sb-s" aria-label="Hours logged">${log.map((h) => sessionLine(h, topics, ` <button type="button" class="link small" data-del="${esc(h.id)}">Remove</button>`)).join('')}</ul>`
         : '<p class="muted small">No sessions yet.</p>') : ''}
       ${canAdd ? `
       <div class="grid2">

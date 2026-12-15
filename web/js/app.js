@@ -10,6 +10,7 @@ import * as theme from './theme.js';
 import { applyRemembered, loadFestival, clearOnSignOut } from './festival.js';
 import { loadBadgeArt, clearBadgeArt } from './badge-art.js';
 import './dialog-close.js';
+import './scrollbox.js';
 
 // Fixed page frame (Q43): tab content scrolls inside #page-scroll. If a browser
 // still has an older index.html without it, build it here.

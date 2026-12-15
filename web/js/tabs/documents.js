@@ -90,7 +90,7 @@ async function draw() {
         <button type="button" role="tab" data-f="todo" aria-selected="${filter === 'todo'}">To sign${todo.length ? ` (${todo.length})` : ''}</button>
         <button type="button" role="tab" data-f="mine" aria-selected="${filter === 'mine'}">Mine</button>
         <button type="button" role="tab" data-f="all" aria-selected="${filter === 'all'}">All I can see</button></div>` : ''}
-      ${shown.length ? `<ul class="rf-list">${shown.map((r) => `<li><button type="button" data-open="${esc(r.id)}">
+      ${shown.length ? `<ul class="rf-list scrollbox sb-m" aria-label="Reports">${shown.map((r) => `<li><button type="button" data-open="${esc(r.id)}">
           <span><b>${esc(r.occurred_on ? fmtDate(r.occurred_on) : 'No date yet')}</b> · case ${esc(r.case_code || '—')} · ${r.for_whom === 'client' ? 'Client' : 'Therapist'}
             ${r.reporter_id !== me ? `<span class="muted small">· by ${esc(r.reporter)}</span>` : ''}<br>
             <span class="muted small">${esc([...(r.symptoms || []).map(symLabel), ...(r.body_areas || []).slice(0, 2).map(areaLabel)].join(' · ') || 'Not filled in yet')}</span></span>

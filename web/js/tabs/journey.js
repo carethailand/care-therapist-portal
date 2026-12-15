@@ -10,6 +10,7 @@ import { directory, setProfile, photoUrls, squarePhoto, uploadPhoto, removePhoto
 import { trees as loadTrees } from '../learning-data.js';
 import { cardHtml, wireAbout } from '../team-card.js';
 import { drawHoursSummary } from '../hours-ui.js';
+import { scrollBox } from '../scrollbox.js';
 
 const ABOUT_MAX = 280;
 // My card's data while on this page: { row, url, badge, tree, picked, chosen }
@@ -69,7 +70,7 @@ export async function render(panel, { me, roles = [], menuTabs = [] }) {
   try {
     const events = await loadJourney(me.id);
     list.innerHTML = events.length
-      ? `<ol>${events.map(eventItem).join('')}</ol>`
+      ? `<ol class="scrollbox sb-s" aria-label="Timeline">${events.map(eventItem).join('')}</ol>`
       : '<p class="muted">Nothing recorded yet.</p>';
   } catch (e) {
     list.innerHTML = `<p class="error">Could not load your timeline: ${esc(e.message)}</p>`;
@@ -213,12 +214,15 @@ function drawPreview(panel) {
 // (up to 5, in the order tapped); locked ones say how to unlock them.
 function drawMilestones(panel, me, roles, longest) {
   const el = panel.querySelector('#ms-card .ms-grid');
-  const list = milestones(me, roles, longest, ach);
+  // Earned badges first, locked ones below (each group keeps its own order).
+  const list = milestones(me, roles, longest, ach)
+    .map((m, i) => [m, i]).sort((a, b) => (b[0].earned ? 1 : 0) - (a[0].earned ? 1 : 0) || a[1] - b[1]).map(([m]) => m);
+  const keepAt = el.querySelector('.ms-list')?.scrollTop || 0;   // stay where you scrolled after a tap
   const today = todayLocal();
   const canPick = (m) => mc && m.earned && mc.allowed.includes(m.key);
   const info = panel.querySelector('#ms-pickinfo');
   if (info) info.textContent = mc ? `Tap an earned badge to show it on your team card · ${mc.picked.length}/${SHOW_MAX}` : '';
-  el.innerHTML = `<ul class="ms-list">${list.map((m) => {
+  el.innerHTML = `<ul class="ms-list scrollbox sb-badges" aria-label="My badges">${list.map((m) => {
     const when = m.earned
       ? m.about ? m.about                                 // hand-given badges: what it means
       : (m.key === 'longest' || m.key === 'newest' ? 'Held now' : m.lockText ? 'Earned' : m.on && m.on <= today ? `Earned ${fmtDate(m.on)}` : 'Earned')
@@ -238,6 +242,8 @@ function drawMilestones(panel, me, roles, longest) {
       : `<li class="ms-item${m.earned ? ' earned' : ' locked'}">${inner}</li>`;
   }).join('')}</ul>
   <p class="msg small" id="ms-msg" role="status" hidden></p>`;
+  const box = scrollBox(el.querySelector('.ms-list'), 'My badges');
+  if (keepAt) box.scrollTop = keepAt;
   for (const b of el.querySelectorAll('.ms-pick')) b.addEventListener('click', async () => {
     const k = b.dataset.key;
     const msg = el.querySelector('#ms-msg');
