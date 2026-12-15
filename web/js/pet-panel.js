@@ -94,7 +94,7 @@ export async function mountPet(box, { onError } = {}) {
       <button type="button" class="small-btn" data-admin hidden>${icon('settings')} Pet settings</button>
     </div>
     <p class="pet-info muted small"><span data-treats></span><span data-chips></span></p>
-    <p class="muted small pet-how">Everyone starts with 3 hearts. Send a kudos to earn 2 more (the person it's for gets 1). Hearts arrive each Monday. Only you see your hearts.</p>
+    <p class="muted small pet-how">Everyone starts with 3 hearts. Send a thank-you to earn 2 (the person it's for gets 1, posted or private). An idea or concern the team has answered earns you 3 (up to 3 a week). Hearts arrive each Monday. Only you see your hearts.</p>
     <p class="credit">Designed by <a href="https://www.freepik.com" target="_blank" rel="noopener">Freepik</a></p>
     <dialog class="dlg pet-dlg" data-dlg></dialog>`;
   const $ = (s) => box.querySelector(s);
@@ -202,7 +202,7 @@ export async function mountPet(box, { onError } = {}) {
   $('[data-treat]').addEventListener('click', async (e) => {
     if (env.t === 'night') { say('Treats are for daytime. The pet is napping.'); return; }
     if ((st.treats_left ?? 0) < 1) { say('No treats left today. Come back tomorrow!'); return; }
-    if ((st.my_hearts ?? 0) < 1) { say('You need 1 heart for a treat. Send a kudos to earn 2 (they arrive each Monday).'); return; }
+    if ((st.my_hearts ?? 0) < 1) { say('You need 1 heart for a treat. Send a thank-you, idea or concern to earn hearts (they arrive each Monday).'); return; }
     e.target.disabled = true;
     try { await giveTreat(); } catch (err) { say(err.message); e.target.disabled = false; return; }
     const c = catWhere();
@@ -239,7 +239,7 @@ export async function mountPet(box, { onError } = {}) {
     const enough = (st.my_hearts ?? 0) >= g.price;
     dlg.innerHTML = `<h2>Give the ${esc(g.name.toLowerCase())}?</h2>
       <p>${g.price} hearts. It goes to: ${esc(g.spot)}. You have ${st.my_hearts ?? 0} hearts.</p>
-      ${enough ? '' : `<p class="small">${icon('alert-triangle')} Not enough hearts yet: you need ${g.price}. Send a kudos to earn 2 (they arrive each Monday).</p>`}
+      ${enough ? '' : `<p class="small">${icon('alert-triangle')} Not enough hearts yet: you need ${g.price}. Send a thank-you, idea or concern to earn hearts (they arrive each Monday).</p>`}
       <label class="check"><input type="checkbox" data-show checked> <span>Show my name on this gift</span></label>
       <div class="dlg-actions"><button type="button" class="primary" data-ok ${enough ? '' : 'disabled'}>Give it · ${g.price} ♥︎</button><button type="button" data-back>Back</button></div>
       <p class="error small" data-err></p>`;
