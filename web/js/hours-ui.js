@@ -93,19 +93,21 @@ export async function drawTeamHours(el, { year, canEditYears = false, note = '' 
     el.querySelector('#hr-team-body').innerHTML = list.length ? list.map((r) => `<tr data-id="${esc(r.id)}">
       <td><button type="button" class="linklike" data-open="${esc(r.id)}">${esc(nameOf(r))}</button></td>
       <td>${r.year_direct ? fmtH(r.year_direct) : '<span class="muted">–</span>'}</td>
-      <td>${r.lifetime ? fmtH(r.lifetime) : '<span class="muted">–</span>'}</td>
       <td>${r.year_supervision ? fmtH(r.year_supervision) : '<span class="muted">–</span>'}</td>
+      <td>${r.lifetime ? fmtH(r.lifetime) : '<span class="muted">–</span>'}</td>
+      <td>${r.lifetime_supervision ? fmtH(r.lifetime_supervision) : '<span class="muted">–</span>'}</td>
+      <td><b>${(Number(r.lifetime) || 0) + (Number(r.lifetime_supervision) || 0) ? fmtH((Number(r.lifetime) || 0) + (Number(r.lifetime_supervision) || 0)) : '<span class="muted">–</span>'}</b></td>
       <td>${r.year_qcd ? fmtH(r.year_qcd) : '<span class="muted">–</span>'}</td>
       <td>${r.last_month ? esc(monthLabel(r.last_month, true)) : '<span class="muted">–</span>'}</td></tr>`).join('')
-      : '<tr><td colspan="6" class="muted">No one matches.</td></tr>';
+      : '<tr><td colspan="8" class="muted">No one matches.</td></tr>';
   };
   el.innerHTML = `<section class="card">
     <h2>Direct hours <span class="chip">${year}</span></h2>
     ${note ? `<p class="muted small">${esc(note)}</p>` : ''}
-    <p class="muted small">Direct = Therapy + Shadow + Clinic (supervisors: Therapy + Shadow). Months saved for ${year}: ${yearUploads.length ? yearUploads.map((u) => esc(monthLabel(u.month, true).split(' ')[0])).join(', ') : 'none yet'}.</p>
+    <p class="muted small">Direct = Therapy + Shadow + Clinic (supervisors: Therapy + Shadow). All hours = All direct + All supervision. Months saved for ${year}: ${yearUploads.length ? yearUploads.map((u) => esc(monthLabel(u.month, true).split(' ')[0])).join(', ') : 'none yet'}.</p>
     <div class="reg-tools"><input type="search" id="hr-q" placeholder="Search a name" aria-label="Search a name"></div>
     <div class="table-wrap tb-scroll scrollbox sb-l"><table class="team-table">
-      <thead><tr><th>Name</th><th>${year} direct h</th><th>All direct h</th><th>${year} supervision h</th><th>${year} QCD h</th><th>Last month</th></tr></thead>
+      <thead><tr><th>Name</th><th>${year} direct h</th><th>${year} supervision h</th><th>All direct h</th><th>All supervision h</th><th>All hours</th><th>${year} QCD h</th><th>Last month</th></tr></thead>
       <tbody id="hr-team-body"></tbody></table></div>
   </section>`;
   draw();
