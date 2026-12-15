@@ -1009,3 +1009,16 @@ Run `supabase/migrations/20261120005800_care_board.sql` after Step 57, then publ
 3. **Publish** the app (Q75: the button says "Treat · free").
 
 - **What changed:** a treat costs **no hearts**. Anyone can give one. The limit stays: **2 treats a day for the whole team** (Thailand days), no name shown. Room gifts and tricks still cost hearts.
+
+## Step 91 — Team pet: hearts for Admin / HR who mark an idea or concern Resolved (added 2026-12-15)
+
+1. **Run** `supabase/migrations/20261215009100_pet_hearts_solved.sql` (after 090). The last two lines must say **false** (the app can't read the "paid" mark) and **true** (Resolved pays hearts). Safe to run again.
+2. **Run** `supabase/checks/rls_check.sql`: it must return no rows.
+3. **Publish** the app (Q76: a short note and a thank-you line in the CARE Connect reply window).
+
+- **Who earns:** **Admin and HR** (the people who answer the Admin inbox). The Portal manager, supervisors, QCD and seniors do not earn this.
+- **What earns:** an **idea** or **concern** set to **Resolved** after the team has **replied** (a reply the sender can see, not an internal note). Problems, questions and thank-yous earn nothing this way.
+- **How much:** **3 hearts, straight away** (not the Monday batch). No weekly limit.
+- **Once only:** each message pays one time. Re-opening it and marking it Resolved again earns nothing more. Messages that were already Resolved before this step earn nothing (nobody recorded who resolved them).
+- **Not your own:** if you sent the message yourself, marking it Resolved earns nothing.
+- **Privacy:** the hearts go to the person who clicked Resolved, never the sender. Only a yes/no mark and wallet totals are stored; you see only your own hearts (SAFEGUARDS 12 updated).

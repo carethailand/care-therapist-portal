@@ -548,7 +548,9 @@ async function openThread(m, viewer) {
       ${answering ? `<div class="grid2">
           <label>Status <select name="status">${Object.entries(STATUS).map(([k, [l]]) => `<option value="${k}"${m.status === k ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
           ${viewer === 'team' ? `<label>Looked after by <select name="assigned"><option value="">Nobody yet</option>${teamPeople.map((p) => `<option value="${esc(p.id)}"${m.assigned_to === p.id ? ' selected' : ''}>${esc(p.nickname || p.full_name)}</option>`).join('')}</select></label>` : ''}
-        </div>` : ''}
+        </div>
+        ${viewer === 'team' && has('admin', 'hr') && (m.kind === 'idea' || m.kind === 'concern') && m.status !== 'resolved'
+          ? `<p class="muted small">${icon('heart-handshake')} Reply first, then set the status to Resolved: you earn 3 hearts for the team pet. Each message pays once.</p>` : ''}` : ''}
       ${viewer === 'recipient' && !m.forwarded_at ? '<p><button type="button" class="link" data-act="forward">Pass this to the Admin team</button> <span class="muted small">if it needs action or isn\'t OK.</span></p>' : ''}
       ${viewer === 'recipient' && m.forwarded_at ? '<p class="muted small">You passed this to the Admin team.</p>' : ''}
       <p class="msg" role="status" hidden></p>
@@ -574,11 +576,16 @@ async function openThread(m, viewer) {
         const statusChanged = status !== shownStatus;
         const assignChanged = (assigned || null) !== shownAssigned;
         if (statusChanged || assignChanged) {
-          await update(m.id, {
+          const earned = await update(m.id, {
             status: statusChanged ? status : null,
             assigned: assignChanged ? (assigned || null) : null,
             unassign: assignChanged && !assigned,
           });
+          if (earned > 0) {   // Portal 091: Admin / HR earn hearts for resolving an idea or concern
+            msg.hidden = false; msg.dataset.kind = 'ok';
+            msg.textContent = `Thank you for looking after this! +${earned} hearts for the team pet.`;
+            await new Promise((r) => setTimeout(r, 1800));
+          }
         }
       } else if (!body) { msg.hidden = false; msg.dataset.kind = 'error'; msg.textContent = 'Please write something first.'; return; }
       dlg.close();
