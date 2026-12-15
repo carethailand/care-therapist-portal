@@ -2361,13 +2361,14 @@ h2 > .ico:first-child, h3 > .ico:first-child { color: var(--accent); }
 .small-btn .ico { width: 1.05em; height: 1.05em; vertical-align: -0.17em; }
 
 /* ===== Hours dashboard (Portal 092): company totals, charts built from HTML/CSS ===== */
-.dv { --dv-1: #257de0; --dv-2: #f47230; --dv-3: #00b894; --dv-now: var(--accent-fill); --dv-left: color-mix(in srgb, var(--muted) 40%, var(--surface)); display: grid; gap: 14px; }
-:root[data-theme="dark"] .dv { --dv-1: #338ced; --dv-2: #e76624; --dv-3: #00a888; }
+.dv { --dv-1: #257de0; --dv-2: #f47230; --dv-3: #00b894; --dv-4: #f2a600; --dv-now: var(--accent-fill); --dv-left: color-mix(in srgb, var(--muted) 40%, var(--surface)); display: grid; gap: 14px; }
+:root[data-theme="dark"] .dv { --dv-1: #338ced; --dv-2: #e76624; --dv-3: #00a888; --dv-4: #d28e05; }
 .dv-hero { background: var(--accent); color: var(--bg); border-radius: var(--radius); padding: 20px 22px; }
 .dv-hero-top { font-size: .9rem; opacity: .9; }
 .dv-big { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
 .dv-big b { font-family: var(--font-serif); font-weight: 600; font-size: clamp(2.6rem, 9vw, 3.8rem); line-height: 1.1; font-variant-numeric: tabular-nums lining-nums; }
 .dv-big span { font-size: 1.05rem; }
+.dv-hero-note { font-size: .8rem; opacity: .85; margin-top: 2px; }
 .dv-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 14px; }
 .dv-facts > div { background: color-mix(in srgb, var(--bg) 16%, transparent); border-radius: var(--radius-sm); padding: 10px 12px; display: grid; gap: 2px; font-size: .85rem; }
 .dv-facts b { font-size: 1.25rem; font-weight: 600; }
