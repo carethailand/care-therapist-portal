@@ -1022,3 +1022,14 @@ Run `supabase/migrations/20261120005800_care_board.sql` after Step 57, then publ
 - **Once only:** each message pays one time. Re-opening it and marking it Resolved again earns nothing more. Messages that were already Resolved before this step earn nothing (nobody recorded who resolved them).
 - **Not your own:** if you sent the message yourself, marking it Resolved earns nothing.
 - **Privacy:** the hearts go to the person who clicked Resolved, never the sender. Only a yes/no mark and wallet totals are stored; you see only your own hearts (SAFEGUARDS 12 updated).
+
+## Step 92 — Hours dashboard (added 2026-12-15)
+
+1. **Run** `supabase/migrations/20261215009200_hours_dashboard.sql` (after 091). The last result must show **hours_dashboard** with **anon can run it = false**. Safe to run again. It adds one function and no table.
+2. **Run** `supabase/checks/rls_check.sql`: it must return no rows (nothing new to check, but it is the usual last step).
+3. **Publish** the app (Q77: Hours → **Dashboard** tab).
+
+- **Who sees it:** **Admin and the Portal manager** only (checked in the database; a supervisor, QCD, therapist or HR who calls it gets "Only Admin and the Portal manager can open the hours dashboard"). The Dashboard tab only shows for them. It is always on, with no switch.
+- **What it shows:** company totals only, no names and no one's own hours. A headline total (with "years non-stop", people ever and now, this year vs the same months last year), direct hours per year (2017 onward, with an "Each year / Adding up" switch), therapists per year (still at CARE vs have since left), a ring for who gives the hours, a ring for Therapy / Shadow / Clinic, month by month for 2025 onward, a month heat-map, busiest / quietest month and average hours per person. Every chart has a "Show as a table".
+- **Where the numbers come from:** years before the monthly uploads = the one-total-per-person-per-year summaries (school shadow counted with therapy, no split by type); 2025 onward = Admin's monthly uploads. A year with both adds them, like By year does. "This year so far" is dashed and compared with the same months of last year.
+- **Not in it:** number of sessions or clients. The Portal does not store them (children's data stays out). That would need a separate counts-only import.
