@@ -1034,3 +1034,17 @@ Run `supabase/migrations/20261120005800_care_board.sql` after Step 57, then publ
 - **Where the numbers come from:** years before the monthly uploads = the one-total-per-person-per-year summaries (school shadow counted with therapy, no split by type); 2025 onward = Admin's monthly uploads. A year with both adds them, like By year does. "This year so far" is dashed and compared with the same months of last year.
 - **Who counts as "have since left":** anyone with hours in an earlier year but **none in the latest year** (or marked exited in the Portal). Nobody has to be marked as left by hand. (If you run 092 again after the first run, this rule replaces the earlier "exited only" one; it is safe.)
 - **Not in it:** number of sessions or clients. The Portal does not store them (children's data stays out). That would need a separate counts-only import.
+
+## Step 93 — Hours dashboard: people with no Portal record (added 2026-12-15)
+
+Why: the old-year imports only saved people who have a record in the Portal, so former therapists (and part-timers) with no record were missing from the dashboard's people and hours. This adds them as anonymous totals.
+
+1. **Run** `supabase/migrations/20261215009300_hours_dashboard_others.sql` (after 092). The last result must show `hours_year_others`, **RLS on = true**, rows = 0, **anon can run it = false**. Safe to run again. Do **not** run 092 again after this (093 replaces its functions).
+2. **Run** `supabase/checks/rls_check.sql`: it must return no rows.
+3. **Run the two private import files again** (they are in `Portal people/Import 2025/`, not in GitHub), one at a time, in this order: **`2024/2017-2024 hours import.sql`**, then **`2025 hours import.sql`**. They now also save the people with no Portal record. Everyone who matched a Portal record gets exactly the same numbers as before (they replace the same rows). Read the check table at the end of each.
+4. **Publish** the app (Q78).
+
+- **What is stored for those people:** a short one-way code (not the name, not reversible by the app), the year, and direct / supervision / QCD hours. No names. Only Admin and the Portal manager can read the table, and only the dashboard function uses it.
+- **How they count:** like everyone else: "have since left" = hours in an earlier year but none in the latest year. They add to people per year, people ever, and the yearly hours. The **month charts and the Team list still show Portal people only** (their months were never saved).
+- **Same person under two spellings** in different years would count twice; the import already merges the known nicknames.
+- Also in Q78: **Clinic and supervision are one slice** in the "What the hours are" ring and the month chart.

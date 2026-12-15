@@ -67,13 +67,14 @@ export async function drawHoursDashboard(el) {
   el.innerHTML = '<section class="card"><p class="muted">Loading…</p></section>';
   let d;
   try { d = await api.dashboard(); } catch (e) { el.innerHTML = `<section class="card"><p class="error">${esc(e.message)}</p></section>`; return; }
-  const years = (d.years || []).map((y) => ({ ...y, year: Number(y.year), direct: n(y.direct), supervision: n(y.supervision), people: n(y.people), people_now: n(y.people_now), people_left: n(y.people_left), direct_left: n(y.direct_left), months_saved: n(y.months_saved), bill: n(y.direct) + n(y.supervision) })).sort((a, b) => a.year - b.year);
+  const years = (d.years || []).map((y) => ({ ...y, year: Number(y.year), direct: n(y.direct), supervision: n(y.supervision), people: n(y.people), people_now: n(y.people_now), people_left: n(y.people_left), people_other: n(y.people_other), direct_left: n(y.direct_left), months_saved: n(y.months_saved), bill: n(y.direct) + n(y.supervision) })).sort((a, b) => a.year - b.year);
   const months = (d.months || []).map((m) => ({ ...m, therapy: n(m.therapy), shadow: n(m.shadow), clinic: n(m.clinic), direct: n(m.direct), supervision: n(m.supervision), people: n(m.people), bill: n(m.direct) + n(m.supervision) })).sort((a, b) => a.month.localeCompare(b.month));
   const pp = d.people || {};
   if (!years.length) { el.innerHTML = '<section class="card"><h2>Dashboard</h2><p class="muted">No hours yet. Once Admin has added hours, the numbers appear here.</p></section>'; return; }
 
   const thisYear = Number(todayLocal().slice(0, 4));
   const lbl = (y) => (y.year === thisYear && y.months_saved < 12 ? `${y.year} so far` : String(y.year));
+  const hasOther = years.some((y) => y.people_other > 0);
   const total = years.reduce((a, y) => a + y.bill, 0);
   const totalDirect = years.reduce((a, y) => a + y.direct, 0);
   const left = years.reduce((a, y) => a + y.direct_left, 0);
@@ -98,8 +99,8 @@ export async function drawHoursDashboard(el) {
   const perPerson = (list) => { const h = list.reduce((s, m) => s + m.bill, 0); const p = list.reduce((s, m) => s + m.people, 0); return p ? h / p : null; };
   const ppCur = perPerson(curM); const ppPrev = perPerson(prevM);
 
-  const typeSum = months.reduce((a, m) => ({ t: a.t + m.therapy, s: a.s + m.shadow, c: a.c + m.clinic, u: a.u + m.supervision }), { t: 0, s: 0, c: 0, u: 0 });
-  const typeAll = typeSum.t + typeSum.s + typeSum.c + typeSum.u;
+  const typeSum = months.reduce((a, m) => ({ t: a.t + m.therapy, s: a.s + m.shadow, c: a.c + m.clinic + m.supervision }), { t: 0, s: 0, c: 0 });
+  const typeAll = typeSum.t + typeSum.s + typeSum.c;
   const pct = (v, all) => (all ? Math.round((v / all) * 100) : 0);
   const firstM = months[0]; const lastM = months[months.length - 1];
 
@@ -135,7 +136,7 @@ export async function drawHoursDashboard(el) {
 
     <section class="card dv-card">
       <h2>Therapists each year</h2>
-      <p class="muted small">People with hours in that year. “Have since left” = has hours in an earlier year but none in the latest year (or is marked as left in the Portal).</p>
+      <p class="muted small">People with hours in that year. “Have since left” = has hours in an earlier year but none in the latest year (or is marked as left in the Portal).${hasOther ? ' Includes former therapists who have no Portal record, counted from the yearly logs.' : ''}</p>
       <div class="dv-legend"><span><i style="background:var(--dv-now)"></i>Still at CARE</span><span><i style="background:var(--dv-left)"></i>Have since left</span></div>
       ${columns(years.map((y) => ({ label: String(y.year), tip: `${lbl(y)}: ${y.people} people (${y.people_now} still here, ${y.people_left} left)`, parts: [{ v: y.people_now, c: 'var(--dv-now)' }, { v: y.people_left, c: 'var(--dv-left)' }] })), pMax)}
       ${tableOf(['Year', 'People', 'Still at CARE', 'Have since left', 'Average hours per person'], years.map((y) => [lbl(y), String(y.people), String(y.people_now), String(y.people_left), y.people ? fmtH(y.bill / y.people, 0) : '–']))}
@@ -147,15 +148,16 @@ export async function drawHoursDashboard(el) {
           <ul class="dv-key"><li><i style="background:var(--dv-now)"></i>Still at CARE · <b>${fmtH(n(pp.ever) - n(pp.left), 0)}</b></li><li><i style="background:var(--dv-left)"></i>Have left · <b>${fmtH(pp.left, 0)}</b></li>
           <li class="muted small">${totalDirect ? `Direct hours given by people who have left: ${pct(left, totalDirect)}%` : ''}</li></ul></div></section>
       <section class="card dv-card"><h2>What the hours are</h2>
-        ${typeAll ? `<div class="dv-ringrow"><div class="dv-ringbox">${ring([{ v: typeSum.t, c: 'var(--dv-1)', tip: `Therapy: ${fmtH(typeSum.t, 0)} h` }, { v: typeSum.s, c: 'var(--dv-2)', tip: `Shadow: ${fmtH(typeSum.s, 0)} h` }, { v: typeSum.c, c: 'var(--dv-3)', tip: `Clinic: ${fmtH(typeSum.c, 0)} h` }, { v: typeSum.u, c: 'var(--dv-4)', tip: `Supervision: ${fmtH(typeSum.u, 0)} h` }], typeAll)}<div class="dv-ringmid"><b>${fmtH(typeAll, 0)}</b><span>hours</span></div></div>
-          <ul class="dv-key"><li><i style="background:var(--dv-1)"></i>Therapy · <b>${pct(typeSum.t, typeAll)}%</b></li><li><i style="background:var(--dv-2)"></i>Shadow · <b>${pct(typeSum.s, typeAll)}%</b></li><li><i style="background:var(--dv-3)"></i>Clinic · <b>${pct(typeSum.c, typeAll)}%</b></li><li><i style="background:var(--dv-4)"></i>Supervision · <b>${pct(typeSum.u, typeAll)}%</b></li>
+        ${typeAll ? `<div class="dv-ringrow"><div class="dv-ringbox">${ring([{ v: typeSum.t, c: 'var(--dv-1)', tip: `Therapy: ${fmtH(typeSum.t, 0)} h` }, { v: typeSum.s, c: 'var(--dv-2)', tip: `Shadow: ${fmtH(typeSum.s, 0)} h` }, { v: typeSum.c, c: 'var(--dv-3)', tip: `Clinic and supervision: ${fmtH(typeSum.c, 0)} h` }], typeAll)}<div class="dv-ringmid"><b>${fmtH(typeAll, 0)}</b><span>hours</span></div></div>
+          <ul class="dv-key"><li><i style="background:var(--dv-1)"></i>Therapy · <b>${pct(typeSum.t, typeAll)}%</b></li><li><i style="background:var(--dv-2)"></i>Shadow · <b>${pct(typeSum.s, typeAll)}%</b></li><li><i style="background:var(--dv-3)"></i>Clinic and supervision · <b>${pct(typeSum.c, typeAll)}%</b></li>
           <li class="muted small">${esc(monthLabel(firstM.month, true))} to ${esc(monthLabel(lastM.month, true))} (the months Admin has uploaded; older years have no split)</li></ul></div>` : '<p class="muted">The split appears once Admin has uploaded months.</p>'}</section>
     </div>
 
     ${months.length ? `<section class="card dv-card">
       <h2>Month by month</h2>
-      <div class="dv-legend"><span><i style="background:var(--dv-1)"></i>Therapy</span><span><i style="background:var(--dv-2)"></i>Shadow</span><span><i style="background:var(--dv-3)"></i>Clinic</span><span><i style="background:var(--dv-4)"></i>Supervision</span></div>
-      ${columns(months.map((m) => ({ label: `${MONTHS[Number(m.month.slice(5, 7)) - 1][0]}`, tip: `${monthLabel(m.month)}: ${fmtH(m.bill, 0)} h (Therapy ${fmtH(m.therapy, 0)}, Shadow ${fmtH(m.shadow, 0)}, Clinic ${fmtH(m.clinic, 0)}, Supervision ${fmtH(m.supervision, 0)}) · ${m.people} people`, parts: [{ v: m.therapy, c: 'var(--dv-1)' }, { v: m.shadow, c: 'var(--dv-2)' }, { v: m.clinic, c: 'var(--dv-3)' }, { v: m.supervision, c: 'var(--dv-4)' }] })), mMax, { cls: 'months' })}
+      ${hasOther ? '<p class="muted small">The months show people who have a Portal record. The yearly charts also include former therapists with no Portal record.</p>' : ''}
+      <div class="dv-legend"><span><i style="background:var(--dv-1)"></i>Therapy</span><span><i style="background:var(--dv-2)"></i>Shadow</span><span><i style="background:var(--dv-3)"></i>Clinic and supervision</span></div>
+      ${columns(months.map((m) => ({ label: `${MONTHS[Number(m.month.slice(5, 7)) - 1][0]}`, tip: `${monthLabel(m.month)}: ${fmtH(m.bill, 0)} h (Therapy ${fmtH(m.therapy, 0)}, Shadow ${fmtH(m.shadow, 0)}, Clinic and supervision ${fmtH(m.clinic + m.supervision, 0)}) · ${m.people} people`, parts: [{ v: m.therapy, c: 'var(--dv-1)' }, { v: m.shadow, c: 'var(--dv-2)' }, { v: m.clinic + m.supervision, c: 'var(--dv-3)' }] })), mMax, { cls: 'months' })}
       <h3 class="hr-sub">Busy and quiet months</h3>
       <p class="muted small">Darker = more hours. Hover or tap a square for the number.</p>
       ${heat(months)}
@@ -164,7 +166,7 @@ export async function drawHoursDashboard(el) {
         ${worst && worst !== best ? `<div><span>Quietest month</span><b>${esc(monthLabel(worst.month))}</b> · ${fmtH(worst.bill, 0)} h</div>` : ''}
         ${ppCur != null ? `<div><span>Average per person</span><b>${fmtH(ppCur, 0)} h</b> a month in ${thisYear}${ppPrev != null ? ` (${thisYear - 1}: ${fmtH(ppPrev, 0)} h)` : ''}</div>` : ''}
       </div>
-      ${tableOf(['Month', 'Therapy', 'Shadow', 'Clinic', 'Supervision', 'All hours', 'People'], [...months].reverse().map((m) => [monthLabel(m.month), fmtH(m.therapy, 0), fmtH(m.shadow, 0), fmtH(m.clinic, 0), fmtH(m.supervision, 0), fmtH(m.bill, 0), String(m.people)]))}
+      ${tableOf(['Month', 'Therapy', 'Shadow', 'Clinic and supervision', 'All hours', 'People'], [...months].reverse().map((m) => [monthLabel(m.month), fmtH(m.therapy, 0), fmtH(m.shadow, 0), fmtH(m.clinic + m.supervision, 0), fmtH(m.bill, 0), String(m.people)]))}
     </section>` : ''}
     <p class="muted small">Company totals only: no names and no one’s own hours. Seen by Admin and the Portal manager.</p>
   </div>`;
