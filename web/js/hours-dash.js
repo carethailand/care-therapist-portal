@@ -107,12 +107,13 @@ export async function drawHoursDashboard(el) {
   const yMax = niceMax(Math.max(...years.map((y) => y.bill)));
   const pMax = niceMax(Math.max(...years.map((y) => y.people)));
   const mMax = niceMax(Math.max(1, ...months.map((m) => m.bill)));
-  const dashLast = years[years.length - 1].year === thisYear && years[years.length - 1].months_saved < 12 && years.length > 1;
 
+  // "Each year" shows finished years only (no half-year point). "Adding up" includes this year so far.
+  const inProgress = (y) => y.year === thisYear && y.months_saved < 12;
   const growth = (mode) => {
     let run = 0;
-    const pts = years.map((y) => { run += y.bill; const v = mode === 'sum' ? run : y.bill; return { v, label: String(y.year), tip: mode === 'sum' ? `${lbl(y)}: ${fmtH(run, 0)} hours in total up to the end of it` : `${lbl(y)}: ${fmtH(y.bill, 0)} hours in that year` }; });
-    return area(pts, niceMax(Math.max(...pts.map((p) => p.v))), dashLast);
+    const pts = years.filter((y) => mode === 'sum' || !inProgress(y)).map((y) => { run += y.bill; const v = mode === 'sum' ? run : y.bill; return { v, label: String(y.year), tip: mode === 'sum' ? `${lbl(y)}: ${fmtH(run, 0)} hours in total up to the end of it` : `${lbl(y)}: ${fmtH(y.bill, 0)} hours in that year` }; });
+    return area(pts, niceMax(Math.max(...pts.map((p) => p.v))), false);
   };
   el.innerHTML = `<div class="dv">
     <section class="dv-hero" aria-label="Headline numbers">
@@ -128,7 +129,7 @@ export async function drawHoursDashboard(el) {
 
     <section class="card dv-card">
       <h2>Growth, year by year</h2>
-      <p class="muted small">“Each year” = the hours in that year alone; “Adding up” = all hours so far. All billable hours per year: therapists’ Therapy, Shadow and Clinic, plus supervisors’ own Therapy, Shadow, Overlap, Clinic and Supervision. They add up on top of each other, as CARE bills them. QCD hours are free to families and are not counted. ${years[0].year}–${Math.max(...years.filter((y) => y.months_saved === 0).map((y) => y.year), 0) || years[0].year} are one total per person${dashLast ? '; the dashed part is this year so far' : ''}. Older years have school shadow counted with 1:1 therapy.</p>
+      <p class="muted small">“Each year” = the hours in that year alone; “Adding up” = all hours so far. All billable hours per year: therapists’ Therapy, Shadow and Clinic, plus supervisors’ own Therapy, Shadow, Overlap, Clinic and Supervision. They add up on top of each other, as CARE bills them. QCD hours are free to families and are not counted. ${years[0].year}–${Math.max(...years.filter((y) => y.months_saved === 0).map((y) => y.year), 0) || years[0].year} are one total per person; school shadow is counted with 1:1 therapy. “Each year” shows finished years only: this year so far is in the big number and in “Adding up”.</p>
       <div class="seg" role="tablist" id="dv-gmode"><button type="button" role="tab" data-m="each" aria-selected="true">Each year</button><button type="button" role="tab" data-m="sum" aria-selected="false">Adding up</button></div>
       <div id="dv-growth">${growth('each')}</div>
       ${tableOf(['Year', 'All hours', 'of which direct', 'of which supervision', 'People'], years.map((y) => [lbl(y), fmtH(y.bill, 0), fmtH(y.direct, 0), y.supervision ? fmtH(y.supervision, 0) : '–', String(y.people)]))}
