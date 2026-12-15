@@ -992,11 +992,12 @@ Run `supabase/migrations/20261120005800_care_board.sql` after Step 57, then publ
 
 ## Step 89 — Team pet: more ways to earn hearts (added 2026-12-15)
 
-1. **Run** `supabase/migrations/20261215008900_pet_hearts_more.sql` (after 088). The last line shows **hearts counted until** (a Monday, Thailand time). Safe to run again.
+1. **Run** `supabase/migrations/20261215008900_pet_hearts_more.sql` (after 088). The last two lines show **hearts counted until** (a Monday, Thailand time) and **catch-up 089: done**. Safe to run again (the catch-up runs only once).
 2. **Run** `supabase/checks/rls_check.sql`: it must return no rows.
 3. **Publish** the app (Q74: new wording on the pet page).
 
 - **Thank-yous to a person** earn hearts **posted or private**: the person it's for gets **1**, the sender gets **2**. A kudos request waits until Admin posts or declines it. Nobody earns from a thank-you to themselves. Posted thank-yous to a team still earn the sender 2.
 - **Ideas and concerns:** the sender gets **3 hearts** once the team has **replied** (not an internal note). At most **3 per person per week** (Monday to Sunday, Thailand time); extra messages still arrive but earn nothing that week. Problems and questions earn nothing.
-- **When:** in the Monday batch, as before. **Nothing is counted back in time:** only things settled or answered after the "hearts counted until" time.
+- **When:** in the Monday batch, as before.
+- **Catch-up (once, "from the start"):** this step also gives hearts for everything **before** the "hearts counted until" time under the new rules: private or declined thank-yous to a person and ideas / concerns the team replied to, from the very first message. Thank-yous already posted on the board are not counted twice. It runs once (the last line says **catch-up 089: done**); running the file again adds nothing. Those hearts show on the pet page straight away (the catch-up is not a Monday batch); everything after that time comes in the Monday batch.
 - **Privacy:** anonymous senders earn through the same locked link; only wallet totals are stored and only you see your own (SAFEGUARDS 12 updated).
