@@ -1063,3 +1063,12 @@ Why: when Admin uploads a month, a name with no Portal record (a part-timer) use
 - **How it counts:** the hours add to the company totals and the month charts. The slot is **not a person**: it is never counted in people or headcount, has no badges, and its hours stay out of the "hours per person" average.
 - **Rules:** only Admin can save (checked in the database). A name that matches two Portal people (**Pick one**) still has to be picked by hand, so it is never put in the slot by accident.
 
+
+## Step 95 — Incident reports: body marks on arms, hands, legs and feet were not saved (added 2026-12-16)
+
+Why: the body picture on an incident report lets the writer tap body parts. When the report was saved, the database dropped every mark on an arm, hand, thigh, knee, lower leg or foot (their names have a capital R_ / L_). Head, neck, chest, belly and face marks were kept. The writer still saw their marks while editing, but a supervisor or Admin/HR opening the saved report saw an empty picture.
+
+1. **Run** `supabase/migrations/20261216009500_incident_body_marks.sql` (after 094). The last result must show `fixed = true`. Safe to run again. Nothing is deleted.
+2. **Publish** the app (Q87). No app change is needed for the fix itself; Q87 only changes the version number.
+3. **Reports already saved:** the lost marks were never stored, so they cannot come back. A report that was Draft or Waiting for supervisor can be opened by its writer and the marks tapped again (then Sign and send again). A report the supervisor has already signed cannot be edited: ask the writer to add the body area in the description, or ask Admin if the report must be corrected. The text part of every report (what it was, what happened) is unaffected.
+4. To see which reports may be affected (case code and date only, no names): in the SQL Editor run `select id, case_code, occurred_on, status, symptoms from public.incident_reports where cardinality(body_areas) = 0 and cardinality(symptoms) > 0 order by occurred_on;` — reports with an injury type but no body area, most likely lost marks.
