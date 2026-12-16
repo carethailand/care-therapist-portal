@@ -94,7 +94,7 @@ export async function mountPet(box, { onError } = {}) {
       <button type="button" class="small-btn" data-admin hidden>${icon('settings')} Pet settings</button>
     </div>
     <p class="pet-info muted small"><span data-treats></span><span data-chips></span></p>
-    <p class="muted small pet-how">Everyone starts with 3 hearts. Send a thank-you to earn 2 (the person it's for gets 1, posted or private). An idea or concern the team has answered earns you 3 (up to 3 a week). Hearts arrive each Monday. Only you see your hearts.</p>
+    <p class="muted small pet-how">Everyone starts with 3 hearts. Send a thank-you to earn 2 (the person it's for gets 1, posted or private). Hearts arrive each Monday. Only you see your hearts.</p>
     <p class="credit">Designed by <a href="https://www.freepik.com" target="_blank" rel="noopener">Freepik</a></p>
     <dialog class="dlg pet-dlg" data-dlg></dialog>`;
   const $ = (s) => box.querySelector(s);

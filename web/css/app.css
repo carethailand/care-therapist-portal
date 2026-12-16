@@ -2427,7 +2427,7 @@ h2 > .ico:first-child, h3 > .ico:first-child { color: var(--accent); }
 .sb-wrap { position: relative; }
 .scrollbox { overflow-y: auto; overscroll-behavior: auto; scrollbar-width: thin; max-height: var(--sb-h, 420px); padding-right: 4px; }
 .scrollbox:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 8px; }
-.sb-s { --sb-h: 360px; } .sb-m { --sb-h: 420px; } .sb-l { --sb-h: 520px; } .sb-badges { --sb-h: 330px; }
+.sb-s { --sb-h: 360px; } .sb-m { --sb-h: 420px; } .sb-l { --sb-h: 520px; } .sb-badges { --sb-h: 330px; } .sb-home { --sb-h: 260px; }   /* Home kudos: keeps the two top cards balanced (Q85) */
 .sb-wrap.more > .scrollbox { padding-bottom: 26px;
   -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 30px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 30px), transparent); }
 .sb-hint { display: none; position: absolute; left: 50%; bottom: 4px; transform: translateX(-50%); pointer-events: none;

@@ -141,7 +141,7 @@ async function drawKudos(el) {
   let card;
   try {
     const [data, tab] = await Promise.all([import('../connect-data.js'), import('./connect.js')]);
-    list = await data.kudosBoard(3);
+    list = await data.kudosBoard(12);
     card = tab.kudosCardHtml;
   } catch {
     return;
@@ -150,7 +150,7 @@ async function drawKudos(el) {
   const credit = el.closest('.home')?.querySelector('#home-credit2');
   if (credit && list.some((k) => k.sticker)) credit.hidden = false;
   el.innerHTML = `<p class="level-kicker">Kudos</p><h2>Thank-yous around CARE</h2>
-    <ul class="kudos-list compact">${list.map(card).join('')}</ul>
+    <ul class="kudos-list compact scrollbox sb-home" aria-label="Latest thank-yous">${list.map(card).join('')}</ul>
     <a class="text-link" href="#/connect">See the CARE board ${icon('arrow-right')}</a>`;
   el.hidden = false;
 }

@@ -320,6 +320,7 @@ function drawWrite(kind = null) {
       <label data-person hidden>Who is it for?
         <select name="recipient"><option value="">Choose a person…</option>${others.map((p) => `<option value="${esc(p.id)}">${esc(p.nickname ? `${p.nickname} (${p.full_name})` : p.full_name)}</option>`).join('')}</select></label>
       <p class="muted small" data-tohint></p>
+      <p class="muted small" data-hearts hidden>An idea or concern the team has answered earns you 3 hearts for the team pet (up to 3 a week). Hearts arrive each Monday. Only you see your hearts.</p>
       <fieldset class="sticker-pick" data-stickers hidden><legend>${icon('palette')} Add a sticker <span class="muted small">(optional)</span></legend>
         <p class="sticker-hint">Tap a picture to add it to your thank-you. A web address pasted into the message will not turn into a picture.</p>
         <label class="stk none"><input type="radio" name="sticker" value="" checked><span>No sticker</span></label>
@@ -351,6 +352,7 @@ function drawWrite(kind = null) {
       ? 'Only this person will see it. If it\'s a concern about someone, please send it to the Admin team instead.'
       : to === 'senior' ? 'Goes to all senior therapists.'
         : k === 'concern' && to !== 'admin' ? 'Something broken, or a safety problem? Send it to the Admin team so they can fix it.' : '';
+    form.querySelector('[data-hearts]').hidden = k !== 'idea' && k !== 'concern';
     form.querySelector('[data-kudos]').hidden = k !== 'thanks';
     form.querySelector('[data-kudosto]').hidden = k !== 'thanks' || !form.kudos.checked;
     form.kudosTo.placeholder = to === 'person'
