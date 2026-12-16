@@ -46,6 +46,8 @@ export const GIVEN = [
   { key: 'assistant', label: 'Assistant', about: 'The office team’s helping hand: always ready to help, sorts things out and keeps the day running smoothly', by: 'admin' },
   // Certifications (Portal 086): given in Admin → People → Edit → Certifications, never from Our Team (cert: true).
   { key: 'bcba', label: 'BCBA', about: 'Board Certified Behavior Analyst: holds the BCBA certification', by: 'admin', cert: true },
+  // Portal 096: QABA-certified ABAT (the 'abat' key is the "ABAT passed" course badge).
+  { key: 'abat-cert', label: 'ABAT certified', about: 'Applied Behavior Analysis Technician: certified by QABA', by: 'admin', cert: true },
 ];
 export const givenImg = (key) => file(key);
 const NAMED_ABOUT = {

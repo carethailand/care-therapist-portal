@@ -1072,3 +1072,14 @@ Why: the body picture on an incident report lets the writer tap body parts. When
 2. **Publish** the app (Q87). No app change is needed for the fix itself; Q87 only changes the version number.
 3. **Reports already saved:** the lost marks were never stored, so they cannot come back. A report that was Draft or Waiting for supervisor can be opened by its writer and the marks tapped again (then Sign and send again). A report the supervisor has already signed cannot be edited: ask the writer to add the body area in the description, or ask Admin if the report must be corrected. The text part of every report (what it was, what happened) is unaffected.
 4. To see which reports may be affected (case code and date only, no names): in the SQL Editor run `select id, case_code, occurred_on, status, symptoms from public.incident_reports where cardinality(body_areas) = 0 and cardinality(symptoms) > 0 order by occurred_on;` — reports with an injury type but no body area, most likely lost marks.
+
+## Step 96 — ABAT roadmap, 15 h fieldwork log, ABAT certification badge (added 2026-12-16)
+
+Why: Songg's "Task Analysis to become ABAT" plan. Everyone on the ABAT course or ABAT track gets a step-by-step roadmap in Supervision → My supervision: the steps before the QABA exam (40 h course, 15 h supervised fieldwork, Competency Assessment, Fieldwork Verification, Agreement, eligibility check), then the steps that keep the certification going (monthly log, group agenda, 12 CEUs, renewal every 2 years). The person ticks each step; steps that need a supervisor go to their contracted ABAT supervisor to confirm. The person types their own QABA certification date; the renewal date shows, with a reminder 2 months before. Admin, the Portal manager and supervisors edit the steps and paste the QABA form links. ABAT certification is switched on in the Certifications box (badge + 50 Learning Hub leaves).
+
+1. **Run** `supabase/migrations/20261216009600_abat_roadmap.sql` (after 095). The last result must show `roadmap_steps = 11` and `BCBA 100 leaves, ABAT (QABA certified) 50 leaves`. Safe to run again. Nothing is deleted.
+2. **Run** `supabase/checks/rls_check.sql`: it must return no rows.
+3. **Publish** the app (Q88).
+4. **Form links:** Supervision → Team → ABAT hours → ABAT roadmap → **Edit steps**. Edit each step and paste its QABA form as a Google Drive link ("anyone with the link can view"). Links are never put in the code.
+5. **Catch-up for people already certified:** ⚙️ Admin → People → Edit person → Certifications → tick **ABAT (QABA certified)**. This gives the badge and the 50 leaves once (another Admin or the Portal manager ticks your own). They can type their certification date on their roadmap.
+6. **15 h fieldwork and supervisor confirms** need the person on the ABAT track with a contracted supervisor (⚙️ Admin → Hours → ABAT track), the same as the monthly ABAT hours.

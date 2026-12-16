@@ -13,6 +13,7 @@ import { icon } from '../icons.js';
 import { supRole, drawSupTeam, drawMySup } from './sup-eval.js';
 import { oeRole, drawOfficeTeam, drawMyOffice } from './office-eval.js';
 import { drawMyAbat, drawAbatConfirm, drawAbatTeam } from '../hours-ui.js';
+import { drawMyRoadmap, drawRoadmapConfirm, drawRoadmapTeam } from '../abat-roadmap.js';
 
 const must = ({ data, error }) => { if (error) throw new Error(error.message || String(error)); return data; };
 const api = {
@@ -133,7 +134,7 @@ function draw() {
       <div id="sv-yearly" hidden></div>
       <div id="sv-supeval" hidden></div>
       <div id="sv-office" hidden></div>
-      <div id="sv-hours" hidden><div id="sv-hours-abat"></div></div>
+      <div id="sv-hours" hidden><div id="sv-hours-abat"></div><div id="sv-hours-roadmap"></div></div>
     </div>
     <dialog id="sv-dlg" class="dlg"></dialog>`;
   panelEl.querySelector('#sv-year').addEventListener('change', (e) => { year = Number(e.target.value); draw(); });
@@ -166,6 +167,7 @@ function draw() {
       panelEl.querySelector('#sv-hours').hidden = v !== 'hours';
       if (v === 'hours') {
         drawAbatTeam(panelEl.querySelector('#sv-hours-abat'), { empty: true });
+        drawRoadmapTeam(panelEl.querySelector('#sv-hours-roadmap'));
       }
       if (v === 'yearly') drawYearly();
       if (v === 'office') drawOfficeTeam(panelEl.querySelector('#sv-office'), { panelEl, ctx, openDlg, closeDlg, printReports, year });
@@ -182,8 +184,10 @@ function draw() {
 // ---------------------------------------------------------------------------
 async function drawMine() {
   const box = panelEl.querySelector('#sv-mine');
-  box.innerHTML = '<div id="sv-abatconfirm"></div><div id="sv-myabat"></div><div id="sv-myyear"></div><div id="sv-mysup"></div><div id="sv-myoffice"></div><div id="sv-myqcd"></div>';
+  box.innerHTML = '<div id="sv-abatconfirm"></div><div id="sv-roadmapconfirm"></div><div id="sv-myroadmap"></div><div id="sv-myabat"></div><div id="sv-myyear"></div><div id="sv-mysup"></div><div id="sv-myoffice"></div><div id="sv-myqcd"></div>';
   drawAbatConfirm(box.querySelector('#sv-abatconfirm'));
+  drawRoadmapConfirm(box.querySelector('#sv-roadmapconfirm'));
+  drawMyRoadmap(box.querySelector('#sv-myroadmap'), ctx.me);
   drawMyAbat(box.querySelector('#sv-myabat'), ctx.me);
   drawMyYear();
   drawMyOffice(box.querySelector('#sv-myoffice'), { panelEl, ctx, openDlg, closeDlg, printReports, year });
