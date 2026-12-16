@@ -15,10 +15,11 @@ export const hoursApi = {
   myYears: (who) => supa.from('hours_year_summaries').select('year,direct,supervision,qcd,note').eq('therapist_id', who).then(must),
   uploads: () => supa.from('hours_uploads').select('month,people,saved_at').then(must),
   monthRows: (month) => supa.from('hours_months').select('therapist_id,therapy,shadow,clinic,supervision,qcd,direct').eq('month', month).then(must),
-  saveMonth: (month, rows) => supa.rpc('hours_month_save', { p_month: month, p_rows: rows }).then(must),
+  saveMonth: (month, rows, parttime = null) => supa.rpc('hours_month_save', { p_month: month, p_rows: rows, ...(parttime ? { p_parttime: parttime } : {}) }).then(must),
   clearMonth: (month) => supa.rpc('hours_month_clear', { p_month: month }).then(must),
   saveYear: (who, year, direct, supervision, qcd, note) => supa.rpc('hours_year_save', { p_who: who, p_year: year, p_direct: direct, p_supervision: supervision, p_qcd: qcd, p_note: note }).then(must),
   team: (year) => supa.rpc('hours_team', { p_year: year }).then(must),
+  parttime: (year) => supa.rpc('hours_parttime', { p_year: year }).then(must),
   dashboard: () => supa.rpc('hours_dashboard').then(must),
   people: () => supa.from('therapists').select('id,full_name,nickname,status,staff_roles!staff_roles_therapist_id_fkey(role)').then(must),
   // ABAT

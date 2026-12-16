@@ -1048,3 +1048,18 @@ Why: the old-year imports only saved people who have a record in the Portal, so 
 - **How they count:** like everyone else: "have since left" = hours in an earlier year but none in the latest year. They add to people per year, people ever, and the yearly hours. The **month charts and the Team list still show Portal people only** (their months were never saved).
 - **Same person under two spellings** in different years would count twice; the import already merges the known nicknames.
 - Also in Q78: **Clinic and supervision are one slice** in the "What the hours are" ring and the month chart.
+
+## Step 94 — Hours: one "Part-time team" slot for people with no Portal record (added 2026-12-16)
+
+Why: when Admin uploads a month, a name with no Portal record (a part-timer) used to be skipped, so their hours were lost from the totals. Now the upload puts all such names into ONE shared slot for that month. Nobody needs a Portal record or a login for it. Use it from the next monthly upload on; past months stay as they are.
+
+1. **Run** `supabase/migrations/20261216009400_hours_parttime_team.sql` (after 093). The last result must show `hours_months_parttime`, **RLS on = true**, rows = 0, **anon can save = false**, **anon can read = false**. Safe to run again. Do **not** run 092 or 093 again after this (094 replaces the dashboard function).
+2. **Run** `supabase/checks/rls_check.sql`: it must return no rows.
+3. **Publish** the app (Q85).
+4. Next monthly upload: Admin → Hours → add the sheet as usual. Names with no match now show **Part-time team** in the list and are added together; the line under the table says how many names and how many hours. If one of them is really a Portal person, pick that person in the dropdown instead. Saving a month again replaces the slot too; **Remove month** removes it with the month.
+
+- **What is stored:** one row per month: Therapy, Shadow, Clinic, Supervision hours added together, and **how many names** were merged (a number). No names, no codes.
+- **Who sees it:** the same people who can open Hours → Team (Admin, Portal manager, supervisors) see one extra line, **Part-time team**, under the table. Admin and the Portal manager also get the hours inside the Dashboard totals.
+- **How it counts:** the hours add to the company totals and the month charts. The slot is **not a person**: it is never counted in people or headcount, has no badges, and its hours stay out of the "hours per person" average.
+- **Rules:** only Admin can save (checked in the database). A name that matches two Portal people (**Pick one**) still has to be picked by hand, so it is never put in the slot by accident.
+

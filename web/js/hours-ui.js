@@ -83,8 +83,8 @@ export async function drawHoursSummary(el, me) {
 // ---------------------------------------------------------------------------
 export async function drawTeamHours(el, { year, canEditYears = false, note = '' } = {}) {
   el.innerHTML = '<p class="muted">Loading…</p>';
-  let rows; let uploads = [];
-  try { [rows, uploads] = await Promise.all([api.team(year), api.uploads().catch(() => [])]); } catch (e) { el.innerHTML = `<p class="error">${esc(e.message)}</p>`; return; }
+  let rows; let uploads = []; let pt = null;
+  try { [rows, uploads, pt] = await Promise.all([api.team(year), api.uploads().catch(() => []), api.parttime(year).then((x) => (Array.isArray(x) ? x[0] : x) || null).catch(() => null)]); } catch (e) { el.innerHTML = `<p class="error">${esc(e.message)}</p>`; return; }
   rows = sortByName(rows);
   const yearUploads = uploads.filter((u) => String(u.month).startsWith(String(year))).sort((a, b) => a.month.localeCompare(b.month));
   let q = '';
@@ -108,7 +108,13 @@ export async function drawTeamHours(el, { year, canEditYears = false, note = '' 
     <div class="reg-tools"><input type="search" id="hr-q" placeholder="Search a name" aria-label="Search a name"></div>
     <div class="table-wrap tb-scroll scrollbox sb-l"><table class="team-table">
       <thead><tr><th>Name</th><th>${year} direct h</th><th>${year} supervision h</th><th>All direct h</th><th>All supervision h</th><th>All hours</th><th>${year} QCD h</th><th>Last month</th></tr></thead>
-      <tbody id="hr-team-body"></tbody></table></div>
+      <tbody id="hr-team-body"></tbody>
+      ${pt ? `<tfoot><tr class="hr-ptrow"><td><b>Part-time team</b><div class="muted small">People with no Portal account, added together${pt.people_last ? ` (${pt.people_last} last month)` : ''}</div></td>
+        <td>${Number(pt.year_direct) ? fmtH(pt.year_direct) : '<span class="muted">–</span>'}</td>
+        <td>${Number(pt.year_supervision) ? fmtH(pt.year_supervision) : '<span class="muted">–</span>'}</td>
+        <td>${fmtH(pt.all_direct)}</td><td>${Number(pt.all_supervision) ? fmtH(pt.all_supervision) : '<span class="muted">–</span>'}</td>
+        <td><b>${fmtH((Number(pt.all_direct) || 0) + (Number(pt.all_supervision) || 0))}</b></td><td><span class="muted">–</span></td>
+        <td>${pt.last_month ? esc(monthLabel(pt.last_month, true)) : '<span class="muted">–</span>'}</td></tr></tfoot>` : ''}</table></div>
   </section>`;
   draw();
   el.querySelector('#hr-q').addEventListener('input', (e) => { q = e.target.value.trim().toLowerCase(); draw(); });
