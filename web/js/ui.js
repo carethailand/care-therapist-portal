@@ -46,3 +46,6 @@ export const titleCase = (s) =>
 export const byName = (a, b) => (a.nickname || a.full_name || '').trim()
   .localeCompare((b.nickname || b.full_name || '').trim(), 'en', { sensitivity: 'base' });
 export const sortByName = (list) => [...(list || [])].sort(byName);
+
+// A small red dot inside a page (Portal 097), the same look as the dot on a tab.
+export const todoDot = (text = 'Waiting for you') => `<span class="tab-dot in-dot" role="img" aria-label="${esc(text)}" title="${esc(text)}"></span>`;

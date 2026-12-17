@@ -1916,6 +1916,7 @@ a.lh-tool:hover { border-color: var(--line-strong); background: var(--surface-ra
 #tabs a { position: relative; }
 .tab-dot { width: 8px; height: 8px; border-radius: 50%; background: #d9443f; box-shadow: 0 0 0 2px var(--bg); flex: none; margin-left: 2px; }
 @media (min-width: 1000px) { .tab-dot { box-shadow: 0 0 0 2px var(--surface); margin-left: auto; } }
+.tab-dot.in-dot { display: inline-block; vertical-align: middle; margin: 0 0 0 6px; box-shadow: none; }
 .od-pair .od-inboxes { grid-template-columns: minmax(0, 1fr); min-width: 0; }
 .od-pair .od-panel, .od-pair .od-list { min-width: 0; }
 
@@ -2483,3 +2484,7 @@ h2 > .ico:first-child, h3 > .ico:first-child { color: var(--accent); }
 .rm-card h2 svg { width: 22px; height: 22px; vertical-align: -3px; }
 .dlg.rm-wide { width: min(900px, 96vw); max-width: none; box-sizing: border-box; }
 @media (max-width: 600px) { .rm-step { flex-wrap: wrap; } .rm-form { margin-left: 34px; } }
+
+/* Portal 097: "Waiting for you" box at the top of My supervision */
+.sv-todo ul { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 4px; }
+.sv-todo .link-btn { background: none; border: 0; padding: 2px 0; color: var(--accent, inherit); text-decoration: underline; cursor: pointer; font: inherit; text-align: left; }

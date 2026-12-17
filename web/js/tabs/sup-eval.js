@@ -9,7 +9,7 @@
 // Other supervisors never see these.
 // The database works the scores out again; this page only shows a live preview.
 import { supa } from '../supabase.js';
-import { esc, todayLocal, byName } from '../ui.js';
+import { esc, todayLocal, byName, todoDot } from '../ui.js';
 import { icon } from '../icons.js';
 
 const must = ({ data, error }) => { if (error) throw new Error(error.message || String(error)); return data; };
@@ -448,6 +448,7 @@ function viewer(rec, body, { evaluator = false, back, person, box } = {}) {
   d.querySelector('[data-sign]')?.addEventListener('click', async () => {
     if (!confirm('Sign this evaluation to say you’ve seen it?')) return;
     try { await api.sign(rec.id, d.querySelector('[data-signnote]').value); } catch (err) { alert(err.message); return; }
+    window.dispatchEvent(new CustomEvent('todo-refresh'));   // Portal 097: update the red dot
     close();
   });
 }
@@ -464,7 +465,7 @@ export async function drawMySup(box, e) {
     <p class="muted small">${icon('lock')} Your supervisor evaluations. Only you and your evaluator can read them. They show here once your evaluator shares them.</p>
     ${list.length ? `<ul class="se-hist scrollbox sb-s" aria-label="History">${list.map((x) => `<li><button type="button" data-id="${esc(x.id)}">
         <span><b>${esc(KIND[x.kind])}</b> · ${esc(dayText(x.eval_on))}</span>
-        <span>${x.weighted != null ? `<b>${num(x.weighted)}</b> ${esc(x.band || '')}` : ''} ${x.signed_at ? '<span class="chip ok">Signed</span>' : '<span class="chip warn">Please read and sign</span>'}</span></button></li>`).join('')}</ul>`
+        <span>${x.weighted != null ? `<b>${num(x.weighted)}</b> ${esc(x.band || '')}` : ''} ${x.signed_at ? '<span class="chip ok">Signed</span>' : `<span class="chip warn">Please read and sign</span>${todoDot('Please read and sign')}`}</span></button></li>`).join('')}</ul>`
       : '<p class="muted">No evaluations shared with you yet.</p>'}
   </section>`;
   box.querySelectorAll('[data-id]').forEach((b) => b.addEventListener('click', async () => {

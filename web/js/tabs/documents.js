@@ -7,7 +7,7 @@
 // Other supervisors never see a report. The child is a 3-letter case code only: no names,
 // no photos, no files. The database checks who may read / change what.
 import { supa } from '../supabase.js';
-import { esc, fmtDate, todayLocal, byName } from '../ui.js';
+import { esc, fmtDate, todayLocal, byName, todoDot } from '../ui.js';
 import { icon } from '../icons.js';
 import { APP_VERSION } from '../config.js';
 
@@ -76,25 +76,27 @@ async function draw() {
   try { list = await api.list(); } catch (e) { panelEl.innerHTML = `<section class="card"><p class="error">${esc(e.message)}</p></section>`; return; }
   const me = ctx.me.id;
   const todo = list.filter((r) => (r.status === 'submitted' && r.supervisor_id === me) || (role === 'office' && r.status === 'reviewed'));
+  const mineToReview = list.filter((r) => r.status === 'submitted' && r.supervisor_id === me).length;   // Portal 097: red dot
+  const dot = mineToReview ? todoDot(`${mineToReview} incident report${mineToReview === 1 ? '' : 's'} waiting for your review`) : '';
   const others = role === 'office' || list.some((r) => r.reporter_id !== me);
   if (!picked && todo.length) filter = 'todo';
   const shown = filter === 'todo' ? todo : filter === 'all' ? list : list.filter((r) => r.reporter_id === me);
   panelEl.innerHTML = `
     <div class="page-head"><h1 class="page-title">Reports & Forms</h1></div>
     <section class="card">
-      <div class="page-head"><h2>Incident reports ${todo.length ? `<span class="chip warn">${todo.length} to sign</span>` : ''}</h2><span class="spacer"></span>
+      <div class="page-head"><h2>Incident reports ${todo.length ? `<span class="chip warn">${todo.length} to sign</span>` : ''}${dot}</h2><span class="spacer"></span>
         <button type="button" class="primary" data-new>${icon('plus')} New incident report</button></div>
       <p class="muted small">${icon('lock')} For a therapist or a client who got hurt or unwell at work. Use the child’s 3-letter case code only, never a name or photo.
         Only you, the supervisor of that case you choose, and OM / HR can read a report.</p>
       ${others ? `<div class="seg" role="tablist" id="rf-filter">
-        <button type="button" role="tab" data-f="todo" aria-selected="${filter === 'todo'}">To sign${todo.length ? ` (${todo.length})` : ''}</button>
+        <button type="button" role="tab" data-f="todo" aria-selected="${filter === 'todo'}">To sign${todo.length ? ` (${todo.length})` : ''}${dot}</button>
         <button type="button" role="tab" data-f="mine" aria-selected="${filter === 'mine'}">Mine</button>
         <button type="button" role="tab" data-f="all" aria-selected="${filter === 'all'}">All I can see</button></div>` : ''}
       ${shown.length ? `<ul class="rf-list scrollbox sb-m" aria-label="Reports">${shown.map((r) => `<li><button type="button" data-open="${esc(r.id)}">
           <span><b>${esc(r.occurred_on ? fmtDate(r.occurred_on) : 'No date yet')}</b> · case ${esc(r.case_code || '—')} · ${r.for_whom === 'client' ? 'Client' : 'Therapist'}
             ${r.reporter_id !== me ? `<span class="muted small">· by ${esc(r.reporter)}</span>` : ''}<br>
             <span class="muted small">${esc([...(r.symptoms || []).map(symLabel), ...(r.body_areas || []).slice(0, 2).map(areaLabel)].join(' · ') || 'Not filled in yet')}</span></span>
-          <span class="chip ${STATUS[r.status][1]}">${esc(STATUS[r.status][0])}</span></button></li>`).join('')}</ul>`
+          <span class="chip ${STATUS[r.status][1]}">${esc(STATUS[r.status][0])}${r.status === 'submitted' && r.supervisor_id === me ? todoDot('Waiting for your review') : ''}</span></button></li>`).join('')}</ul>`
         : `<p class="muted">${filter === 'todo' ? 'Nothing waiting for you.' : 'No incident reports yet.'}</p>`}
     </section>
     ${ik?.write || ik?.edit ? `<section class="card">
@@ -291,7 +293,7 @@ function viewer(r) {
   d.querySelector('[data-x]').addEventListener('click', closeDlg);
   d.querySelector('[data-print]').addEventListener('click', () => printIt(r));
   d.querySelector('[data-review]')?.addEventListener('click', async () => {
-    try { await api.review(r.id, d.querySelector('[data-note]').value); closeDlg(); draw(); } catch (e) { msg.textContent = e.message; msg.hidden = false; }
+    try { await api.review(r.id, d.querySelector('[data-note]').value); closeDlg(); draw(); window.dispatchEvent(new CustomEvent('todo-refresh')); } catch (e) { msg.textContent = e.message; msg.hidden = false; }
   });
   d.querySelector('[data-closeit]')?.addEventListener('click', async () => {
     if (!confirm('Close this incident report?')) return;

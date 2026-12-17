@@ -1083,3 +1083,11 @@ Why: Songg's "Task Analysis to become ABAT" plan. Everyone on the ABAT course or
 4. **Form links:** Supervision → Team → ABAT hours → ABAT roadmap → **Edit steps**. Edit each step and paste its QABA form as a Google Drive link ("anyone with the link can view"). Links are never put in the code.
 5. **Catch-up for people already certified:** ⚙️ Admin → People → Edit person → Certifications → tick **ABAT (QABA certified)**. This gives the badge and the 50 leaves once (another Admin or the Portal manager ticks your own). They can type their certification date on their roadmap.
 6. **15 h fieldwork and supervisor confirms** need the person on the ABAT track with a contracted supervisor (⚙️ Admin → Hours → ABAT track), the same as the monthly ABAT hours.
+
+## Step 97 — Red dots for things waiting for you (added 2026-12-17)
+
+Why: people miss forms they need to finish. A red dot now stays on the **Supervision** tab (and on **My supervision** inside it) until the person has: accepted every QCD score, signed their yearly review once it is shown, signed a shared supervisor evaluation (supervisors) or office evaluation (office staff), and, **in December only**, submitted this year's year-end reflection. A "Waiting for you" box at the top of My supervision lists them and jumps to each one. Supervisors also get a red dot on **Reports & Forms** while an incident report sent to them is waiting for their review; it goes when they sign it as reviewed. The check only counts the person's own items: no names, no scores.
+
+1. **Run** `supabase/migrations/20261217009700_todo_dots.sql` (after 096). The last result must show `Portal 097 ready: red dots`. Safe to run again. Changes no data.
+2. **Run** `supabase/checks/rls_check.sql`: it must return no rows (no new table).
+3. **Publish** the app (Q90). Before the SQL is run, the app still shows the old QCD-only dot.

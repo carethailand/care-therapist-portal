@@ -8,7 +8,7 @@
 // Case codes only (3 letters), never a child's name. No files.
 import { supa } from '../supabase.js';
 import { rankOf } from '../labels.js';
-import { esc, fmtDate, todayLocal, byName } from '../ui.js';
+import { esc, fmtDate, todayLocal, byName, todoDot } from '../ui.js';
 import { icon } from '../icons.js';
 import { supRole, drawSupTeam, drawMySup } from './sup-eval.js';
 import { oeRole, drawOfficeTeam, drawMyOffice } from './office-eval.js';
@@ -147,6 +147,7 @@ function draw() {
     };
     for (const b of tabs.querySelectorAll('[data-tab]')) b.addEventListener('click', () => { keepTab(b.dataset.tab); set(b.dataset.tab); });
     set(lastTab() === 'mine' ? 'mine' : 'team');
+    mineDot();
   }
   if (mine) drawMine();
   if (team) {
@@ -179,12 +180,39 @@ function draw() {
   }
 }
 
+// Portal 097: red dot on "My supervision" while something waits for you there
+// (counts come from app.js: window.careTodo + the 'todo-changed' event).
+const SV_TODO = ['qcd', 'review', 'reflection', 'sup_eval', 'office'];
+function mineDot() {
+  const b = panelEl?.querySelector('#sv-tabs [data-tab="mine"]');
+  if (!b) return;
+  b.querySelector('.in-dot')?.remove();
+  const n = window.careTodo || {};
+  if (SV_TODO.some((k) => Number(n[k]) > 0)) b.insertAdjacentHTML('beforeend', todoDot('Something waiting for you here'));
+}
+// A short "Waiting for you" list at the top of My supervision; each line jumps to its card.
+const TODO_LINES = [['qcd', 'sv-myqcd', 'QCD score to accept', 'QCD scores to accept'], ['reflection', 'sv-myyear', 'Year-end reflection to submit', ''],
+  ['review', 'sv-myyear', 'Yearly review to read and sign', 'yearly reviews to read and sign'], ['sup_eval', 'sv-mysup', 'Supervisor evaluation to read and sign', 'supervisor evaluations to read and sign'],
+  ['office', 'sv-myoffice', 'Office evaluation to read and sign', 'office evaluations to read and sign']];
+function todoBox() {
+  const box = panelEl?.querySelector('#sv-todo');
+  if (!box) return;
+  const n = window.careTodo || {};
+  const lines = TODO_LINES.filter(([k]) => Number(n[k]) > 0);
+  box.innerHTML = lines.length ? `<section class="card sv-todo"><h2>${icon('bell')} Waiting for you${todoDot('Waiting for you')}</h2><ul>${lines.map(([k, to, one, many]) =>
+    `<li><button type="button" class="link-btn" data-goto="${to}">${esc(Number(n[k]) === 1 || !many ? one : `${n[k]} ${many}`)}</button></li>`).join('')}</ul></section>` : '';
+  box.querySelectorAll('[data-goto]').forEach((b) => b.addEventListener('click', () => panelEl.querySelector(`#${b.dataset.goto}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })));
+}
+window.addEventListener('todo-changed', () => { mineDot(); todoBox(); });
+const todoRefresh = () => window.dispatchEvent(new CustomEvent('todo-refresh'));
+
 // ---------------------------------------------------------------------------
 // My supervision (own QCD sessions)
 // ---------------------------------------------------------------------------
 async function drawMine() {
   const box = panelEl.querySelector('#sv-mine');
-  box.innerHTML = '<div id="sv-abatconfirm"></div><div id="sv-roadmapconfirm"></div><div id="sv-myroadmap"></div><div id="sv-myabat"></div><div id="sv-myyear"></div><div id="sv-mysup"></div><div id="sv-myoffice"></div><div id="sv-myqcd"></div>';
+  box.innerHTML = '<div id="sv-todo"></div><div id="sv-abatconfirm"></div><div id="sv-roadmapconfirm"></div><div id="sv-myroadmap"></div><div id="sv-myabat"></div><div id="sv-myyear"></div><div id="sv-mysup"></div><div id="sv-myoffice"></div><div id="sv-myqcd"></div>';
+  todoBox();
   drawAbatConfirm(box.querySelector('#sv-abatconfirm'));
   drawRoadmapConfirm(box.querySelector('#sv-roadmapconfirm'));
   drawMyRoadmap(box.querySelector('#sv-myroadmap'), ctx.me);
@@ -199,7 +227,7 @@ async function drawMine() {
   let waiting = [];                       // sessions (any year) waiting for my Accept; empty before Portal 088
   try { waiting = await api.waiting(); } catch { waiting = []; }
   qbox.innerHTML = `${waiting.length ? `<section class="card sv-accept-card">
-      <h2>${icon('help-circle')} Waiting for you to accept <span class="chip warn">${waiting.length}</span></h2>
+      <h2>${icon('help-circle')} Waiting for you to accept <span class="chip warn">${waiting.length}</span>${todoDot('Waiting for you to accept')}</h2>
       <p class="muted small">Open each session, read the scores and notes, then press <strong>Accept</strong>. The red dot on the Supervision tab goes away when you have accepted them all.</p>
       <div id="sv-waiting">${sessionList(waiting)}</div>
     </section>` : ''}<section class="card">
@@ -843,13 +871,14 @@ async function drawMyYear() {
   const n = answered(body, r?.answers); const all = totalQs(body);
   const thisYear = Number(todayLocal().slice(0, 4));
   const canWrite = year === thisYear || year === thisYear - 1;
+  const reflDue = year === thisYear && todayLocal().slice(5, 7) === '12' && r?.status !== 'submitted';   // Portal 097: December only
   const state = !r ? ['Not started', ''] : r.status === 'submitted' ? [`Submitted ${whenText(r.submitted_at)}`, 'ok'] : [`Draft · ${n} of ${all} answered`, 'warn'];
   box.innerHTML = `<section class="card sv-year">
     <div class="page-head sv-head"><h2>Yearly review ${year}</h2></div>
     <ol class="sv-steps">
       <li class="${r?.status === 'submitted' ? 'done' : 'now'}">
         <span class="sv-step-dot">${r?.status === 'submitted' ? icon('check') : '1'}</span>
-        <span><strong>Year-end reflection</strong><br><span class="muted small">Your own look back at the year: ${all} short questions in 6 parts, Thai or English. Supervisors and admin read it once you submit.</span></span>
+        <span><strong>Year-end reflection</strong>${reflDue ? todoDot('Please submit your year-end reflection') : ''}<br><span class="muted small">Your own look back at the year: ${all} short questions in 6 parts, Thai or English. Supervisors and admin read it once you submit.</span></span>
         <span class="sv-step-side"><span class="chip ${state[1]}">${esc(state[0])}</span>
           ${canWrite ? `<button type="button" class="${r?.status === 'submitted' ? 'small-btn' : 'small-btn primary'}" data-self>${!r ? 'Start' : r.status === 'submitted' ? 'View or edit' : 'Continue'}</button>`
             : r ? '<button type="button" class="small-btn" data-self>View</button>' : ''}</span>
@@ -863,7 +892,7 @@ async function drawMyYear() {
   box.querySelector('[data-sign]')?.addEventListener('click', async () => {
     const c = box.querySelector('[data-signnote]')?.value || '';
     if (!confirm('Sign your yearly review? This says you’ve seen your scores and agree with them.')) return;
-    try { await api.sign(year, c); drawMyYear(); } catch (e) { alert(e.message); }
+    try { await api.sign(year, c); drawMyYear(); todoRefresh(); } catch (e) { alert(e.message); }
   });
 }
 
@@ -909,7 +938,7 @@ function reflectionEditor(rec, body, readOnly = false) {
     try {
       await api.saveReflection(year, ans, submit);
       dirty = false;
-      if (submit) submitted = true;
+      if (submit) { submitted = true; todoRefresh(); }
       status(submitted ? `${icon('check')} ${submit ? 'Submitted' : 'Saved'} · supervisors and admin can read it` : `${icon('lock')} Draft saved · only you can see it until you submit`);
       return true;
     } catch (e) { status(`${icon('lock')} Not saved yet: ${esc(e.message)}`, true); return false; }
@@ -1373,7 +1402,7 @@ async function reviewSteps(rv) {
         ${midShown ? `<br>Admin evaluation, half 1: <b>${outOf(n.h1)}</b>${n.qn ? ` · QCD so far: <b>${outOf(n.q)}</b> (${n.qn} session${n.qn === 1 ? '' : 's'})` : ''}` : ''}</span></span>
       <span class="sv-step-side">${midShown ? '<button type="button" class="small-btn" data-myrev="mid">See details</button>' : '<span class="chip">Not shown yet</span>'}</span></li>
     <li class="${rv?.signed_at ? 'done' : endShown ? 'now' : 'later'}"><span class="sv-step-dot">${rv?.signed_at ? icon('check') : '3'}</span>
-      <span><strong>Year-end review</strong><br><span class="muted small">${rv?.end_review_at ? `Meeting ${esc(when(rv.end_review_at))}${rv.lead ? ` with ${esc(rv.lead)} and an admin` : ''}` : 'Your clinical checklist, admin evaluation and QCD sessions, then you sign.'}</span>
+      <span><strong>Year-end review</strong>${endShown && !rv.signed_at ? todoDot('Please read and sign your yearly review') : ''}<br><span class="muted small">${rv?.end_review_at ? `Meeting ${esc(when(rv.end_review_at))}${rv.lead ? ` with ${esc(rv.lead)} and an admin` : ''}` : 'Your clinical checklist, admin evaluation and QCD sessions, then you sign.'}</span>
         ${endShown ? `<span class="sv-final"><span><span class="muted small">Clinical</span><b>${outOf(n.clin)}</b></span><span><span class="muted small">HR performance</span><b>${outOf(n.hr)}</b></span>
           <span><span class="muted small">QCD average</span><b>${outOf(n.q)}</b></span><span class="sv-final-big"><span class="muted small">Final score</span><b>${outOf(n.fin)}</b></span></span>
           ${rv.signed_at ? `<span class="small">Signed ${esc(whenText(rv.signed_at))}${rv.sign_comment ? ` · “${esc(rv.sign_comment)}”` : ''}</span>`

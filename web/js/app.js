@@ -264,22 +264,42 @@ function setTabDot(key, on, text) {
   if (!on) return;
   a.insertAdjacentHTML('beforeend', `<span class="tab-dot" role="img" aria-label="${esc(text)}" title="${esc(text)}"></span>`);
 }
-// The red dot on the Supervision tab (Portal 088): QCD scores waiting for the person to
-// press Accept. It stays until they do (opening the tab does not clear it).
+// Red dots for things waiting for you (Portal 088, 097). Supervision tab: QCD scores to
+// Accept, yearly review / supervisor / office evaluation to sign, and (December only) the
+// year-end reflection. Reports & Forms tab: incident reports waiting for your review
+// (supervisors). They stay until the thing is done (opening the tab does not clear them).
+// The counts go to window.careTodo + a 'todo-changed' event so tabs can show dots inside.
 let svDotAt = 0;
+const SV_KEYS = ['qcd', 'review', 'reflection', 'sup_eval', 'office'];
 async function checkSvDot(force = false) {
-  if (!state.me || !state.visible.some((m) => m.key === 'supervision')) return;
+  if (!state.me) return;
   if (!force && Date.now() - svDotAt < 60000) return;
   svDotAt = Date.now();
-  let n = 0;
+  let n = null;
   try {
-    const { data, error } = await supa.rpc('sv_accept_count');
-    if (error) return;   // not on Portal 088 yet: no dot
-    n = Number(data) || 0;
+    const { data, error } = await supa.rpc('my_todo');
+    if (!error) n = data || {};
+    else {                                   // not on Portal 097 yet: QCD dot only (Portal 088)
+      const r = await supa.rpc('sv_accept_count');
+      if (r.error) return;
+      n = { qcd: Number(r.data) || 0 };
+    }
   } catch { return; }
-  setTabDot('supervision', n > 0, `${n} QCD score${n === 1 ? '' : 's'} waiting for you to accept`);
+  window.careTodo = n;
+  window.dispatchEvent(new CustomEvent('todo-changed', { detail: n }));
+  const sv = SV_KEYS.reduce((a, k) => a + (Number(n[k]) || 0), 0);
+  setTabDot('supervision', sv > 0, `Waiting for you: ${todoText(n)}`);
+  const inc = Number(n.incidents) || 0;
+  setTabDot('documents', inc > 0, `${inc} incident report${inc === 1 ? '' : 's'} waiting for your review`);
+}
+function todoText(n) {
+  const s = (k, one, many) => (n[k] > 0 ? (n[k] === 1 ? one : `${n[k]} ${many}`) : '');
+  return [s('qcd', 'QCD score to accept', 'QCD scores to accept'), s('review', 'yearly review to sign', 'yearly reviews to sign'),
+    n.reflection > 0 ? 'year-end reflection to submit' : '', s('sup_eval', 'supervisor evaluation to sign', 'supervisor evaluations to sign'),
+    s('office', 'office evaluation to sign', 'office evaluations to sign')].filter(Boolean).join(', ');
 }
 window.addEventListener('sv-accept-changed', () => checkSvDot(true));
+window.addEventListener('todo-refresh', () => checkSvDot(true));   // a tab finished something
 window.addEventListener('connect-seen', () => setDot(false));
 window.addEventListener('hashchange', () => { checkDot(); checkSvDot(); });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { checkDot(); checkSvDot(); } });

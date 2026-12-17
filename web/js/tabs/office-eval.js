@@ -8,7 +8,7 @@
 //                                  see the ones the GM picked them for (once finished).
 // The database decides who sees what and works the scores out again.
 import { supa } from '../supabase.js';
-import { esc, todayLocal, byName } from '../ui.js';
+import { esc, todayLocal, byName, todoDot } from '../ui.js';
 import { icon } from '../icons.js';
 
 const must = ({ data, error }) => { if (error) throw new Error(error.message || String(error)); return data; };
@@ -280,6 +280,7 @@ function viewer(rec, box) {
   d.querySelector('[data-sign]')?.addEventListener('click', async () => {
     if (!confirm('Sign this evaluation to say you’ve seen it?')) return;
     try { await api.sign(rec.id, d.querySelector('[data-signnote]').value); } catch (err) { alert(err.message); return; }
+    window.dispatchEvent(new CustomEvent('todo-refresh'));   // Portal 097: update the red dot
     d.classList.remove('sv-full'); env.closeDlg(); if (mineBox) drawMyOffice(mineBox, env);
   });
   d.querySelector('[data-print]').addEventListener('click', () => {
@@ -386,7 +387,7 @@ export async function drawMyOffice(box, e) {
   const others = list.filter((x) => !x.is_me).sort((a, b) => b.year - a.year || a.name.localeCompare(b.name));
   const li = (x) => `<li><button type="button" data-id="${esc(x.id)}">
       <span><b>${x.is_me ? esc(String(x.year)) : `${esc(x.name)} · ${esc(String(x.year))}`}</b> · <span class="muted">${esc(x.form_title)}</span></span>
-      <span>${x.average != null ? `<b>${num(x.average)}</b><span class="muted small"> / 3</span> ` : ''}${x.is_me ? (x.signed_at ? '<span class="chip ok">Signed</span>' : '<span class="chip warn">Please read and sign</span>') : ''}</span></button></li>`;
+      <span>${x.average != null ? `<b>${num(x.average)}</b><span class="muted small"> / 3</span> ` : ''}${x.is_me ? (x.signed_at ? '<span class="chip ok">Signed</span>' : `<span class="chip warn">Please read and sign</span>${todoDot('Please read and sign')}`) : ''}</span></button></li>`;
   box.innerHTML = `<section class="card">
     ${own.length ? `<h2>My yearly evaluation</h2>
       <p class="muted small">${icon('lock')} Your job evaluation from the GM. It shows here once the GM shares it.</p>
