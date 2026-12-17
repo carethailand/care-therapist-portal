@@ -308,13 +308,13 @@ export async function stepsEditor(onChange) {
   const { data, error } = await supa.from('abat_steps').select('id,stage,sort_order,kind,title,detail,needs_supervisor,url').eq('active', true);
   if (error) { d.innerHTML = `<p class="error">${esc(error.message)}</p>`; return; }
   const steps = (data || []).sort((a, b) => (a.stage === b.stage ? a.sort_order - b.sort_order : a.stage === 'before' ? -1 : 1));
-  const rows = (stage) => steps.filter((s) => s.stage === stage).map((s) => `<tr>
-      <td>${s.sort_order}</td><td><b>${esc(s.title)}</b>${s.detail ? `<br><span class="muted small">${esc(s.detail)}</span>` : ''}</td>
+  const rows = (stage) => steps.filter((s) => s.stage === stage).map((s, i) => `<tr>
+      <td>${i + 1}</td><td><b>${esc(s.title)}</b>${s.detail ? `<br><span class="muted small">${esc(s.detail)}</span>` : ''}</td>
       <td class="small">${esc(KIND[s.kind])}${s.needs_supervisor ? '<br>Needs supervisor' : ''}</td>
       <td class="small">${s.url ? `<a href="${esc(s.url)}" target="_blank" rel="noopener">Link</a>` : '<span class="muted">none</span>'}</td>
       <td class="hr-btns"><button type="button" class="small-btn" data-sedit="${esc(s.id)}">Edit</button> <button type="button" class="small-btn" data-sdel="${esc(s.id)}">Remove</button></td></tr>`).join('');
   d.innerHTML = `<div class="hr-dlg-head"><h2>Edit ABAT roadmap steps</h2><span class="spacer"></span><button type="button" class="small-btn" data-close>Close</button></div>
-    <p class="muted small">Admin, the Portal manager and supervisors can change these. Paste each QABA form as a Google Drive link ("anyone with the link can view"). Order = the number on the left.</p>
+    <p class="muted small">Admin, the Portal manager and supervisors can change these. Paste each QABA form as a Google Drive link ("anyone with the link can view"). Steps show as 1, 2, 3… To move one, Edit it and change its order number.</p>
     ${['before', 'after'].map((st) => `<h3 class="hr-sub">${st === 'before' ? 'Before the exam' : 'After certification'}</h3>
       <div class="table-wrap"><table class="team-table"><thead><tr><th>#</th><th>Step</th><th>Type</th><th>Form</th><th></th></tr></thead><tbody>${rows(st) || '<tr><td colspan="5" class="muted">No steps.</td></tr>'}</tbody></table></div>`).join('')}
     <div class="dlg-actions"><button type="button" class="primary" data-sadd>${icon('plus')} Add a step</button><span class="rm-msg small"></span></div>`;
@@ -338,7 +338,7 @@ function stepForm(step, done) {
       <label style="grid-column:1/-1">Short help text (optional) <input name="detail" maxlength="300" value="${esc(s.detail || '')}"></label>
       <label>When <select name="stage"><option value="before"${s.stage === 'before' ? ' selected' : ''}>Before the exam</option><option value="after"${s.stage === 'after' ? ' selected' : ''}>After certification</option></select></label>
       <label>Type <select name="kind">${Object.entries(KIND).map(([k, v]) => `<option value="${k}"${s.kind === k ? ' selected' : ''}>${esc(v)}</option>`).join('')}</select></label>
-      <label>Order (number) <input name="sort" type="number" min="0" max="999" step="1" value="${esc(s.sort_order ?? 100)}"></label>
+      <label>Order number <span class="muted small">(lowest first; 25 goes between 20 and 30)</span> <input name="sort" type="number" min="0" max="999" step="1" value="${esc(s.sort_order ?? 100)}"></label>
       <label class="check" style="align-self:end"><input type="checkbox" name="sup"${s.needs_supervisor ? ' checked' : ''}> Needs supervisor to confirm</label>
       <label style="grid-column:1/-1">QABA form link (optional) <input name="url" type="url" placeholder="https://drive.google.com/…" value="${esc(s.url || '')}"></label>
       <div class="dlg-actions" style="grid-column:1/-1"><button type="submit" class="primary">Save</button><button type="button" data-cancel>Cancel</button><span class="rm-msg small"></span></div>
