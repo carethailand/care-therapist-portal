@@ -1091,3 +1091,12 @@ Why: people miss forms they need to finish. A red dot now stays on the **Supervi
 1. **Run** `supabase/migrations/20261217009700_todo_dots.sql` (after 096). The last result must show `Portal 097 ready: red dots`. Safe to run again. Changes no data.
 2. **Run** `supabase/checks/rls_check.sql`: it must return no rows (no new table).
 3. **Publish** the app (Q90). Before the SQL is run, the app still shows the old QCD-only dot.
+
+## Step 98 — Hours dashboard: who has really left (added 2026-12-22)
+
+Why: the dashboard counted anyone with no hours in the latest year as "left", so people who still work here were counted by mistake. Now someone with a Portal record has left only when **Admin → People → Edit person** says **Left CARE**. People with no Portal record count as left unless their one-way code is on a small locked list. New on the dashboard: **People who left, each year** (number and %), each person counted once in the last year they have hours. Still totals only, Admin and Portal manager only.
+
+1. **Run** `supabase/migrations/20261222009800_dashboard_who_left.sql` (after 097). The first line of the result must say `Portal 098 ready`. Any other lines are people with no hours in the latest year who are not marked Left CARE (names show only in the SQL Editor): if one of them has left, mark them in Edit person. Don't run 092, 093 or 094 again afterwards. Changes no hours; safe to run again.
+2. **People with no Portal record who still work here:** open the private file `Portal people/Who still works here (no Portal record).sql`, change `left` to `here` for them, and run it. Never commit that file.
+3. **Run** `supabase/checks/rls_check.sql`: it must return no rows.
+4. **Publish** the app (Q91).

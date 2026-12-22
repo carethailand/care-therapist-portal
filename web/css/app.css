@@ -2488,3 +2488,9 @@ h2 > .ico:first-child, h3 > .ico:first-child { color: var(--accent); }
 /* Portal 097: "Waiting for you" box at the top of My supervision */
 .sv-todo ul { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 4px; }
 .sv-todo .link-btn { background: none; border: 0; padding: 2px 0; color: var(--accent, inherit); text-decoration: underline; cursor: pointer; font: inherit; text-align: left; }
+
+/* Portal 098: "People who left, each year" on the Hours dashboard */
+.dv-gone { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
+.dv-gone li { display: grid; grid-template-columns: 92px minmax(0, 1fr) 118px; gap: 10px; align-items: center; font-variant-numeric: tabular-nums; }
+.dv-gone-bar { height: 10px; border-radius: 5px; background: var(--line); overflow: hidden; }
+.dv-gone-bar i { display: block; height: 100%; border-radius: 5px; background: var(--dv-left); }

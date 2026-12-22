@@ -81,7 +81,7 @@ export async function drawHoursDashboard(el) {
   el.innerHTML = '<section class="card"><p class="muted">Loading…</p></section>';
   let d;
   try { d = await api.dashboard(); } catch (e) { el.innerHTML = `<section class="card"><p class="error">${esc(e.message)}</p></section>`; return; }
-  const years = (d.years || []).map((y) => ({ ...y, year: Number(y.year), direct: n(y.direct), supervision: n(y.supervision), people: n(y.people), people_now: n(y.people_now), people_left: n(y.people_left), people_other: n(y.people_other), direct_left: n(y.direct_left), months_saved: n(y.months_saved), bill: n(y.direct) + n(y.supervision) })).sort((a, b) => a.year - b.year);
+  const years = (d.years || []).map((y) => ({ ...y, year: Number(y.year), direct: n(y.direct), supervision: n(y.supervision), people: n(y.people), people_now: n(y.people_now), people_left: n(y.people_left), gone: n(y.left_that_year), people_other: n(y.people_other), direct_left: n(y.direct_left), months_saved: n(y.months_saved), bill: n(y.direct) + n(y.supervision) })).sort((a, b) => a.year - b.year);
   const months = (d.months || []).map((m) => ({ ...m, therapy: n(m.therapy), shadow: n(m.shadow), clinic: n(m.clinic), direct: n(m.direct), supervision: n(m.supervision), people: n(m.people), pt: n(m.parttime), bill: n(m.direct) + n(m.supervision) })).sort((a, b) => a.month.localeCompare(b.month));
   const pp = d.people || {};
   if (!years.length) { el.innerHTML = '<section class="card"><h2>Dashboard</h2><p class="muted">No hours yet. Once Admin has added hours, the numbers appear here.</p></section>'; return; }
@@ -89,6 +89,7 @@ export async function drawHoursDashboard(el) {
   const thisYear = Number(todayLocal().slice(0, 4));
   const lbl = (y) => (y.year === thisYear && y.months_saved < 12 ? `${y.year} so far` : String(y.year));
   const hasOther = years.some((y) => y.people_other > 0);
+  const hasGone = (d.years || []).some((y) => 'left_that_year' in y);   // Portal 098
   const hasPt = (pp.parttime_months || 0) > 0;
   const total = years.reduce((a, y) => a + y.bill, 0);
   const totalDirect = years.reduce((a, y) => a + y.direct, 0);
@@ -154,11 +155,17 @@ export async function drawHoursDashboard(el) {
 
     <section class="card dv-card">
       <h2>Therapists each year</h2>
-      <p class="muted small">People with hours in that year. “Have since left” = has hours in an earlier year but none in the latest year (or is marked as left in the Portal).${hasOther ? ' Includes former therapists who have no Portal record, counted from the yearly logs.' : ''}</p>
+      <p class="muted small">People with hours in that year. ${hasGone ? '“Have since left” = marked “Left CARE” in Admin → People.' : '“Have since left” = has hours in an earlier year but none in the latest year (or is marked as left in the Portal).'}${hasOther ? ' Includes former therapists who have no Portal record, counted from the yearly logs.' : ''}</p>
       <div class="dv-legend"><span><i style="background:var(--dv-now)"></i>Still at CARE</span><span><i style="background:var(--dv-left)"></i>Have since left</span></div>
       ${columns(years.map((y) => ({ label: String(y.year), tip: `${lbl(y)}: ${y.people} people (${y.people_now} still here, ${y.people_left} left)`, parts: [{ v: y.people_now, c: 'var(--dv-now)' }, { v: y.people_left, c: 'var(--dv-left)' }] })), pMax)}
       ${tableOf(['Year', 'People', 'Still at CARE', 'Have since left', 'Average hours per person'], years.map((y) => [lbl(y), String(y.people), String(y.people_now), String(y.people_left), y.people ? fmtH(y.bill / y.people, 0) : '–']))}
     </section>
+
+    ${hasGone ? `<section class="card dv-card">
+      <h2>People who left, each year</h2>
+      <p class="muted small">Each person is counted once, in the last year they have hours. The % is out of everyone with hours in that year.</p>
+      <ul class="dv-gone">${years.map((y) => `<li><b>${esc(lbl(y))}</b><span class="dv-gone-bar" aria-hidden="true"><i style="width:${pct(y.gone, y.people)}%"></i></span><span>${y.gone ? `${y.gone} of ${y.people} (${pct(y.gone, y.people)}%)` : `none of ${y.people}`}</span></li>`).join('')}</ul>
+    </section>` : ''}
 
     <div class="dv-rings">
       <section class="card dv-card"><h2>Who gives the hours</h2>
