@@ -1100,3 +1100,14 @@ Why: the dashboard counted anyone with no hours in the latest year as "left", so
 2. **People with no Portal record who still work here:** open the private file `Portal people/Who still works here (no Portal record).sql`, change `left` to `here` for them, and run it. Never commit that file.
 3. **Run** `supabase/checks/rls_check.sql`: it must return no rows.
 4. **Publish** the app (Q91).
+
+## Step 99 — CARE Binder self-study in the Learning tab (added 2026-12-23)
+
+Why: new staff can read how the CARE Binder works, then practise in a safe copy. A **CARE Binder** card in the Learning tab has the lessons for the person's level (therapist, supervisor or admin), an **Open practice binder** button and a short checklist they tick themselves. Supervisors, QCD, Admin and the Portal manager see who has finished in Learning → Team. Applicants, and HR with no other role, don't see the card. The practice binder has invented children and staff only; it is kept in a private store and runs in a locked box that can't reach the Portal or Binder logins (SAFEGUARDS 17).
+
+1. **Run** `supabase/migrations/20261223009900_binder_self_study.sql` (after 098). The last result must show `Portal 099 ready` and `private`. Safe to run again. Changes no existing data.
+2. **Run** `supabase/checks/rls_check.sql`: it must return no rows.
+3. **Publish** the app (Q92). Before the SQL is run, the card simply doesn't show.
+4. **Upload the practice binder:** Learning → **Manage topics** → bottom of the page → **Practice binder file** → choose the `CARE-binder-practice-….html` file. Admin and Portal manager only.
+5. **After each Binder update:** upload the new practice copy in the same place. It replaces the old one; everyone's practice starts fresh, and their ticks stay.
+6. **Test once** on a real iPhone and iPad: open it, tap a role, press Start over, and print a report.

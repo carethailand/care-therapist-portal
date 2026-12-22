@@ -12,6 +12,7 @@ import { rankOf, OFFICE_ROLES } from '../labels.js';
 import { esc, fmtDate, todayLocal } from '../ui.js';
 import { loadSafmeds, myTimings, setProgress, practice, saveSet, hideSet } from '../safmeds.js';
 import { icon } from '../icons.js';
+import { loadBinder, binderHtml, binderNote, wireBinder, loadBinderTeam, binderTeamHtml, binderAdminHtml, wireBinderAdmin } from '../binder-study.js';
 
 const KINDS = [
   { key: 'video', label: 'Video / webinar', icon: 'player-play' },
@@ -44,6 +45,7 @@ let leaves = [];
 let teamList = [];
 let tools = [];                // CARE tools (quick links)
 let sfSets = [];               // SAFMEDS sets (with cards)
+let binder = null;             // CARE Binder self-study (Portal 099); null = not shown
 let sfTimings = [];            // my SAFMEDS timings
 const TOOL_ICONS = ['link', 'clock', 'books', 'book', 'file-text', 'school', 'sparkles', 'calendar', 'users', 'heart-handshake', 'bulb', 'tool'];
 let openTopic = null;          // code of the topic page being shown
@@ -131,8 +133,8 @@ export async function render(panel, context) {
     </section>`;
   for (const b of panel.querySelectorAll('[data-view]')) b.addEventListener('click', () => { view = b.dataset.view; openTopic = null; draw(); });
   try {
-    [topics, resources, tools, sfSets, fresh] = await Promise.all([L.loadTopics(), L.loadResources(), L.loadTools(), loadSafmeds(),
-      L.refresh().catch(() => null)]);
+    [topics, resources, tools, sfSets, fresh, binder] = await Promise.all([L.loadTopics(), L.loadResources(), L.loadTools(), loadSafmeds(),
+      L.refresh().catch(() => null), loadBinder()]);
   } catch (e) {
     panel.querySelector('#lh-body').innerHTML = `<p class="error">Could not load the Learning Hub: ${esc(e.message)}</p>`;
     return;
@@ -204,6 +206,8 @@ async function drawMe(body) {
       </section>
     </div>
 
+    ${binderFold()}
+
     ${field() ? '' : !sfSets.length ? `<section class="card muted-card"><h2>SAFMEDS</h2><p class="muted small">${sfSets.error
       ? `SAFMEDS couldn't load: ${esc(sfSets.error)}`
       : 'No SAFMEDS sets yet. Supervisors, QCD and admin can add them under Manage topics → SAFMEDS sets.'}</p></section>` : ''}
@@ -241,8 +245,16 @@ async function drawMe(body) {
     d.open = true; openFolds.add('earn');
     d.scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
+  wireBinder(body);
   wireTopics(body);
   wireRefl(body);
+}
+
+// CARE Binder self-study: same folding card on both versions of My learning.
+function binderFold() {
+  if (!binder) return '';
+  return `<details class="card lh-fold" data-fold="binder" ${openFolds.has('binder') ? 'open' : ''}>
+    <summary><h2>CARE Binder</h2><span class="bs-note" data-bs-note>${binderNote()}</span><span class="lh-fold-ico">${icon('chevron-down')}</span></summary>${binderHtml()}</details>`;
 }
 
 function drawStart(body) {
@@ -264,7 +276,13 @@ function drawStart(body) {
         <button type="button" class="primary" data-act="plant">${icon('plant-2')} ${field() ? 'Plant my flowers' : 'Plant my tree'}</button>
       </div>
     </section>
+    ${binderFold()}
     <section class="card"><h2>Topics</h2>${topicsHtml()}</section>`;
+  body.querySelector('[data-fold="binder"] > summary')?.addEventListener('click', (e) => {
+    const d = e.currentTarget.parentElement;
+    setTimeout(() => (d.open ? openFolds.add('binder') : openFolds.delete('binder')));
+  });
+  wireBinder(body);
   body.querySelector('[data-act="plant"]').addEventListener('click', async (e) => {
     const b = e.currentTarget; b.disabled = true;
     try {
@@ -641,7 +659,7 @@ function toast(text) {
 // Team (supervisor / QCD / admin)
 // ---------------------------------------------------------------------------
 async function drawTeam(body) {
-  const [list, waiting] = await Promise.all([L.team(), L.toReview()]);
+  const [list, waiting, binderTeam] = await Promise.all([L.team(), L.toReview(), loadBinderTeam()]);
   teamList = list;
   // The list is already limited (the admin team only shows for the Portal manager).
   const others = waiting.filter((r) => r.therapist_id !== ctx.me.id && list.some((p) => p.id === r.therapist_id));
@@ -666,7 +684,8 @@ async function drawTeam(body) {
             ${p.id !== ctx.me.id ? `<button type="button" class="small-btn" data-give="${p.id}">${icon('leaf')} Give</button>` : ''}
           </td></tr>`).join('')}</tbody>
       </table></div>
-    </section>`;
+    </section>
+    ${binderTeamHtml(binderTeam)}`;
   for (const b of body.querySelectorAll('[data-review]')) b.addEventListener('click', () => reviewDialog(others.find((r) => r.id === b.dataset.review)));
   for (const b of body.querySelectorAll('[data-give]')) b.addEventListener('click', () => giveDialog(b.dataset.give));
   for (const b of body.querySelectorAll('[data-wheel]')) b.addEventListener('click', () => wheelDialog(b.dataset.wheel));
@@ -765,6 +784,7 @@ function drawLinks(body) {
       <p class="muted small">Hidden because someone has already logged study on them. Show one again if you need it.</p>
       <ul class="lh-res">${hidden.map((t) => `<li><span class="lh-dot" style="--area:${areaColor(t.skill)}"></span><span class="lh-grow">${esc(t.title)}</span>
         <button type="button" class="small-btn" data-unhide="${esc(t.code)}">Show again</button></li>`).join('')}</ul></section>` : ''}`;
+  if (binder && ctx.roles.includes('admin')) drawBinderAdmin(body);
   for (const b of body.querySelectorAll('[data-mhub]')) b.addEventListener('click', () => { manageHub = b.dataset.mhub; draw(); });
   body.querySelector('[data-addset]')?.addEventListener('click', () => setDialog(null));
   for (const b of body.querySelectorAll('[data-editset]')) b.addEventListener('click', () => setDialog(sfSets.find((s) => s.id === b.dataset.editset)));
@@ -785,6 +805,14 @@ function drawLinks(body) {
   for (const b of body.querySelectorAll('[data-unhide]')) b.addEventListener('click', async () => {
     try { await L.setTopicActive(b.dataset.unhide, true); await reloadContent(); draw(); toast('Topic shown again'); } catch (e) { alert(e.message); }
   });
+}
+
+// The practice binder file (Admin / Portal manager): shown under the topics.
+async function drawBinderAdmin(body) {
+  const slot = document.createElement('div');
+  body.append(slot);
+  const show = async () => { slot.innerHTML = await binderAdminHtml(); wireBinderAdmin(slot, async () => { await show(); toast('New practice copy is ready'); }); };
+  await show();
 }
 
 // Edit a SAFMEDS set: title, aim, and its cards (front / back).

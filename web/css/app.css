@@ -2494,3 +2494,22 @@ h2 > .ico:first-child, h3 > .ico:first-child { color: var(--accent); }
 .dv-gone li { display: grid; grid-template-columns: 92px minmax(0, 1fr) 118px; gap: 10px; align-items: center; font-variant-numeric: tabular-nums; }
 .dv-gone-bar { height: 10px; border-radius: 5px; background: var(--line); overflow: hidden; }
 .dv-gone-bar i { display: block; height: 100%; border-radius: 5px; background: var(--dv-left); }
+
+/* Portal 099: CARE Binder self-study (Learning tab) */
+.bs-note { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.bs-open { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; }
+.bs-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; box-sizing: border-box; padding: 8px 18px; border-radius: 999px; background: var(--clay); color: var(--on-clay); font-weight: 500; text-decoration: none; }
+.bs-btn:hover { background: var(--clay-hover); }
+.bs-btn .ico { width: 18px; height: 18px; }
+.bs-list { list-style: none; margin: 6px 0 14px; padding: 0; }
+.bs-list li { border-top: 1px solid var(--line); }
+.bs-list li:first-child { border-top: 0; }
+.bs-list label { display: flex; align-items: flex-start; gap: 10px; padding: 10px 0; margin: 0; cursor: pointer; font-weight: 400; }
+.bs-list input { width: 20px; height: 20px; flex: none; margin: 2px 0 0; accent-color: var(--accent); }
+.bs-lesson { border-top: 1px solid var(--line); }
+.bs-lesson summary { display: flex; align-items: center; gap: 10px; padding: 11px 0; cursor: pointer; font-weight: 500; font-size: .92rem; list-style: none; }
+.bs-lesson summary::-webkit-details-marker { display: none; }
+.bs-lesson summary .ico { width: 18px; height: 18px; margin-left: auto; flex: none; color: var(--muted); transition: transform .2s; }
+.bs-lesson[open] summary .ico { transform: rotate(180deg); }
+.bs-lesson ul, .bs-lesson ol { margin: 0 0 14px; padding-left: 22px; display: grid; gap: 6px; }
+.bs-file { display: grid; gap: 6px; }
