@@ -12,8 +12,9 @@ import { supa } from '../supabase.js';
 import { rankOf } from '../labels.js';
 import { esc, fmtDate, todayLocal, byName, todoDot } from '../ui.js';
 import { icon } from '../icons.js';
-import { supRole, drawSupTeam, drawMySup, drawSupChecklist } from './sup-eval.js';
-import { oeRole, drawOfficeTeam, drawMyOffice } from './office-eval.js';
+import { supRole, drawSupTeam, drawMySup } from './sup-eval.js';
+import { oeRole, drawOfficeTeam, drawMyOffice, officeForms, editOfficeForms } from './office-eval.js';
+import { drawChecklists } from './checklists.js';
 import { drawMyAbat, drawAbatConfirm, drawAbatTeam } from '../hours-ui.js';
 import { drawMyRoadmap, drawRoadmapConfirm, drawRoadmapTeam } from '../abat-roadmap.js';
 
@@ -132,11 +133,12 @@ function draw() {
     <div data-pane="mine"${mine ? '' : ' hidden'}><div id="sv-mine"><p class="muted">Loading…</p></div></div>
     <div data-pane="team"${team ? '' : ' hidden'}>
       ${isTeam() && yearlyTeam() ? `<div class="seg sv-teamview" role="tablist" id="sv-teamview">
-        <button type="button" role="tab" data-tv="qcd">QCD sessions</button><button type="button" role="tab" data-tv="yearly">Yearly review</button><button type="button" role="tab" data-tv="hours">ABAT hours</button><button type="button" role="tab" data-tv="supeval">${supEval ? 'Supervisor evaluations' : 'Supervisor checklist'}</button>${officeGm ? '<button type="button" role="tab" data-tv="office">Office evaluations</button>' : ''}</div>` : ''}
+        <button type="button" role="tab" data-tv="qcd">QCD sessions</button><button type="button" role="tab" data-tv="yearly">Yearly review</button><button type="button" role="tab" data-tv="hours">ABAT hours</button>${supEval ? '<button type="button" role="tab" data-tv="supeval">Supervisor evaluations</button>' : ''}${officeGm ? '<button type="button" role="tab" data-tv="office">Office evaluations</button>' : ''}<button type="button" role="tab" data-tv="lists">Checklists</button></div>` : ''}
       <div id="sv-team"${isTeam() ? '' : ' hidden'}><p class="muted">Loading…</p></div>
       <div id="sv-yearly" hidden></div>
       <div id="sv-supeval" hidden></div>
       <div id="sv-office" hidden></div>
+      <div id="sv-lists" hidden></div>
       <div id="sv-hours" hidden><div id="sv-hours-abat"></div><div id="sv-hours-roadmap"></div></div>
     </div>
     <dialog id="sv-dlg" class="dlg"></dialog>`;
@@ -156,6 +158,7 @@ function draw() {
   if (team) {
     if (!isTeam()) teamView = 'yearly';
     if (!yearlyTeam()) teamView = 'qcd';
+    if (teamView === 'supeval' && !supEval) teamView = 'qcd';
     if (teamView === 'office' && !officeGm) teamView = 'qcd';
     if (!isTeam() && !yearlyTeam()) teamView = 'office';
     if (teamView === 'hours' && !(isTeam() && yearlyTeam())) teamView = isTeam() ? 'qcd' : 'yearly';
@@ -168,14 +171,17 @@ function draw() {
       panelEl.querySelector('#sv-supeval').hidden = v !== 'supeval';
       panelEl.querySelector('#sv-office').hidden = v !== 'office';
       panelEl.querySelector('#sv-hours').hidden = v !== 'hours';
+      panelEl.querySelector('#sv-lists').hidden = v !== 'lists';
       if (v === 'hours') {
         drawAbatTeam(panelEl.querySelector('#sv-hours-abat'), { empty: true });
         drawRoadmapTeam(panelEl.querySelector('#sv-hours-roadmap'));
       }
       if (v === 'yearly') drawYearly();
       if (v === 'office') drawOfficeTeam(panelEl.querySelector('#sv-office'), { panelEl, ctx, openDlg, closeDlg, printReports, year });
-      if (v === 'supeval' && !supEval) drawSupChecklist(panelEl.querySelector('#sv-supeval'));     // blank list only
-      else if (v === 'supeval') drawSupTeam(panelEl.querySelector('#sv-supeval'), { panelEl, ctx, openDlg, closeDlg, printReports, role: supEval });
+      if (v === 'lists') drawChecklists(panelEl.querySelector('#sv-lists'), { openDlg, closeDlg, form: api.form, edit: formEditor, officeGm,
+        canEdit: (key) => (key === 'sup_eval' ? supEval === 'evaluator' : key === 'admin_eval' ? has('admin') : canEdit()),
+        officeForms, editOffice: () => editOfficeForms({ panelEl, ctx, openDlg, closeDlg, printReports, year }) });
+      if (v === 'supeval') drawSupTeam(panelEl.querySelector('#sv-supeval'), { panelEl, ctx, openDlg, closeDlg, printReports, role: supEval });
     };
     tv?.addEventListener('click', (e) => { const b = e.target.closest('[data-tv]'); if (b) setTv(b.dataset.tv); });
     if (isTeam()) drawTeam();
@@ -434,8 +440,6 @@ async function drawTeam() {
   box.innerHTML = `<section class="card">
       <div class="page-head sv-head">
         <h2>QCD sessions · ${year}</h2>
-        <span class="spacer"></span>
-        ${canEdit() ? `<button type="button" class="small-btn" data-edit-form>${icon('settings')} Edit checklist</button>` : ''}
       </div>
       <div class="sv-tools">
         <input type="search" id="sv-search" placeholder="Search a name" value="${esc(search)}" aria-label="Search a name">
@@ -471,7 +475,6 @@ async function drawTeam() {
   paint();
   box.querySelector('#sv-search').addEventListener('input', (e) => { search = e.target.value; paint(); });
   for (const b of box.querySelectorAll('[data-filter]')) b.addEventListener('click', () => { filter = b.dataset.filter; drawTeam(); });
-  box.querySelector('[data-edit-form]')?.addEventListener('click', () => formEditor());
 }
 
 async function personDialog(p) {
@@ -855,21 +858,25 @@ async function formEditor(key = 'qcd') {
   try { ef = key === 'qcd' ? form : await api.form(key); } catch (e) { alert(e.message); return; }
   const body = JSON.parse(JSON.stringify(ef.body));
   const levels = key === 'qcd' ? qcdLevels(body) : (body.levels || []);
+  const weighted = body.sections.some((s) => s.weight != null);     // supervisor evaluation: areas with a % weight
+  const fixedSections = key === 'admin_eval';                       // each part has an owner, so parts stay as they are
+  const keeps = key === 'sup_eval' ? 'evaluations already started' : key === 'admin_eval' ? 'scores already saved for the year reports' : 'sessions already recorded';
   const newKey = (prefix) => `${prefix}${Date.now().toString(36).slice(-6)}${Math.floor(Math.random() * 36).toString(36)}`;
   const d = openDlg('<div class="lh-form"></div>', true);
   const paint = () => {
     d.innerHTML = `<form class="lh-form sv-editor">
       <h2>Edit checklist: ${esc(ef.title)}</h2>
-      <p class="muted small">Version ${ef.version}${ef.updated_by ? ` · last changed by ${esc(ef.updated_by)}` : ''}. Saving makes version ${ef.version + 1}; sessions already recorded keep the wording they were scored with.</p>
+      <p class="muted small">Version ${ef.version}${ef.updated_by ? ` · last changed by ${esc(ef.updated_by)}` : ''}. Saving makes version ${ef.version + 1}; ${keeps} keep the wording they were scored with.</p>
       ${body.rule ? `<fieldset class="sv-rule"><legend>Score rule for counted items (% correct)</legend>
         <label>At least <input type="number" min="1" max="20" data-rule="min" value="${esc(String(body.rule.min ?? 3))}"> chances before it scores</label>
         ${[['junior', 'Junior'], ['senior', 'Senior / QCD']].map(([lk, ll]) => `<div class="sv-rule-row"><b>${ll}</b>${[1, 2, 3].map((sc, n) => `<label>${sc} from <input type="number" min="0" max="100" data-rule="${lk}|${n}" value="${esc(String((body.rule[lk] || [])[n] ?? ''))}">%</label>`).join('')}</div>`).join('')}
       </fieldset>` : ''}
       ${body.sections.map((s, si) => `<fieldset class="sv-sec-edit"><legend><input class="sv-sec-title" data-sec-title="${si}" value="${esc(s.title)}" aria-label="Section title"></legend>
+        ${weighted ? `<label class="small">Weight <input type="number" min="0" max="100" step="1" data-weight="${si}" value="${esc(String(s.weight ?? 0))}" style="width:5em"> % of the score</label>` : ''}
         ${s.items.map((i, ii) => `<div class="sv-ed-item">
-          <textarea rows="2" data-text="${si}|${ii}" aria-label="Item wording">${esc(i.text)}</textarea>
+          <textarea rows="2" maxlength="400" data-text="${si}|${ii}" aria-label="Item wording">${esc(i.text)}</textarea>
           <div class="sv-ed-row">
-            <input data-group="${si}|${ii}" value="${esc(i.group || '')}" placeholder="Group (optional)" aria-label="Group">
+            ${levels.length ? `<input data-group="${si}|${ii}" value="${esc(i.group || '')}" placeholder="Group (optional)" aria-label="Group">` : ''}
             ${levels.map((l) => `<label class="check small"><input type="checkbox" data-lvl="${si}|${ii}|${esc(l.key)}"${(i.levels || []).includes(l.key) ? ' checked' : ''}> ${esc(l.label)}</label>`).join('')}
             ${body.rule ? `<select data-mode="${si}|${ii}" aria-label="How it's scored"><option value="count"${(i.mode || 'count') === 'count' ? ' selected' : ''}>Counted ✓ / ✕</option><option value="rate"${i.mode === 'rate' ? ' selected' : ''}>Rated 0–3</option></select>` : ''}
             <span class="spacer"></span>
@@ -877,9 +884,9 @@ async function formEditor(key = 'qcd') {
             <button type="button" class="small-btn" data-rm="${si}|${ii}">Remove</button>
           </div></div>`).join('')}
         <p><button type="button" class="small-btn" data-add="${si}">${icon('plus')} Add an item</button>
-          ${s.items.length ? '' : `<button type="button" class="small-btn" data-rm-sec="${si}">Remove this section</button>`}</p>
+          ${s.items.length || fixedSections ? '' : `<button type="button" class="small-btn" data-rm-sec="${si}">Remove this section</button>`}</p>
       </fieldset>`).join('')}
-      <p><button type="button" class="small-btn" data-add-sec>${icon('plus')} Add a section</button></p>
+      ${fixedSections ? '' : `<p><button type="button" class="small-btn" data-add-sec>${icon('plus')} Add a section</button></p>`}
       <p class="error" data-msg hidden></p>
       <div class="dlg-actions"><button type="submit" class="primary">${icon('check')} Save checklist</button><button type="button" data-cancel>Cancel</button></div>
     </form>`;
@@ -888,7 +895,8 @@ async function formEditor(key = 'qcd') {
       for (const el of f.querySelectorAll('[data-sec-title]')) body.sections[+el.dataset.secTitle].title = el.value;
       for (const el of f.querySelectorAll('[data-text]')) { const [a, b] = el.dataset.text.split('|').map(Number); body.sections[a].items[b].text = el.value; }
       for (const el of f.querySelectorAll('[data-group]')) { const [a, b] = el.dataset.group.split('|').map(Number); body.sections[a].items[b].group = el.value.trim(); }
-      for (const s of body.sections) for (const i of s.items) i.levels = [];
+      for (const el of f.querySelectorAll('[data-weight]')) body.sections[+el.dataset.weight].weight = Math.max(0, Math.min(100, Math.round(Number(el.value) || 0)));
+      if (levels.length) for (const s of body.sections) for (const i of s.items) i.levels = [];
       for (const el of f.querySelectorAll('[data-lvl]:checked')) { const [a, b, l] = el.dataset.lvl.split('|'); body.sections[+a].items[+b].levels.push(l); }
       for (const el of f.querySelectorAll('[data-mode]')) { const [a, b] = el.dataset.mode.split('|').map(Number); body.sections[a].items[b].mode = el.value; }
       for (const el of f.querySelectorAll('[data-rule]')) {
@@ -899,11 +907,11 @@ async function formEditor(key = 'qcd') {
     f.addEventListener('click', (e) => {
       const t = e.target.closest('button'); if (!t || t.type === 'submit') return;
       read();
-      if (t.dataset.add != null) body.sections[+t.dataset.add].items.push({ key: newKey('i'), text: '', group: '', levels: levels.map((l) => l.key), ...(body.rule ? { mode: 'count' } : {}) });
+      if (t.dataset.add != null) body.sections[+t.dataset.add].items.push({ key: newKey('i'), text: '', ...(levels.length ? { group: '', levels: levels.map((l) => l.key) } : {}), ...(body.rule ? { mode: 'count' } : {}) });
       else if (t.dataset.rm) { const [a, b] = t.dataset.rm.split('|').map(Number); body.sections[a].items.splice(b, 1); }
       else if (t.dataset.up) { const [a, b] = t.dataset.up.split('|').map(Number); const it = body.sections[a].items; [it[b - 1], it[b]] = [it[b], it[b - 1]]; }
       else if (t.dataset.rmSec != null) body.sections.splice(+t.dataset.rmSec, 1);
-      else if (t.hasAttribute('data-add-sec')) body.sections.push({ key: newKey('s'), title: 'New section', items: [] });
+      else if (t.hasAttribute('data-add-sec')) body.sections.push({ key: newKey('s'), title: 'New section', ...(weighted ? { weight: 0 } : {}), items: [] });
       else if (t.hasAttribute('data-cancel')) { closeDlg(); return; }
       else return;
       paint();
@@ -913,10 +921,18 @@ async function formEditor(key = 'qcd') {
       const msg = d.querySelector('[data-msg]');
       const empty = body.sections.flatMap((s) => s.items).find((i) => i.text.trim().length < 3);
       if (empty) { msg.textContent = 'Each item needs its wording.'; msg.hidden = false; return; }
-      if (body.sections.flatMap((s) => s.items).some((i) => !i.levels.length)) { msg.textContent = 'Tick at least one level for every item.'; msg.hidden = false; return; }
+      if (body.sections.some((s) => !s.items.length)) { msg.textContent = 'Every section needs at least one item.'; msg.hidden = false; return; }
+      if (weighted) {
+        const sum = body.sections.reduce((n, s) => n + (s.weight || 0), 0);
+        if (sum !== 100) { msg.textContent = `The weights add up to ${sum}%. They need to make 100%.`; msg.hidden = false; return; }
+        body.sections.forEach((s, a) => s.items.forEach((i, b) => { i.no = `${a + 1}.${b + 1}`; }));     // renumber after changes
+      }
+      if (levels.length && body.sections.flatMap((s) => s.items).some((i) => !i.levels.length)) { msg.textContent = 'Tick at least one level for every item.'; msg.hidden = false; return; }
       if (body.rule && ['junior', 'senior'].some((k) => { const r = body.rule[k] || []; return !(r[0] <= r[1] && r[1] <= r[2]); })) { msg.textContent = 'In the score rule, 1 ≤ 2 ≤ 3 (e.g. 30, 50, 70).'; msg.hidden = false; return; }
       try {
         await api.saveForm(key, ef.title, body);
+        if (key === 'sup_eval') { closeDlg(); return; }              // its page reads the newest version when opened
+        if (key === 'admin_eval') { await loadAdminForm(); closeDlg(); drawYearly(); return; }
         if (key !== 'qcd') { yearlyBodies.clear(); closeDlg(); drawYearly(); return; }
         form = await api.form('qcd');
         versions.set(form.version, form.body);
@@ -1091,22 +1107,25 @@ async function drawYearly() {
     || (yearlyFilter === 'clinical' && myClin(p))
     || (yearlyFilter === 'admin' && p.rank !== 'office' && (p[`admin_h${nowHalf()}`] || 0) < nSec);
   const shown = active.filter(keep);
+  const adminDone = evaluated.filter((p) => (p[`admin_h${nowHalf()}`] || 0) >= nSec).length;
+  const clinN = active.filter(myClin).length;
+  const tile = (k, label, value, note) => `<button type="button" class="yt-tile" data-yf="${k}" aria-pressed="${yearlyFilter === k}"><span class="muted small">${label}</span><b>${value}</b><span class="muted small">${note}</span></button>`;
+  const none = { waiting: 'Every reflection is in.', admin: 'Every admin score is in.', clinical: 'Nothing is waiting for you.' }[yearlyFilter] || 'Nobody here yet.';
   const chip = (n) => `<span class="chip ${n >= nSec ? 'ok' : n ? 'warn' : ''}">${n}/${nSec}</span>`;
   box.innerHTML = `<section class="card">
     <div class="page-head sv-head"><h2>Yearly review · ${year}</h2><span class="spacer"></span>
-      ${canEdit() ? '<button type="button" class="small-btn" data-edit-yearly>Edit yearly checklist</button>' : ''}
-      ${has('admin') ? `<button type="button" class="small-btn" data-owners>${icon('settings')} Admin sections</button>` : ''}
-      <button type="button" class="small-btn" data-allrep>${icon('file-text')} All reports (PDF)</button>
-      ${has('admin', 'manager') ? '<button type="button" class="small-btn" data-closeyear>Close the year</button>' : ''}</div>
+      ${has('admin', 'manager') ? `<details class="yt-menu"><summary>Year-end tools ${icon('chevron-down')}</summary><div>
+        <button type="button" data-allrep>All reports (PDF)</button>
+        ${has('admin') ? '<button type="button" data-owners>Who scores the admin sections</button>' : ''}
+        <button type="button" data-closeyear>Close the year</button></div></details>`
+      : `<button type="button" class="small-btn" data-allrep>${icon('file-text')} All reports (PDF)</button>`}</div>
     <p class="muted small" data-allmsg hidden></p>
-    <div class="sv-tools">
-      <span class="muted small">Reflections <strong>${sub}</strong>/${active.length} · admin half ${nowHalf()} done for <strong>${evaluated.filter((p) => (p[`admin_h${nowHalf()}`] || 0) >= nSec).length}</strong>/${evaluated.length}</span><span class="spacer"></span>
-      <div class="seg" role="tablist"><button type="button" role="tab" data-yf="all" aria-selected="${yearlyFilter === 'all'}">Everyone</button>
-        <button type="button" role="tab" data-yf="waiting" aria-selected="${yearlyFilter === 'waiting'}">Reflection not in</button>
-        ${owner || has('admin') ? `<button type="button" role="tab" data-yf="admin" aria-selected="${yearlyFilter === 'admin'}">Admin to score</button>` : ''}
-        ${has('supervisor') ? `<button type="button" role="tab" data-yf="clinical" aria-selected="${yearlyFilter === 'clinical'}">Clinical for me${active.filter(myClin).length ? ` <span class="chip warn">${active.filter(myClin).length}</span>` : ''}</button>` : ''}</div>
-    </div>
-    ${owner ? `<p class="muted small">You score: <strong>${esc(secs.filter((sc) => mine.includes(sc.key)).map((sc) => sc.title).join(', ') || '—')}</strong>. Open a person → Admin evaluation.</p>` : ''}
+    <div class="yt-tiles" role="group" aria-label="Show">
+      ${tile('all', 'Everyone', active.length, active.length === 1 ? 'person' : 'people')}
+      ${tile('waiting', 'Reflections in', `${sub} / ${active.length}`, active.length - sub ? `${active.length - sub} missing` : 'all in')}
+      ${owner || has('admin') ? tile('admin', `Admin scores · half ${nowHalf()}`, `${adminDone} / ${evaluated.length}`, evaluated.length - adminDone ? `${evaluated.length - adminDone} to score` : 'all done') : ''}
+      ${has('supervisor') ? tile('clinical', 'Clinical, waiting for me', clinN, clinN ? 'to score or finalise' : 'nothing to do') : ''}</div>
+    ${owner && yearlyFilter === 'admin' ? `<p class="muted small">You score: <strong>${esc(secs.filter((sc) => mine.includes(sc.key)).map((sc) => sc.title).join(', ') || '—')}</strong>. Open a person → Admin evaluation.</p>` : ''}
     <ul class="sv-people">${groups.map(([k, label]) => {
       const g = shown.filter((p) => p.rank === k).sort(byName);
       return g.length ? `<li class="sv-grouphead">${esc(label)} <span class="muted small">${g.length}</span></li>${g.map((p) => `
@@ -1118,14 +1137,18 @@ async function drawYearly() {
               · shown: check-in ${p.release_mid_at ? '✓' : '—'} · year-end ${p.release_end_at ? '✓' : '—'}${p.signed_at ? ` · <b>signed ${esc(whenText(p.signed_at))}</b>` : ''}` : ''}</span>
           ${p.rank !== 'office' ? chip(p[`admin_h${nowHalf()}`] || 0) : `<span class="chip ${p.reflection === 'submitted' ? 'ok' : ''}">${p.reflection === 'submitted' ? 'Reflection in' : '—'}</span>`}
         </button></li>`).join('')}` : '';
-    }).join('') || '<li class="muted">Nobody here.</li>'}
-    ${list.some((p) => p.no_yearly) ? `<li class="sv-grouphead">No yearly review <span class="muted small">${list.filter((p) => p.no_yearly).length}</span></li>
+    }).join('') || `<li class="muted">${none}</li>`}
+    ${yearlyFilter === 'all' && list.some((p) => p.no_yearly) ? `<li class="sv-grouphead">No yearly review <span class="muted small">${list.filter((p) => p.no_yearly).length}</span></li>
       ${list.filter((p) => p.no_yearly).sort(byName).map((p) => `<li><button type="button" class="sv-person sv-off" data-yp="${esc(p.id)}"><span class="sv-name"><strong>${esc(nameOf(p))}</strong></span><span class="muted small">Not reviewed</span><span></span></button></li>`).join('')}` : ''}
     </ul>
     <p class="muted small">The person sees admin and clinical scores only when the review is released at the end of the year. Reflection drafts stay private.</p>
   </section>`;
   box.querySelectorAll('[data-yf]').forEach((b) => b.addEventListener('click', () => { yearlyFilter = b.dataset.yf; drawYearly(); }));
   box.querySelectorAll('[data-yp]').forEach((b) => b.addEventListener('click', () => yearlyPerson(list.find((p) => p.id === b.dataset.yp))));
+  const menu = box.querySelector('.yt-menu');     // closes after a pick, a tap elsewhere or Esc
+  menu?.addEventListener('click', (e) => { if (e.target.closest('button')) menu.open = false; });
+  menu?.addEventListener('keydown', (e) => { if (e.key === 'Escape') { menu.open = false; menu.querySelector('summary').focus(); } });
+  box.onclick = (e) => { if (menu?.open && !menu.contains(e.target)) menu.open = false; };
   box.querySelector('[data-owners]')?.addEventListener('click', ownersDialog);
   box.querySelector('[data-closeyear]')?.addEventListener('click', () => closeYearDialog(list));
   box.querySelector('[data-allrep]')?.addEventListener('click', (e) => {
@@ -1133,7 +1156,6 @@ async function drawYearly() {
     const btn = e.currentTarget;
     printAllReports(list.filter((p) => !p.no_yearly && p.rank !== 'office'), msg).finally(() => { btn.disabled = false; });
   });
-  box.querySelector('[data-edit-yearly]')?.addEventListener('click', () => formEditor('yearly_clinical'));
 }
 
 // One person's yearly review: Reflection | Admin evaluation.
@@ -1210,7 +1232,8 @@ async function yearlyPerson(p, tab = null) {
     d.querySelectorAll('[data-half]').forEach((b) => b.addEventListener('click', () => { half = +b.dataset.half; p._half = half; paint(); }));
     for (const fs of d.querySelectorAll('.sv-adm')) {
       const key = fs.dataset.sec; const e = rows.find((x) => x.section === key);
-      const sc = { ...(e?.scores || {}) };
+      const now = new Set(body.sections.find((x) => x.key === key).items.map((i) => i.key));     // items taken off the checklist drop out
+      const sc = Object.fromEntries(Object.entries(e?.scores || {}).filter(([k]) => now.has(k)));
       fs.addEventListener('click', async (ev) => {
         const b = ev.target.closest('[data-k]');
         if (b) {

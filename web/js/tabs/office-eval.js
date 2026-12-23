@@ -66,7 +66,6 @@ export async function drawOfficeTeam(box, e) {
   list.sort((a, b) => a.name.localeCompare(b.name));
   box.innerHTML = `<section class="card">
     <div class="oe-head"><h2>Office evaluations ${esc(String(env.year))}</h2><span class="spacer"></span>
-      <button type="button" class="small-btn" data-forms>${icon('settings')} Edit checklists</button>
       <button type="button" class="small-btn" data-paper>${icon('plus')} Someone without a login</button></div>
     <p class="muted small">${icon('lock')} Only you (the GM) score these. Each person sees theirs after you share it. Scores: ${esc(SCALE_TEXT)}.</p>
     ${list.length ? `<ul class="se-hist scrollbox sb-s" aria-label="History">${list.map((p, i) => `<li><button type="button" data-i="${i}">
@@ -74,7 +73,6 @@ export async function drawOfficeTeam(box, e) {
         <span>${p.average != null && p.finished_at ? `<b>${num(p.average)}</b><span class="muted small"> / 3</span> ` : ''}${p.viewers ? `<span class="chip" title="Extra people who can see it">${icon('users')} ${p.viewers}</span> ` : ''}${stateChip(p)}</span>
       </button></li>`).join('')}</ul>` : '<p class="muted">No office staff found. Office staff are people whose only roles are Admin, HR or Portal manager.</p>'}
   </section>`;
-  box.querySelector('[data-forms]').addEventListener('click', () => formsDialog(box));
   box.querySelector('[data-paper]').addEventListener('click', () => startDialog(null, box));
   box.querySelectorAll('[data-i]').forEach((b) => b.addEventListener('click', () => {
     const p = list[Number(b.dataset.i)];
@@ -316,19 +314,23 @@ function viewer(rec, box) {
 // ---------------------------------------------------------------------------
 // GM: edit or add checklists
 // ---------------------------------------------------------------------------
-async function formsDialog(box) {
+// Opened from Team → Checklists. e = { openDlg, closeDlg, … } like drawOfficeTeam.
+export const officeForms = () => api.forms();
+export function editOfficeForms(e) { env = e; formsDialog(); }
+
+async function formsDialog() {
   let forms;
   try { forms = await api.forms(); } catch (err) { alert(err.message); return; }
   const d = env.openDlg(`<div class="lh-form"><h2>Office checklists</h2>
     <p class="muted small">Changes apply to evaluations you start from now on. Ones already started keep the checklist they began with.</p>
     <ul class="se-hist">${forms.map((f, i) => `<li><button type="button" data-i="${i}"><span><b>${esc(f.title)}</b>${f.archived ? ' <span class="chip">Hidden</span>' : ''}</span><span class="muted small">${f.items.length} items</span></button></li>`).join('')}</ul>
     <div class="dlg-actions"><button type="button" data-add>${icon('plus')} Add a checklist</button><button type="button" data-close>Close</button></div></div>`);
-  d.querySelector('[data-close]').addEventListener('click', () => { env.closeDlg(); drawOfficeTeam(box, env); });
-  d.querySelector('[data-add]').addEventListener('click', () => formEditor(null, box));
-  d.querySelectorAll('[data-i]').forEach((b) => b.addEventListener('click', () => formEditor(forms[Number(b.dataset.i)], box)));
+  d.querySelector('[data-close]').addEventListener('click', env.closeDlg);
+  d.querySelector('[data-add]').addEventListener('click', () => formEditor(null));
+  d.querySelectorAll('[data-i]').forEach((b) => b.addEventListener('click', () => formEditor(forms[Number(b.dataset.i)])));
 }
 
-function formEditor(f, box) {
+function formEditor(f) {
   const st = { title: f?.title || '', archived: !!f?.archived, items: (f?.items || [{ title: '', detail: '' }]).map((i) => ({ title: i.title, detail: i.detail || '' })) };
   const d = env.openDlg('<div class="sv-live"><div class="sv-live-head"><h2 data-h></h2><span class="spacer"></span><button type="button" data-close>Back</button></div><div class="sv-live-main se-view" data-main></div></div>', true);
   d.classList.add('sv-full');
@@ -368,10 +370,10 @@ function formEditor(f, box) {
       if (st.title.trim().length < 2) { msg.textContent = 'Give the checklist a name.'; msg.hidden = false; return; }
       if (!items.length) { msg.textContent = 'Add at least one item with a topic.'; msg.hidden = false; return; }
       try { await api.formSave(f?.key || null, st.title.trim(), items, st.archived); } catch (err) { msg.textContent = err.message; msg.hidden = false; return; }
-      d.classList.remove('sv-full'); formsDialog(box);
+      d.classList.remove('sv-full'); formsDialog();
     }
   });
-  d.querySelector('[data-close]').addEventListener('click', () => { d.classList.remove('sv-full'); formsDialog(box); });
+  d.querySelector('[data-close]').addEventListener('click', () => { d.classList.remove('sv-full'); formsDialog(); });
   paint();
 }
 

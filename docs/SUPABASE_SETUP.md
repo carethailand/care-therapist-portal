@@ -504,7 +504,7 @@ The current therapist (Junior, Senior, QCD or Supervisor) with the latest start 
 
 - **QCD / supervisors** → Team: everyone (current therapists) with this year's QCD count, last total, and **Needs attention** (last 2 QCDs, any case, both below 2.5 → "PIP suggested"; a supervisor decides). Open a person → **Record a QCD session**: date, case code (3 letters), level (Junior / Senior-QCD / Supervisor), tap 0 · 1 · 2 · 3 · N/A per item, notes (strengths, previous goals, new goals). Totals = average of the section averages, worked out again in the database. Not on yourself.
 - **Therapists** → My supervision: their own QCD sessions (read-only) with a small trend line.
-- **Supervisors + admin / Portal manager** → **Edit checklist**: change wording, groups, levels, add / remove / reorder items and sections. Each save is a new version; recorded sessions keep the wording they were scored with.
+- **Supervisors + admin / Portal manager** → Team → **Checklists** → QCD session → **Edit**: change wording, groups, levels, add / remove / reorder items and sections. Each save is a new version; recorded sessions keep the wording they were scored with.
 - The checklist starts as the QCD master (Junior 22 items, Senior 43). The **Supervisor** level has no items yet (Chandni's list).
 - HR doesn't see this tab. Scores and short text only (no files): about 1 MB a year for QCD sessions.
 
@@ -561,7 +561,7 @@ While scoring a live QCD, the draft is saved on the device **and** in the Portal
 
 1. **Run** `supabase/migrations/20261118005100_yearly_admin_eval.sql` (after 050).
 2. **Publish** the app (Q4).
-3. In Supervision → Team → Yearly review → **Admin sections**, check each section's owner (the SQL looks up Pao, Oat and Ploy by nickname; pick the right person if one is "Nobody yet").
+3. In Supervision → Team → Yearly review → **Year-end tools** → **Who scores the admin sections**, check each section's owner (the SQL looks up Pao, Oat and Ploy by nickname; pick the right person if one is "Nobody yet").
 4. Open **P'A** and **Chandni** → tick **No yearly review for this person**.
 
 - **Admin evaluation**, twice a year (half 1 Jan–Jun, half 2 Jul–Dec; any time): Human Resources · Billing / Payroll · Scheduling, 0–3 or N/A per item (scale from the half-year admin sheet; Time late rule shown). Each section is scored **only by its owner**; the Portal manager can cover any section. Section average + **HR performance** = average of the three sections.
@@ -579,7 +579,7 @@ While scoring a live QCD, the draft is saved on the device **and** in the Portal
 - **Compare and set the final** (the lead): lead | second | final per item, items that **differ** highlighted, **IOA %** (items scored the same ÷ items both scored). Agreed items are filled in; the lead taps the final for the rest and saves. If the second never scores (e.g. no clinic with the person), the lead can set the final from their own scores.
 - Final = the clinical score (average of the section averages). Supervisors + admin see the final and IOA; the person sees it at release (step 4).
 - For reference while scoring: the year's QCD sessions and the **QCD item summary** (all tallies added up, score from the data vs average of sessions).
-- **Edit yearly checklist** (supervisors / admin): Chandni adds the supervisor items there (tick Supervisor). Supervisors are evaluated by Chandni as lead, no second.
+- Team → **Checklists** → Yearly clinical → **Edit** (supervisors / admin): Chandni adds the supervisor items there (tick Supervisor). Supervisors are evaluated by Chandni as lead, no second.
 - List: "Clinical: lead Boss ✓ · second Fon …" or "final 2.92 · IOA 80%"; filter **Clinical for me**.
 
 ## Step 53 — Yearly review, step 4: release + sign (added 2026-11-19)
@@ -671,6 +671,7 @@ Run `supabase/migrations/20261120005800_care_board.sql` after Step 57, then publ
 3. **Publish** the app (Q22, then Q23 for the Admin step).
 
 - The checklist has 103 items in 9 weighted areas, rated 1–5 or N/A, with an optional detail note for each item. There's also a summary, previous goals and new goals.
+- **Change the checklist** (Q96): Team → **Checklists** → Supervisor evaluation → **Edit**. Only the evaluator named in step 2 sees that button; no extra role is needed. The area weights must make 100%. Evaluations already started keep the old wording.
 - Scores are worked out in the database. An area's average counts rated items only. The weights are shared again over the areas that were rated. Bands: below 2 Does not meet, 2 Developing, 3 Meets, 3.5 Exceeds, 4.5 Exceptional.
 - The steps are: draft → finished → shared → signed.
 - The evaluator uses **Supervision → Team → Supervisor evaluations** to start or continue an evaluation, then marks it **finished**. They can reopen it until it's shared.
@@ -923,7 +924,7 @@ Run `supabase/migrations/20261120005800_care_board.sql` after Step 57, then publ
 - **Who scores:** the GM only, once a year, 0–3 per item (0 Not meet · 1 Some meet · 2 Meet 80% · 3 Exceeded 100%). Every 0 or 1 needs a comment with evidence before it can be marked finished.
 - **Who sees it:** the GM always. The person, after the GM shares it (then they sign). Extra people the GM picks, once it's finished.
 - **No Portal login (e.g. housekeeper):** the GM types a short name, scores, and prints it to go through on paper. It can't be shared or signed in the Portal.
-- **Checklists:** the GM can edit them or add a new one (Edit checklists). Each evaluation keeps the checklist it was scored with.
+- **Checklists:** the GM can edit them or add a new one (Team → Checklists → Office evaluations → Edit). Each evaluation keeps the checklist it was scored with.
 
 ## Step 84 — ABAT exam lock: Admin opens the exam (added 2026-12-10)
 

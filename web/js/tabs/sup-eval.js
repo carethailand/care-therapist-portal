@@ -7,8 +7,7 @@
 //   My supervision ................... a supervisor sees their own evaluations once shared,
 //                                     and signs to say they've seen it (not agreement).
 // Other supervisors never see these.
-//   Team → Supervisor checklist ..... Portal manager and supervisors: the BLANK checklist only
-//                                     (drawSupChecklist): no names, no scores, no notes.
+// The blank checklist is in Team → Checklists (checklists.js).
 // The database works the scores out again; this page only shows a live preview.
 import { supa } from '../supabase.js';
 import { esc, todayLocal, byName, todoDot } from '../ui.js';
@@ -136,22 +135,6 @@ function goalsHtml(review, readOnly) {
 }
 
 // ---------------------------------------------------------------------------
-// The blank checklist, read only (no names, scores or notes)
-// ---------------------------------------------------------------------------
-const checklistHtml = (body) => `<section class="card">
-    <h2>Supervisor checklist <span class="chip">${allItems(body).length} items</span></h2>
-    <p class="muted small">What supervisors are evaluated on. This is the blank list, to read only. Scores and notes are private: only the evaluator, Admin (once finished) and the supervisor it is about can read them.</p>
-    <h3>Ratings</h3>
-    <ul>${[1, 2, 3, 4, 5, 'na'].filter((k) => body.anchors?.[k]).map((k) => `<li><b>${k === 'na' ? 'N/A' : k}</b> · ${esc(body.anchors[k])}</li>`).join('')}</ul>
-    ${body.sections.map((s, n) => `<details class="se-sched"><summary><b>${n + 1}. ${esc(s.title)}</b> <span class="muted small">${s.items.length} items · ${s.weight}% of the score</span></summary>
-      ${s.items.map((i) => `<div class="se-text"><span class="se-no">${esc(i.no)}</span>${esc(i.text)}</div>`).join('')}</details>`).join('')}
-  </section>`;
-export async function drawSupChecklist(box) {
-  box.innerHTML = '<p class="muted">Loading…</p>';
-  try { box.innerHTML = checklistHtml(await bodyOf()); } catch (err) { box.innerHTML = `<section class="card"><p class="error">${esc(err.message)}</p></section>`; }
-}
-
-// ---------------------------------------------------------------------------
 // Team → Supervisor evaluations (evaluator only)
 // ---------------------------------------------------------------------------
 export async function drawSupTeam(box, e) {
@@ -176,7 +159,7 @@ export async function drawSupTeam(box, e) {
           : isEv() ? `<button type="button" class="small-btn" data-new="${esc(p.id)}">${icon('plus')} New evaluation</button>`
           : p.last ? `<button type="button" class="small-btn" data-open="${esc(p.last.id)}" data-who="${esc(p.id)}">Open</button>` : ''}</span></div>`).join('')}</div>`
       : '<p class="muted">No supervisors to evaluate.</p>'}
-  </section>${checklistHtml(latest.body)}`;
+  </section>`;
   const byId = new Map(list.map((p) => [p.id, p]));
   box.querySelectorAll('[data-new]').forEach((b) => b.addEventListener('click', () => startNew(byId.get(b.dataset.new), box)));
   box.querySelectorAll('[data-open]').forEach((b) => b.addEventListener('click', () => openEval(b.dataset.open, byId.get(b.dataset.who), box)));
