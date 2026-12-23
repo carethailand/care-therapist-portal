@@ -6,7 +6,7 @@
 //   drawAbatConfirm ... My supervision → ABAT hours to confirm (their contracted supervisor)
 //   abatMonthsDialog .. read-only month table for the team
 // The database decides who sees what; these pages only show it.
-import { esc, todayLocal, sortByName } from './ui.js';
+import { esc, todayLocal, sortByName, todoDot } from './ui.js';
 import { icon } from './icons.js';
 import { qabaAbatHtml } from './qaba-abat.js';
 import { hoursApi as api, hoursTotals, HOUR_MILESTONES, hoursAbout, fmtH, monthLabel, nameOf, n } from './hours-data.js';
@@ -387,7 +387,7 @@ export async function drawAbatConfirm(el) {
   try { list = await api.abatToConfirm(); } catch { el.innerHTML = ''; return; }
   if (!list.length) { el.innerHTML = ''; return; }
   el.innerHTML = `<section class="card">
-    <h2>ABAT supervision to confirm <span class="chip warn">${list.length}</span></h2>
+    <h2>ABAT supervision to confirm <span class="chip warn">${list.length}</span>${todoDot('Waiting for you to confirm')}</h2>
     <p class="muted small">Confirm only supervision you really gave, with the right type (individual or group, in person or video). "Send back" asks the person to fix it.</p>
     <div class="table-wrap"><table class="team-table"><thead><tr><th>Person</th><th>Date</th><th>Type</th><th>Hours</th><th>Note</th><th></th></tr></thead><tbody>
       ${sortByNameKey(list).map((l) => `<tr><td>${esc(l.candidate)}</td><td>${esc(dayText(l.held_on))}</td><td>${esc(lineType(l))}</td><td>${fmtH(l.hours, 2)}</td><td>${esc(l.note || '')}</td>
@@ -399,8 +399,8 @@ export async function drawAbatConfirm(el) {
     const ok = e.target.closest('[data-ok]'); const back = e.target.closest('[data-back]');
     if (!ok && !back) return;
     let note = null;
-    if (back) { note = prompt('Why are you sending it back? (They will see this.)'); if (note === null) return; }
-    try { await api.abatConfirm(ok ? ok.dataset.ok : back.dataset.back, !!ok, note); drawAbatConfirm(el); } catch (err) { msg.textContent = err.message; msg.classList.add('error'); }
+    if (back) { note = prompt('Why are you sending it back? (They will see this.)'); if (note === null) return; note = note.trim() || 'Sent back by your supervisor.'; }
+    try { await api.abatConfirm(ok ? ok.dataset.ok : back.dataset.back, !!ok, note); drawAbatConfirm(el); window.dispatchEvent(new CustomEvent('todo-refresh')); } catch (err) { msg.textContent = err.message; msg.classList.add('error'); }
   };
 }
 const sortByNameKey = (list) => [...list].sort((a, b) => a.candidate.localeCompare(b.candidate) || a.held_on.localeCompare(b.held_on));

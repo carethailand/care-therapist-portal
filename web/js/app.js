@@ -264,13 +264,14 @@ function setTabDot(key, on, text) {
   if (!on) return;
   a.insertAdjacentHTML('beforeend', `<span class="tab-dot" role="img" aria-label="${esc(text)}" title="${esc(text)}"></span>`);
 }
-// Red dots for things waiting for you (Portal 088, 097). Supervision tab: QCD scores to
+// Red dots for things waiting for you (Portal 088, 097, 101). Supervision tab: QCD scores to
 // Accept, yearly review / supervisor / office evaluation to sign, and (December only) the
-// year-end reflection. Reports & Forms tab: incident reports waiting for your review
+// year-end reflection; ABAT hours / roadmap items for their contracted supervisor to
+// confirm (Portal 101). Reports & Forms tab: incident reports waiting for your review
 // (supervisors). They stay until the thing is done (opening the tab does not clear them).
 // The counts go to window.careTodo + a 'todo-changed' event so tabs can show dots inside.
 let svDotAt = 0;
-const SV_KEYS = ['qcd', 'review', 'reflection', 'sup_eval', 'office'];
+const SV_KEYS = ['qcd', 'review', 'reflection', 'sup_eval', 'office', 'abat_hours', 'abat_roadmap'];
 async function checkSvDot(force = false) {
   if (!state.me) return;
   if (!force && Date.now() - svDotAt < 60000) return;
@@ -296,7 +297,8 @@ function todoText(n) {
   const s = (k, one, many) => (n[k] > 0 ? (n[k] === 1 ? one : `${n[k]} ${many}`) : '');
   return [s('qcd', 'QCD score to accept', 'QCD scores to accept'), s('review', 'yearly review to sign', 'yearly reviews to sign'),
     n.reflection > 0 ? 'year-end reflection to submit' : '', s('sup_eval', 'supervisor evaluation to sign', 'supervisor evaluations to sign'),
-    s('office', 'office evaluation to sign', 'office evaluations to sign')].filter(Boolean).join(', ');
+    s('office', 'office evaluation to sign', 'office evaluations to sign'),
+    s('abat_hours', 'ABAT supervision entry to confirm', 'ABAT supervision entries to confirm'), s('abat_roadmap', 'ABAT roadmap item to confirm', 'ABAT roadmap items to confirm')].filter(Boolean).join(', ');
 }
 window.addEventListener('sv-accept-changed', () => checkSvDot(true));
 window.addEventListener('todo-refresh', () => checkSvDot(true));   // a tab finished something

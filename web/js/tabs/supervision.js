@@ -185,7 +185,7 @@ function draw() {
 
 // Portal 097: red dot on "My supervision" while something waits for you there
 // (counts come from app.js: window.careTodo + the 'todo-changed' event).
-const SV_TODO = ['qcd', 'review', 'reflection', 'sup_eval', 'office'];
+const SV_TODO = ['qcd', 'review', 'reflection', 'sup_eval', 'office', 'abat_hours', 'abat_roadmap'];
 function mineDot() {
   const b = panelEl?.querySelector('#sv-tabs [data-tab="mine"]');
   if (!b) return;
@@ -196,7 +196,8 @@ function mineDot() {
 // A short "Waiting for you" list at the top of My supervision; each line jumps to its card.
 const TODO_LINES = [['qcd', 'sv-myqcd', 'QCD score to accept', 'QCD scores to accept'], ['reflection', 'sv-myyear', 'Year-end reflection to submit', ''],
   ['review', 'sv-myyear', 'Yearly review to read and sign', 'yearly reviews to read and sign'], ['sup_eval', 'sv-mysup', 'Supervisor evaluation to read and sign', 'supervisor evaluations to read and sign'],
-  ['office', 'sv-myoffice', 'Office evaluation to read and sign', 'office evaluations to read and sign']];
+  ['office', 'sv-myoffice', 'Office evaluation to read and sign', 'office evaluations to read and sign'],
+  ['abat_hours', 'sv-abatconfirm', 'ABAT supervision entry to confirm', 'ABAT supervision entries to confirm'], ['abat_roadmap', 'sv-roadmapconfirm', 'ABAT roadmap item to confirm', 'ABAT roadmap items to confirm']];
 function todoBox() {
   const box = panelEl?.querySelector('#sv-todo');
   if (!box) return;

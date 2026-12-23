@@ -6,7 +6,7 @@
 //   stepsEditor ......... edit steps + QABA form links (Admin, Portal manager, supervisors)
 // The database decides who sees and changes what; these pages only show it.
 import { supa } from './supabase.js';
-import { esc, todayLocal, sortByName } from './ui.js';
+import { esc, todayLocal, sortByName, todoDot } from './ui.js';
 import { icon } from './icons.js';
 
 const must = ({ data, error }) => { if (error) throw new Error(error.message || String(error)); return data; };
@@ -228,7 +228,7 @@ export async function drawRoadmapConfirm(el) {
   const fw = w?.fieldwork || []; const steps = w?.steps || [];
   if (!fw.length && !steps.length) { el.innerHTML = ''; return; }
   el.innerHTML = `<section class="card">
-    <h2>ABAT roadmap to confirm <span class="chip warn">${fw.length + steps.length}</span></h2>
+    <h2>ABAT roadmap to confirm <span class="chip warn">${fw.length + steps.length}</span>${todoDot('Waiting for you to confirm')}</h2>
     <p class="muted small">Confirm only what you really saw or signed. "Send back" asks the person to fix it.</p>
     ${steps.length ? `<h3 class="hr-sub">Roadmap steps</h3><div class="table-wrap"><table class="team-table"><thead><tr><th>Person</th><th>Step</th><th>Ticked</th><th></th></tr></thead><tbody>
       ${steps.map((s, i) => `<tr><td>${esc(s.candidate)}</td><td>${esc(s.title)}</td><td>${esc(dayText(s.ticked_at))}</td>
@@ -255,6 +255,7 @@ export async function drawRoadmapConfirm(el) {
         await api.fwConfirm(b.dataset.fok || b.dataset.fback, !back, note);
       }
       drawRoadmapConfirm(el);
+      window.dispatchEvent(new CustomEvent('todo-refresh'));
     } catch (err) { msg.textContent = err.message; msg.className = 'rm-msg small error'; }
   };
 }
