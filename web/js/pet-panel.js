@@ -4,7 +4,7 @@
 // Everyone signed in sees and uses the pet; the database decides everything
 // (hearts, prices, who may change what). Hearts are private: only you see yours.
 import {
-  petState, chipIn, buyGift, giveTreat, setName, giftShow, bath, setPrice, decorShow, artLinks, artJson,
+  petState, chipIn, buyGift, giveTreat, setName, giftShow, bath, setSky, setPrice, decorShow, artLinks, artJson,
 } from './pet-data.js';
 import { makeScene } from './pet-scene.js';
 import { esc } from './ui.js';
@@ -23,7 +23,7 @@ function bkk() {
   }).formatToParts(new Date()).map((x) => [x.type, x.value]));
   return { day: `${p.year}-${p.month}-${p.day}`, month: +p.month, hour: +p.hour };
 }
-function envNow() {
+function envNow(sky) {
   const { day, month, hour } = bkk();
   // Q59 (Songg): morning 6-14, afternoon 14-17 (golden light, fire lit), evening 17-19, night 19-6.
   const t = hour >= 6 && hour < 14 ? 'morning' : hour >= 14 && hour < 17 ? 'afternoon' : hour >= 17 && hour < 19 ? 'evening' : 'night';
@@ -31,7 +31,8 @@ function envNow() {
   // Rainy season: some afternoons it rains (picked from the date, so everyone sees the same sky).
   let h = 0;
   for (const c of day) h = (h * 31 + c.charCodeAt(0)) % 1000;
-  const w = s === 'autumn' && hour >= 14 && hour < 18 && h % 10 < 4 ? 'rain' : 'clear';
+  // Q97: Admin / Portal manager can choose today's sky for everyone.
+  const w = sky === 'rain' || sky === 'clear' ? sky : s === 'autumn' && hour >= 14 && hour < 18 && h % 10 < 4 ? 'rain' : 'clear';
   return { t, s, w };
 }
 
@@ -66,7 +67,7 @@ export async function mountPet(box, { onError } = {}) {
   }
 
   const still = isStill();
-  let env = envNow();
+  let env = envNow(st.pet?.sky);
   let visit = null;    // 'in' while the pet pops inside for a trick
   let view = null;
   let shown = true;    // the panel is on screen (phones: Pet tab; desktop: scrolled into view)
@@ -93,13 +94,17 @@ export async function mountPet(box, { onError } = {}) {
       <button type="button" class="small-btn" data-tricks>${icon('sparkles')} Tricks</button>
       <button type="button" class="small-btn" data-admin hidden>${icon('settings')} Pet settings</button>
     </div>
-    <p class="pet-info muted small"><span data-treats></span><span data-chips></span></p>
+    <p class="pet-info muted small"><span data-treats></span><span data-chips></span><span data-fresh hidden> · Fresh from a shower ✨ <button type="button" class="pet-watch" data-watch>Watch it again</button></span></p>
     <p class="muted small pet-how">Everyone starts with 3 hearts. Send a thank-you to earn 2 (the person it's for gets 1, posted or private). Hearts arrive each Monday. Only you see your hearts.</p>
     <p class="credit">Designed by <a href="https://www.freepik.com" target="_blank" rel="noopener">Freepik</a></p>
     <dialog class="dlg pet-dlg" data-dlg></dialog>`;
   const $ = (s) => box.querySelector(s);
   const dlg = $('[data-dlg]');
   const say = (t) => { $('[data-msg]').textContent = t; };
+  // Q97: each person sees today's shower once by itself, then can watch it again.
+  const SEEN = 'care-pet-shower-seen';
+  const seenToday = () => { try { return localStorage.getItem(SEEN) === st.today; } catch { return true; } };
+  const markSeen = () => { try { localStorage.setItem(SEEN, st.today); } catch { /* private window */ } };
 
   // ---- the two places ----
   const S = {};
@@ -134,6 +139,20 @@ export async function mountPet(box, { onError } = {}) {
     S.in.setAway(c !== 'in');
     for (const b of box.querySelectorAll('[data-go]')) b.classList.toggle('cat', b.dataset.go === c);
     note();
+  }
+  // Q97: the shower happens where the pet is, on the screen the person is looking at.
+  function playShower() {
+    if (env.t === 'night') { say('Shh, the pet is sleeping. Watch the shower again in the morning.'); return; }
+    const c = catWhere();
+    const wait = c === view ? 0 : 500;
+    go(c);
+    setTimeout(() => {
+      if (S[c].shower()) { markSeen(); say('Shower time! Splish splash… 🚿'); } else say('The pet is busy. Try again in a moment.');
+    }, wait);
+  }
+  function autoShower() {
+    if (!st.pet?.bath_today || still || !shown || env.t === 'night' || seenToday() || S[catWhere()].busy) return;
+    playShower();
   }
   function note() {
     const c = catWhere();
@@ -180,8 +199,9 @@ export async function mountPet(box, { onError } = {}) {
     $('[data-treat]').disabled = !left;
     const chips = [];
     if (left < 2) chips.push('Had a treat today 💗');
-    if (st.pet?.bath_today) chips.push('Fresh from a bath ✨');
     $('[data-chips]').textContent = chips.length ? ` ${chips.join(' · ')}` : '';
+    $('[data-fresh]').hidden = !st.pet?.bath_today;
+    for (const k of ['out', 'in']) S[k].setFresh(!!st.pet?.bath_today && seenToday());
     $('[data-admin]').hidden = !st.can_manage;
     // The Christmas tree stands in the big plant's corner: only one shows there (Q51).
     const treeUp = (st.decor || []).some((d) => d.key === 'xmas_tree' && d.shown) && !!art.links['decor/xmas_tree.png'];
@@ -196,7 +216,11 @@ export async function mountPet(box, { onError } = {}) {
   async function reload() {
     try { st = await petState(); } catch (e) { say(e.message); return; }
     paint();
+    const e = envNow(st.pet?.sky);
+    if (e.t !== env.t || e.s !== env.s || e.w !== env.w) { env = e; apply(); }
   }
+
+  $('[data-watch]').addEventListener('click', playShower);
 
   // ---- treat ----
   $('[data-treat]').addEventListener('click', async (e) => {
@@ -321,15 +345,21 @@ export async function mountPet(box, { onError } = {}) {
       ${anyUp ? `<p><button type="button" class="small-btn" data-decor="${ds.map((d) => esc(d.key)).join(',')}" data-to="0">Put all Christmas away</button></p>` : ''}`;
   }
   $('[data-admin]').addEventListener('click', () => openAdmin());
+  const SKY = [['auto', 'Follow the season'], ['rain', '🌧️ Rain'], ['clear', '☀️ No rain']];
   function openAdmin() {
+    const sky = st.pet?.sky || 'auto';
     const bought = (st.gifts || []).filter((g) => g.bought);
     dlg.innerHTML = `<h2>${icon('settings')} Pet settings</h2>
       <p class="muted small">Only Admin and the Portal manager see this.</p>
       <form data-name-form class="pet-form"><label>The pet's name
         <input name="name" maxlength="30" value="${esc(st.pet?.name || '')}" placeholder="Leave empty for “Our team pet”"></label>
         <button type="submit" class="small-btn primary">Save name</button></form>
-      <h3>Bath time</h3>
-      <p>${st.pet?.bath_today ? 'The pet had a bath today. ✨' : '<button type="button" class="small-btn" data-bath>' + icon('bath') + ' Give a bath today</button>'}</p>
+      <h3>Rain</h3>
+      <p class="muted small">Everyone sees the same sky. Your choice is for today; tomorrow it follows the season again. When it rains, the pet stays inside. In the cool season (November to February) it snows gently unless you choose rain.</p>
+      <p class="pet-sky">${SKY.map(([k, n]) => `<button type="button" class="small-btn${sky === k ? ' primary' : ''}" data-sky="${k}" aria-pressed="${sky === k}">${n}</button>`).join(' ')}</p>
+      <h3>Shower time</h3>
+      <p class="muted small">Once a day. Everyone who opens the pet today sees the shower.</p>
+      <p>${st.pet?.bath_today ? 'The pet had a shower today. ✨' : env.t === 'night' ? 'The pet is sleeping. Showers are from 6:00 to 19:00.' : '<button type="button" class="small-btn" data-bath>' + icon('bath') + ' Give a shower</button>'}</p>
       ${decorHtml()}
       <h3>🎆 New Year</h3>
       <p class="muted small">Fireworks and a “Happy New Year” banner come up by themselves from ${NY_FROM} December to ${NY_TO} January, then go away. Nothing to do.</p>
@@ -357,11 +387,17 @@ export async function mountPet(box, { onError } = {}) {
       try { await bath(); } catch (x) { err(x.message); return; }
       await reload();
       dlg.close();
-      const c = catWhere();
-      go(c);
-      setTimeout(() => S[c].bubbles(), 400);
-      say('Splish splash! The pet is fresh and clean. ✨');
+      playShower();
     });
+    for (const b of dlg.querySelectorAll('[data-sky]')) {
+      b.addEventListener('click', async () => {
+        try { await setSky(b.dataset.sky); } catch (x) { err(x.message); return; }
+        await reload();
+        dlg.close();
+        if (env.w === 'rain') go('out');
+        say(b.dataset.sky === 'rain' ? "It's raining for everyone today. The pet is dry inside. 🌧️" : b.dataset.sky === 'clear' ? 'No rain today. ☀️' : 'The sky follows the season again.');
+      });
+    }
     for (const b of dlg.querySelectorAll('[data-decor]')) {
       b.addEventListener('click', async () => {
         const keys = b.dataset.decor.split(',');
@@ -400,18 +436,20 @@ export async function mountPet(box, { onError } = {}) {
     : still ? 'Tap the pet to say hello (free), or tap a gift to see who gave it.' : 'Tap the pet (free), or tap a gift to see who gave it.');
 
   // Only the place on screen moves, and only while the panel can be seen.
-  const setShown = (v) => { shown = v; if (view) S[view].pause(!shown); };
+  const setShown = (v) => { shown = v; if (view) S[view].pause(!shown); if (v) setTimeout(autoShower, 1200); };
   let io = null;
   if ('IntersectionObserver' in window) {
     io = new IntersectionObserver((es) => setShown(es.some((x) => x.isIntersecting) && !box.closest('[hidden]')));
     io.observe(stage);
   }
-  // The sky changes with the Thailand clock; check every 5 minutes.
-  const timer = setInterval(() => {
+  // The sky changes with the Thailand clock; Admin can also start rain or a shower. Check every
+  // 2 minutes, only while the pet is on screen (Q97).
+  const timer = setInterval(async () => {
     if (!box.isConnected) { clearInterval(timer); if (io) io.disconnect(); return; }
-    const e = envNow();
-    if (e.t !== env.t || e.s !== env.s || e.w !== env.w) { env = e; apply(); }
-  }, 5 * 60000);
+    if (!shown || document.hidden || dlg.open || S[catWhere()].busy) return;
+    await reload();
+    autoShower();
+  }, 2 * 60000);
 
   return {
     // phones: the Board | Pet switch hides the panel

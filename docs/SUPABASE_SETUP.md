@@ -1131,3 +1131,11 @@ Why: ABAT supervision hours, 15 h fieldwork lines and roadmap steps wait for the
 1. **Run** `supabase/migrations/20261223010100_abat_todo_dots.sql` (after 100). The result must say `Portal 101 ready: ABAT red dots`. Safe to run again. Changes no data. Don't run 097 again afterwards.
 2. **Run** `supabase/checks/rls_check.sql`: it must return no rows.
 3. **Publish** the app (Q94).
+
+## Step 102 — Pet rain choice (added 2026-12-23)
+
+Why: Admin and the Portal manager can now choose rain or no rain for the team pet (CARE Connect → Pet settings). Everyone sees the same sky; the choice lasts for today, then it follows the season again. The new shower comes with the same app version and needs no SQL.
+
+1. **Run** `supabase/migrations/20261223010200_pet_sky.sql` (after 101). The result must say `Portal 102 ready: pet rain choice`. Safe to run again. Changes no existing data. Don't run 080, 081 or 082 again afterwards.
+2. **Run** `supabase/checks/rls_check.sql`: it must return no rows.
+3. **Publish** the app (Q97). Before the SQL is run, the shower works and the rain buttons show an error.

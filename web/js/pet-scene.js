@@ -17,6 +17,10 @@ let seq = 0;
 // Seasons in Thailand → which garden picture (mock names kept inside).
 export const SEASON_PIC = { summer: 'scene/garden-hot.jpg', autumn: 'scene/garden-rainy.jpg', winter: 'scene/garden-cool.jpg' };
 const FLOWERS = [['flower-1', 40, 618, 60, 78], ['flower-5', 772, 596, 34, 63], ['flower-1', 688, 652, 44, 57], ['flower-5', 418, 694, 30, 56], ['flower-1', 556, 700, 36, 47]];
+// Q97 (Songg): the winter picture has snowflakes painted in that just hang there. These flat patches
+// (the picture's own sky and mountain colours) cover them; real snow falls instead (setWeather).
+const NO_FLAKES = `<g data-r="noFlakes" style="display:none" pointer-events="none"><g fill="#d2e8f7"><rect x="34" y="250" width="84" height="92"/><circle cx="195.5" cy="283" r="14"/><circle cx="391.5" cy="258" r="14"/><rect x="843" y="188" width="84" height="92"/></g>
+<g fill="#aad7f6"><path d="M842 243.5 Q887 266 928 300 V312 H842Z"/><circle cx="714" cy="309" r="14"/><circle cx="49" cy="494.5" r="14"/><circle cx="938.5" cy="587" r="11"/><rect x="844" y="490" width="54" height="60"/></g></g>`;
 const DOOR = { summer: [604, 600, 76, 150], autumn: [586, 600, 76, 150], winter: [589, 627, 76, 150] };
 const GLOW = { summer: [254, 539, 182, 50, 633, 476], autumn: [236, 539, 181, 50, 614, 476], winter: [241, 566, 180, 49, 620, 503] };
 // Q56: chimney smoke while the fire is lit (afternoon, evening, night). Top-centre of the chimney cap per picture.
@@ -130,7 +134,7 @@ function sceneMarkup(IN, P) {
   const defs = `<defs><filter id="${P}gsoft" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="2.5"/></filter><filter id="${P}gaura" x="-80%" y="-250%" width="260%" height="600%"><feGaussianBlur stdDeviation="20"/></filter>${BULB.map((c, i) => `<radialGradient id="${P}bulb${i}"><stop offset="0" stop-color="${c}" stop-opacity=".95"/><stop offset=".35" stop-color="${c}" stop-opacity=".45"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient>`).join('')}</defs>`;
   if (!IN) {
     return `<svg class="pet-sc" viewBox="0 228 985 757" role="img" aria-label="The team pet's garden"><g data-r="world">
-<image data-r="bg" x="0" y="0" width="985" height="985" preserveAspectRatio="none"/>${SMOKE}${dish}
+<image data-r="bg" x="0" y="0" width="985" height="985" preserveAspectRatio="none"/>${NO_FLAKES}${SMOKE}${dish}
 <g data-r="rainFl" style="display:none" pointer-events="none">${FLOWERS.map(([f, x, y, w, h]) => `<image href="assets/tree/${f}.svg" x="${x}" y="${y}" width="${w}" height="${h}"/>`).join('')}</g>
 <g data-r="decor"></g><g data-r="tricks"></g>${tail}
 <image data-r="fg" x="0" y="0" width="985" height="985" pointer-events="none"/><g data-r="weather"></g><g data-r="fx" pointer-events="none"></g>${shade}<g data-r="sky" pointer-events="none"></g><g data-r="lights"></g><g data-r="nyBanner"></g>
@@ -138,7 +142,7 @@ function sceneMarkup(IN, P) {
 </svg>`;
   }
   return `<svg class="pet-sc" viewBox="0 120 900 692" role="img" aria-label="The team pet's fireplace room"><g data-r="world">
-<rect x="0" y="0" width="900" height="855" fill="#cfe6ee"/><svg data-r="winView" x="118" y="110" width="298" height="356" viewBox="770 330 215 257" preserveAspectRatio="xMidYMid slice"><image data-r="bg" x="0" y="0" width="985" height="985"/><rect data-r="winNight" x="0" y="0" width="985" height="985" fill="#0d1630" opacity="0" style="transition:opacity 1.2s"/><g data-r="stars" opacity="0" pointer-events="none" style="transition:opacity 1.2s"></g><g data-r="sky" pointer-events="none"></g><g data-r="weather"></g></svg><image data-r="room" x="0" y="0" width="900" height="855"/>${FIRE}
+<rect x="0" y="0" width="900" height="855" fill="#cfe6ee"/><svg data-r="winView" x="118" y="110" width="298" height="356" viewBox="770 330 215 257" preserveAspectRatio="xMidYMid slice"><image data-r="bg" x="0" y="0" width="985" height="985"/>${NO_FLAKES}<rect data-r="winNight" x="0" y="0" width="985" height="985" fill="#0d1630" opacity="0" style="transition:opacity 1.2s"/><g data-r="stars" opacity="0" pointer-events="none" style="transition:opacity 1.2s"></g><g data-r="sky" pointer-events="none"></g><g data-r="weather"></g></svg><image data-r="room" x="0" y="0" width="900" height="855"/>${FIRE}
 <g data-r="gsUnder"></g>${dish}<g data-r="gifts"></g><g data-r="decor"></g><g data-r="tricks"></g>${tail}
 <g data-r="fx" pointer-events="none"></g>${shade}<g data-r="lights"></g>
 </g>${defs}<g data-r="glow" opacity="0" pointer-events="none" style="transition:opacity 1.2s"><g filter="url(#${P}gaura)" fill="#FF9A3D" stroke="#FF9A3D" stroke-width="60" stroke-linejoin="round" opacity=".65"><use href="#${P}gw"/></g><g style="display:none"><rect id="${P}gw" x="570" y="505" width="150" height="76" rx="5"/></g></g>
@@ -171,6 +175,9 @@ export function makeScene(kind, art, opt = {}) {
   petG.style.cursor = 'pointer';
   R('shadow').after(petG);
   petG.after(wkG);
+  const bathBack = mk('g', { 'pointer-events': 'none' }), bathFront = mk('g', { 'pointer-events': 'none' });   // Q97 shower
+  petG.before(bathBack);
+  wkG.after(bathFront);
   const POSES = {};
   // The sleeping pose's art has no "tail" part, so the tail never moved (Q51). Its curled
   // tail is shapes 4-8 of that pose: group them so the tail can swish slowly from its base.
@@ -205,7 +212,9 @@ export function makeScene(kind, art, opt = {}) {
   let night = false, wx = 'clear', away = false, season = 'summer', time = 'afternoon';
   let busy = false, visiting = false, live = null, dishSeen = null;
   let running = false, paused = true, lastT = 0, dead = false;
-  const FXL = [], RAIN = [];
+  const FXL = [], RAIN = [], SNOW = [];
+  let falling = 'clear';   // what falls: 'rain', 'snow' (winter) or 'clear'
+  let BATH = null, fresh = false, freshT = 0;   // Q97
 
   const setPose = (p) => { if (p === pose) return; pose = p; for (const k in POSES) POSES[k].g.style.display = k === p ? '' : 'none'; };
   const play = (m) => { act = { m, t0: performance.now() }; kick(); };
@@ -231,6 +240,115 @@ export function makeScene(kind, art, opt = {}) {
       fxAdd(c, 2400 + Math.random() * 900, -10 + Math.random() * 20, -70 - Math.random() * 60, i * 120);
     }
     kick();
+  }
+
+  // ---- shower (Q97): a tub with a shower head; foam, rinse, shake dry, sparkle ----
+  // Everything is drawn here (no licensed picture). Units: the tub stands on 0,0.
+  const BK = IN ? 1.25 : 1, BATH_AT = IN ? [430, 790] : [470, 812], LIFT = 30;
+  const BT = { water: 1.2, foam: 2.2, rinse: 10, off: 13, shake: 14.2, end: 16 };   // seconds
+  const FOAM = [[-24, 0, 11], [-10, -4, 14], [8, -5, 15], [24, 0, 11], [-14, -16, 10], [2, -20, 13], [15, -15, 10]];
+  const RIM = [[-104, 0, 13], [-84, -6, 17], [-60, 0, 15], [-36, 3, 13], [-12, 2, 14], [12, 3, 13], [36, 2, 15], [60, -1, 15], [84, -6, 17], [104, 0, 13]];
+  const foamBits = (a) => a.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" stroke="#cfe6f2" stroke-width="1.6"/>`).join('')
+    + a.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r - 1.5}" fill="#fff"/><path d="M${x - r * 0.45} ${y - r * 0.3} a${r * 0.5} ${r * 0.5} 0 0 1 ${r * 0.45} ${-r * 0.3}" fill="none" stroke="#dceef7" stroke-width="2" stroke-linecap="round"/>`).join('');
+  const star4 = (r) => `M0 ${-r} Q${r * 0.16} ${-r * 0.16} ${r} 0 Q${r * 0.16} ${r * 0.16} 0 ${r} Q${-r * 0.16} ${r * 0.16} ${-r} 0 Q${-r * 0.16} ${-r * 0.16} 0 ${-r}Z`;
+  function twinkle(delay = 0, box = 1) {
+    const g = mk('g', {}, R('fx')), x = X + (Math.random() - 0.5) * 150 * BK * box, y = FLOOR - (30 + Math.random() * 150) * BK;
+    mk('path', { d: star4((8 + Math.random() * 8) * BK), fill: '#fff6c9', stroke: '#ffd766', 'stroke-width': 1.2, transform: `translate(${x} ${y})` }, g);
+    fxAdd(g, 1300, 0, -8, delay);
+  }
+  // One soap bubble that floats up (used all through the shower).
+  function bubble() {
+    const g = mk('g', {}, R('fx')), r = (4 + Math.random() * 9) * BK, x = X + (Math.random() - 0.5) * 200 * BK, y = FLOOR - (80 + Math.random() * 90) * BK;
+    mk('circle', { cx: x, cy: y, r, fill: '#e6f6ff', 'fill-opacity': 0.4, stroke: '#fff', 'stroke-width': 1.6 }, g);
+    mk('circle', { cx: x - r * 0.35, cy: y - r * 0.35, r: r * 0.22, fill: '#fff' }, g);
+    fxAdd(g, 2400 + Math.random() * 900, -20 + Math.random() * 40, (-70 - Math.random() * 70) * BK, 0);
+  }
+  function bathDraw() {
+    // the head of the sitting pet, so the foam and the water land on it
+    let top = 170, hx = 0;
+    try { const G = POSES.sit, b = G.g.getBBox(); top = (G.ay - b.y) * G.sc * PS / BK; if (G.head) { const h = G.head.getBBox(); hx = (h.x + h.width / 2 - G.ax) * G.sc * PS / BK; } } catch { /* keep the usual size */ }
+    const y = -(top + LIFT), sh = y - 78;
+    bathBack.innerHTML = `<ellipse cx="0" cy="2" rx="128" ry="10" fill="#000" opacity=".15"/>
+      <path d="M132 0 V${sh - 22} Q132 ${sh - 44} 110 ${sh - 44} H${hx + 22} Q${hx} ${sh - 44} ${hx} ${sh - 22} V${sh - 8}" fill="none" stroke="#8a9aa6" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M130 -4 V${sh - 22} Q130 ${sh - 42} 110 ${sh - 46} H${hx + 24}" fill="none" stroke="#c3d0d8" stroke-width="2.6" stroke-linecap="round"/>
+      <rect x="116" y="-7" width="32" height="9" rx="4" fill="#7b8b97"/><circle cx="132" cy="-118" r="10" fill="#e8657a"/><path d="M125 -118 H139 M132 -125 V-111" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+      <path d="M${hx - 34} ${sh + 8} Q${hx - 28} ${sh - 14} ${hx} ${sh - 14} Q${hx + 28} ${sh - 14} ${hx + 34} ${sh + 8}Z" fill="#a9b8c2"/><rect x="${hx - 38}" y="${sh + 5}" width="76" height="8" rx="4" fill="#7b8b97"/>
+      <ellipse cx="0" cy="-74" rx="110" ry="16" fill="#3f8da6"/><ellipse cx="0" cy="-71" rx="103" ry="12" fill="#9fdcec"/>`;
+    bathFront.innerHTML = `<g data-b="water" opacity="0"></g>
+      <g data-b="cap" transform="translate(${hx} ${y + 4}) scale(0)">${foamBits(FOAM)}</g>
+      <path d="M-112 -74 Q0 -50 112 -74 L98 -18 Q94 -3 78 -3 H-78 Q-94 -3 -98 -18Z" fill="#6fb8cc"/>
+      <path d="M-104 -42 Q0 -20 104 -42 L98 -18 Q94 -3 78 -3 H-78 Q-94 -3 -98 -18Z" fill="#5aa5bb"/>
+      <path d="M-95 -60 Q-92 -34 -84 -16" fill="none" stroke="#b9e4ee" stroke-width="6" stroke-linecap="round" opacity=".8"/>
+      <path d="M-112 -74 Q0 -50 112 -74" fill="none" stroke="#e9f7fb" stroke-width="9" stroke-linecap="round"/>
+      <path d="M-70 -3 q-8 9 -16 5 M70 -3 q8 9 16 5" stroke="#4a8fa4" stroke-width="7" stroke-linecap="round" fill="none"/>
+      <g data-b="rim" transform="translate(0 -72) scale(1 0)">${foamBits(RIM.map(([x, v, r]) => [x, v + 12 * (1 - (x / 112) ** 2), r]))}</g>
+      <g data-b="duck"><path d="M-22 4 Q-26 -14 -8 -12 Q8 -10 16 -16 Q22 10 0 12 Q-16 13 -22 4Z" fill="#ffd34d"/><circle cx="-12" cy="-19" r="12" fill="#ffd34d"/><path d="M-23 -19 L-34 -15 L-23 -12Z" fill="#f28c38"/><circle cx="-15" cy="-22" r="2" fill="#4a3528"/><path d="M-4 -4 Q6 4 12 -6" fill="none" stroke="#eab52e" stroke-width="3" stroke-linecap="round"/></g>`;
+    const w = bathFront.querySelector('[data-b="water"]');
+    BATH.y0 = sh + 14; BATH.y1 = -80; BATH.hy = y + 6;
+    BATH.drops = Array.from({ length: 26 }, () => {
+      const u = Math.random() * 2 - 1;
+      return { u, p: Math.random(), x: hx + u * 32, l: mk('line', { stroke: '#d9f1fb', 'stroke-width': 3.4, 'stroke-linecap': 'round', opacity: 0.9 }, w) };
+    });
+    BATH.q = (n) => bathFront.querySelector(`[data-b="${n}"]`);
+    BATH.cap = `translate(${hx} ${y + 4})`;
+    for (const g of [bathBack, bathFront]) { g.setAttribute('transform', `translate(${BATH_AT[0]} ${BATH_AT[1]}) scale(${BK})`); g.setAttribute('opacity', 0); }
+  }
+  function bathEnd() {
+    if (!BATH) return;
+    BATH = null;
+    busy = false;
+    bathBack.innerHTML = bathFront.innerHTML = '';
+    nextIdle = performance.now() + 25000;
+  }
+  function shower() {
+    if (night || away || BATH) return false;
+    if (busy || FEED) return false;
+    busy = true;
+    act = null;
+    walkTo(BATH_AT[0], BATH_AT[1] - 2, true, () => {
+      where = 'garden';
+      BATH = { t: 0, bub: 0 };
+      bathDraw();
+      kick();
+    });
+    return true;
+  }
+  // Runs every frame of the shower; returns the extra lift and wiggle for the pet.
+  function bathTick(dt) {
+    const B = BATH, t = (B.t += dt / 1000), up = (a, d) => Math.max(0, Math.min(1, (t - a) / d));
+    const inTub = ease(up(0.1, 0.7)) * (1 - ease(up(BT.off, 0.8)));
+    for (const g of [bathBack, bathFront]) g.setAttribute('opacity', inTub.toFixed(2));
+    B.q('water').setAttribute('opacity', (up(BT.water, 0.4) * (1 - up(BT.off - 0.7, 0.5))).toFixed(2));
+    for (const d of B.drops) {
+      d.p += dt / 1000 * 1.7;
+      if (d.p > 1) d.p -= 1;
+      // the middle drops stop on the head; the outer ones fall into the tub
+      const end = Math.abs(d.u) < 0.75 ? B.hy : B.y1, y = B.y0 + (end - B.y0) * d.p, x = d.x + d.u * 34 * d.p;
+      d.l.setAttribute('x1', x); d.l.setAttribute('y1', y); d.l.setAttribute('x2', x + d.u * 3); d.l.setAttribute('y2', Math.min(end, y + 15));
+    }
+    const foam = ease(up(BT.foam, 3)) * (1 - ease(up(BT.rinse, 2)));
+    B.q('cap').setAttribute('transform', `${B.cap} scale(${(foam * (1 + 0.03 * Math.sin(t * 5))).toFixed(3)})`);
+    B.q('rim').setAttribute('transform', `translate(0 -72) scale(1 ${ease(up(BT.foam, 2.5)).toFixed(3)})`);
+    B.q('duck').setAttribute('transform', `translate(${74 + 3 * Math.sin(t * 1.3)} ${-84 + 3 * Math.sin(t * 2.4)}) rotate(${5 * Math.sin(t * 1.9)})`);
+    B.bub -= dt;
+    if (t > BT.foam && t < BT.off - 0.5 && B.bub < 0) { B.bub = 190; bubble(); }
+    if (t > BT.shake && !B.shook) {
+      B.shook = true;
+      for (let i = 0; i < 18; i++) {   // drops fly off as the pet shakes dry
+        const s = i % 2 ? 1 : -1, c = mk('circle', { cx: X + s * 40 * BK, cy: FLOOR - (50 + Math.random() * 110) * BK, r: (2.5 + Math.random() * 3) * BK, fill: '#bfe6f5' }, R('fx'));
+        fxAdd(c, 700, s * (40 + Math.random() * 70) * BK, (-20 + Math.random() * 60) * BK, i * 45);
+      }
+    }
+    const lift = -LIFT * BK * inTub;
+    const wig = t > BT.shake && t < BT.end - 0.6 ? 6 * Math.sin(t * 42) * (1 - up(BT.shake, 1.2)) : (t > BT.foam && t < BT.rinse ? 1.6 * Math.sin(t * 5) : 0);
+    if (t >= BT.end) {
+      bathEnd();
+      fresh = true;
+      for (let i = 0; i < 9; i++) twinkle(i * 130);
+      play('happy');
+      if (opt.onBathDone) opt.onBathDone();
+    }
+    return [lift, wig];
   }
 
   // ---- walking ----
@@ -266,6 +384,7 @@ export function makeScene(kind, art, opt = {}) {
 
   // ---- night: the pet curls up and sleeps ----
   function goNight(n) {
+    bathEnd();
     WALK = null; FEED = null; act = null;
     R('fish').setAttribute('opacity', 0);
     HEAD.removeAttribute('transform');
@@ -302,7 +421,7 @@ export function makeScene(kind, art, opt = {}) {
       f.el.setAttribute('transform', `translate(${f.dx * k} ${f.dy * k})`);
       f.el.setAttribute('opacity', 1 - k);
     }
-    if (!still) for (const r of RAIN) moveDrop(r, dt / 1000);
+    if (!still) { for (const r of RAIN) moveDrop(r, dt / 1000); for (const f of SNOW) moveFlake(f, dt / 1000); }
     // the bowl goes away a moment after eating
     if (dishSeen && !dishSeen.done) {
       if (FEED) dishSeen.seen = true;
@@ -345,7 +464,9 @@ export function makeScene(kind, art, opt = {}) {
     }
     if (live) return;   // a trick pose is on show; the pet itself is hidden
     let sy = 1 + 0.01 * Math.sin(now / 900), hDy = 0, tail = 4 * Math.sin(now / 1500), shut = false, joy = false;
-    let want = night ? 'sleep' : 'sit';
+    let want = night ? 'sleep' : 'sit', lift = 0, wig = 0;
+    if (BATH) { joy = BATH.t > BT.foam && BATH.t < BT.off; shut = BATH.t > BT.shake; tail = 7 * Math.sin(now / 260); [lift, wig] = bathTick(dt); }
+    else if (fresh && !still && !away && !night && now > freshT) { freshT = now + 2600 + Math.random() * 2200; twinkle(0, 0.9); }
     if (!still && !act && !night && !away && !busy && now > nextIdle) {
       nextIdle = now + 40000;
       if (Math.random() < 0.3) act = { m: 'nap', t0: now }; else { idleWalk(); return; }
@@ -361,7 +482,7 @@ export function makeScene(kind, art, opt = {}) {
     const G = POSES[pose];
     if (!G) return;
     if (pose === 'sleep') { sy = 1 + 0.018 * Math.sin(now / 1300); tail = 3.5 * Math.sin(now / 2100); if (!still && !away && now > zT) { zT = now + 1600; zzz(); } }
-    petG.setAttribute('transform', `translate(${X},${FLOOR}) scale(${PS * G.sc}) translate(${-G.ax},${-G.ay})`);
+    petG.setAttribute('transform', `translate(${X},${FLOOR + lift}) rotate(${wig}) scale(${PS * G.sc}) translate(${-G.ax},${-G.ay})`);
     shadowAt(X, FLOOR, pose === 'sleep' || pose === 'eat' ? 90 : 74);
     G.g.setAttribute('transform', `translate(0 ${G.ay * (1 - sy)}) scale(1 ${sy})`);
     if (G.head) G.head.setAttribute('transform', `rotate(${hDy} 530 173)`);
@@ -394,16 +515,45 @@ export function makeScene(kind, art, opt = {}) {
     if (r.y > 985) { r.y = 190; r.x = Math.random() * 985; }
     r.l.setAttribute('x1', r.x); r.l.setAttribute('y1', r.y); r.l.setAttribute('x2', r.x + 2); r.l.setAttribute('y2', r.y - 18);
   }
+  // Snow: small round flakes and a few crystals that drift down, sway and turn slowly.
+  function moveFlake(f, s) {
+    f.t += s; f.y += f.v * s;
+    if (f.y > f.y1) { f.y = f.y0; f.x = f.x0 + Math.random() * f.w; }
+    f.el.setAttribute('transform', `translate(${(f.x + f.sw * Math.sin(f.t * f.hz)).toFixed(1)} ${f.y.toFixed(1)}) rotate(${(f.t * f.turn).toFixed(1)})`);
+  }
+  function setSnow(g) {
+    if (still) return;   // "Reduce motion": no flakes hanging in the air
+    const n = IN ? 26 : 70, x0 = IN ? 765 : -10, w = IN ? 225 : 1005, y0 = IN ? 318 : 215, y1 = IN ? 600 : 985;
+    for (let i = 0; i < n; i++) {
+      const near = Math.random(), el = mk('g', { opacity: (0.7 + near * 0.3).toFixed(2) }, g), r = (IN ? 1.6 : 2.2) + near * (IN ? 2 : 3.6);
+      if (i % 6 === 0) {
+        const c = r * 1.9;
+        let d = '';
+        for (let k = 0; k < 6; k++) {
+          const a = k * Math.PI / 3, p = (q, b) => `${(Math.cos(a + b) * c * q).toFixed(1)} ${(Math.sin(a + b) * c * q).toFixed(1)}`;
+          d += `M0 0L${p(1, 0)}M${p(0.55, 0)}L${p(0.9, 0.42)}M${p(0.55, 0)}L${p(0.9, -0.42)}`;
+        }
+        mk('path', { d, stroke: '#fff', 'stroke-width': IN ? 1 : 1.5, 'stroke-linecap': 'round', fill: 'none' }, el);
+      } else mk('circle', { r: r.toFixed(1), fill: '#fff' }, el);
+      const f = { el, x0, w, y0, y1, x: x0 + Math.random() * w, y: y0 + Math.random() * (y1 - y0), v: (IN ? 14 : 24) + near * (IN ? 14 : 30),
+        sw: 5 + Math.random() * 11, hz: 0.5 + Math.random() * 0.7, turn: (Math.random() - 0.5) * 50, t: Math.random() * 20 };
+      SNOW.push(f);
+      moveFlake(f, 0);
+    }
+  }
   function setWeather(w) {
     wx = w;
+    falling = w === 'rain' ? 'rain' : season === 'winter' ? 'snow' : 'clear';   // Q97: it snows in the cool season
     const g = R('weather');
     g.innerHTML = '';
-    RAIN.length = 0;
-    if (w !== 'rain') return;
-    g.innerHTML = '<rect x="0" y="0" width="985" height="985" fill="#5d6f86" opacity=".28"/><ellipse cx="160" cy="260" rx="46" ry="16" fill="#b9c3cf"/><ellipse cx="200" cy="248" rx="34" ry="18" fill="#c7d0da"/><ellipse cx="700" cy="280" rx="52" ry="17" fill="#b9c3cf"/><ellipse cx="740" cy="268" rx="34" ry="18" fill="#c7d0da"/>';
-    const n = IN ? 40 : 70;
+    RAIN.length = SNOW.length = 0;
+    if (falling === 'snow') setSnow(g);
+    if (falling !== 'rain') return;
+    // Q97 (Songg): the rain is only an effect: the season's garden and sky stay as they are, no clouds
+    g.innerHTML = Array.from({ length: IN ? 0 : 16 }, (_, i) => `<g class="pet-splash" style="animation-delay:${(-i * 0.37 % 1.4).toFixed(2)}s"><ellipse cx="${40 + i * 137 % 900}" cy="${748 + i * 53 % 190}" rx="13" ry="4" fill="none" stroke="#7fb0da" stroke-width="2.2"/></g>`).join('');
+    const n = IN ? 60 : 130;   // Q97: fuller rain, little splashes
     for (let i = 0; i < n; i++) {
-      const l = mk('line', { stroke: '#e8f1fb', 'stroke-width': 2, 'stroke-linecap': 'round', opacity: 0.8 }, g);
+      const l = mk('line', { stroke: i % 3 ? '#7fb0da' : '#e8f4ff', 'stroke-width': 2 + Math.random() * 1.4, 'stroke-linecap': 'round', opacity: 0.55 + Math.random() * 0.4 }, g);
       const r = { l, x: IN ? 770 + Math.random() * 215 : Math.random() * 985, y: 190 + Math.random() * 795, v: 480 + Math.random() * 160 };
       RAIN.push(r);
       moveDrop(r, 0);
@@ -844,7 +994,8 @@ export function makeScene(kind, art, opt = {}) {
       } else {
         R('winNight').setAttribute('opacity', night ? 0.6 : 0);
       }
-      if (w !== wx) setWeather(w);
+      R('noFlakes').style.display = s === 'winter' ? '' : 'none';
+      if (w !== wx || (falling !== 'rain' && (falling === 'snow') !== (s === 'winter'))) setWeather(w);
       drawLight();
       if (night !== nightWas) goNight(night);
       kick();
@@ -852,7 +1003,7 @@ export function makeScene(kind, art, opt = {}) {
     setAway(a) {
       away = !!a;
       for (const el of [petG, wkG, R('shadow'), R('fish')]) el.style.visibility = away ? 'hidden' : '';
-      if (away) { WALK = null; act = null; showPet(); [X, FLOOR] = SPOTS.house; where = 'house'; }
+      if (away) { bathEnd(); WALK = null; act = null; showPet(); [X, FLOOR] = SPOTS.house; where = 'house'; }
       kick();
     },
     setGifts,
@@ -862,6 +1013,8 @@ export function makeScene(kind, art, opt = {}) {
     feed() { if (night) return false; if (busy || FEED) pendingFeed = true; else feedNow(); kick(); return true; },
     happy() { play('happy'); },
     bubbles,
+    shower,
+    setFresh(v) { fresh = !!v; },
     hearts(n = 6) { heartsFx(X, FLOOR - PS * 75, n); },
     spot(key) { const b = GIFT_SPOTS[key]; if (b) heartsFx(b[0] + b[2] / 2, b[1] + 10, 4); },
     pause(p) { paused = !!p; host.classList.toggle('pet-paused', paused); if (!paused) kick(); },
