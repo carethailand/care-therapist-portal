@@ -2513,3 +2513,20 @@ h2 > .ico:first-child, h3 > .ico:first-child { color: var(--accent); }
 .bs-lesson[open] summary .ico { transform: rotate(180deg); }
 .bs-lesson ul, .bs-lesson ol { margin: 0 0 14px; padding-left: 22px; display: grid; gap: 6px; }
 .bs-file { display: grid; gap: 6px; }
+
+/* QCD goals list (Portal 100) */
+.qg-list { list-style: none; margin: 0; padding: 0; }
+.qg-list li { padding: 8px 0; border-top: 1px solid var(--line); }
+.qg-list li:first-child { border-top: 0; }
+.qg-list p { margin: 0 0 2px; white-space: pre-line; }
+.qg-set { border: 1px solid var(--line); border-radius: 12px; padding: 8px 14px 12px; margin: 12px 0; min-width: 0; }
+.qg-set legend { font-weight: 600; padding: 0 6px; }
+.qg-row { padding: 10px 0; border-top: 1px solid var(--line); }
+.qg-row:first-of-type { border-top: 0; }
+.qg-row p { margin: 0 0 2px; white-space: pre-line; }
+.qg-row.qg-miss { box-shadow: inset 3px 0 0 #c0392b; padding-left: 10px; }
+.qg-ticks { display: flex; gap: 8px; margin-top: 6px; }
+.qg-ticks .small-btn { min-height: 40px; }
+.qg-ticks .small-btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface-raised); font-weight: 600; }
+.qg-new { display: flex; gap: 8px; align-items: flex-start; margin-bottom: 8px; }
+.qg-new textarea { flex: 1; min-width: 0; }

@@ -4,6 +4,8 @@
 //                      session (QCD + supervisors), and edit the checklist
 //                      (supervisors + admin). Two QCDs in a row below 2.5 = "PIP suggested".
 // Portal 088: the scored person presses Accept on each new session (red dot on the tab until then).
+// Portal 100: goals are a list (tick Achieved / Continue each session, add new ones) and outlive a
+// closed year; Recommendations belong to one session and never show in the yearly review / report.
 // Scores are worked out again in the database; this page only shows them.
 // Case codes only (3 letters), never a child's name. No files.
 import { supa } from '../supabase.js';
@@ -22,8 +24,9 @@ const api = {
   records: (who, year) => supa.rpc('sv_records', { p_who: who, p_year: year }).then(must),
   save: (r) => supa.rpc('sv_record_save', {
     p_id: r.id || null, p_who: r.who, p_held_on: r.held_on, p_case: r.case_code || null,
-    p_level: r.level, p_scores: r.scores, p_notes: r.notes, p_tallies: r.tallies || null,
+    p_level: r.level, p_scores: r.scores, p_notes: r.notes, p_tallies: r.tallies || null, p_goals: r.goals,
   }).then(must),
+  goals: (who) => supa.rpc('sv_goals', { p_who: who }).then(must),                             // Portal 100
   remove: (id) => supa.rpc('sv_record_delete', { p_id: id }).then(must),
   accept: (id) => supa.rpc('sv_record_accept', { p_id: id }).then(must),                       // Portal 088
   waiting: () => supa.rpc('sv_records_waiting').then(must),
@@ -224,6 +227,7 @@ async function drawMine() {
   const qbox = box.querySelector('#sv-myqcd');
   let list = [];
   try { list = await api.records(ctx.me.id, year); } catch (e) { qbox.innerHTML = `<p class="error">${esc(e.message)}</p>`; return; }
+  const goals = await goalsOf(ctx.me.id);
   let waiting = [];                       // sessions (any year) waiting for my Accept; empty before Portal 088
   try { waiting = await api.waiting(); } catch { waiting = []; }
   qbox.innerHTML = `${waiting.length ? `<section class="card sv-accept-card">
@@ -233,7 +237,7 @@ async function drawMine() {
     </section>` : ''}<section class="card">
       <h2>My QCD sessions <span class="chip">${list.length}</span></h2>
       <p class="muted small">Scored 0–3 by a QCD or supervisor during a session (the schedule is in the timesheet). Tap a session to see every item and the notes.</p>
-      ${list.length ? `${await resultsHtml(list)}<h3 class="sv-listhead">Sessions</h3>${sessionList(list)}` : `<p class="muted">No QCD sessions in ${year} yet.</p>`}
+      ${list.length ? `${await resultsHtml(list, { goals, showRecs: true })}<h3 class="sv-listhead">Sessions</h3>${sessionList(list)}` : `<p class="muted">No QCD sessions in ${year} yet.</p>${goalsOnly(goals)}`}
     </section>`;
   wireResults(qbox);
   wireSessions(qbox, [...waiting, ...list], { who: ctx.me, readOnly: true });
@@ -249,7 +253,36 @@ const band = (v) => (v < 1 ? 0 : v < 2 ? 1 : v < 2.5 ? 2 : v < 2.85 ? 3 : 4);
 const shortDate = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 const mean = (xs) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
 
-async function resultsHtml(list) {
+// ---- Goals (Portal 100) ----------------------------------------------------
+// Goals as they stood at the end of the year shown (for this year: now).
+async function goalsOf(who) {
+  let all;
+  try { all = await api.goals(who); } catch { return null; }          // before Portal 100
+  const end = `${year}-12-31`;
+  return all.filter((g) => g.set_on <= end).map((g) => ({
+    ...g, continued: g.continued.filter((x) => x <= end), achieved_on: g.achieved_on && g.achieved_on <= end ? g.achieved_on : null,
+  }));
+}
+const goalDate = (iso) => (iso.startsWith(String(year)) ? shortDate(iso) : fmtDate(iso));
+const times = (n) => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`);
+const goalMeta = (g) => `Set ${esc(goalDate(g.set_on))}${g.by ? ` by ${esc(g.by)}` : ''}${g.continued.length ? ` · continued ${times(g.continued.length)}` : ''}`;
+function goalsBox(goals, oldPrev = '') {       // oldPrev = the free text older sessions used
+  const open = goals.filter((g) => !g.achieved_on);
+  const done = goals.filter((g) => g.achieved_on).sort((a, b) => b.achieved_on.localeCompare(a.achieved_on));
+  return `<div class="qr-box qr-goal">
+    <h3>${icon('check')} Goals</h3>
+    <p class="qr-l">Working on now</p>
+    ${open.length ? `<ul class="qg-list">${open.map((g) => `<li><p>${esc(g.text)}</p><span class="muted small">${goalMeta(g)}</span></li>`).join('')}</ul>` : '<p class="muted small">No open goals.</p>'}
+    ${done.length ? `<p class="qr-l">Achieved <span class="chip ok">${done.length}</span></p>
+      <ul class="qg-list qg-done">${done.map((g) => `<li><p>${icon('check')} ${esc(g.text)}</p><span class="muted small">${goalMeta(g)} · achieved ${esc(goalDate(g.achieved_on))}</span></li>`).join('')}</ul>` : ''}
+    ${oldPrev ? `<p class="qr-l">Previous goals: accomplished? (latest session)</p><p>${esc(oldPrev)}</p>` : ''}
+  </div>`;
+}
+// No sessions in the year shown (e.g. January): the goals still show.
+const goalsOnly = (goals) => (goals?.length ? `<div class="qr"><div class="qr-two qr-stack">${goalsBox(goals)}</div></div>` : '');
+
+// goals = goalsOf(person) or null; recs = show the Recommendations box (never in the yearly review / report).
+async function resultsHtml(list, { goals: goalList = null, showRecs = false } = {}) {
   const recs = [...list].reverse();                     // oldest → newest
   const bodies = new Map(await Promise.all([...new Set(recs.map((r) => r.form_version))].map(async (v) => [v, await bodyOf(v)])));
   const last = recs[recs.length - 1];
@@ -329,15 +362,20 @@ async function resultsHtml(list) {
     <h3>${icon('award')} Strengths <span class="muted small">(latest session)</span></h3>
     <p>${esc(st)}</p>
   </div>` : '';
-  const goals = `<div class="qr-box qr-goal">
+  const rc = showRecs ? last.notes?.recommendations : '';
+  const recommend = rc ? `<div class="qr-box qr-goal">
+    <h3>${icon('bulb')} Recommendations <span class="muted small">(latest session)</span></h3>
+    <p>${esc(rc)}</p>
+  </div>` : '';
+  const goals = goalList ? goalsBox(goalList, pg) : `<div class="qr-box qr-goal">
     <h3>${icon('check')} Goals</h3>
     ${pg ? `<p class="qr-l">Previous goals: accomplished?</p><p>${esc(pg)}</p>` : ''}
     ${ng ? `<p class="qr-l">New goals · ${esc(shortDate(last.held_on))}${last.recorder ? `, by ${esc(last.recorder)}` : ''}</p><p>${esc(ng)}</p>` : ''}
     ${!pg && !ng ? '<p class="muted small">No goals written for the latest session.</p>' : ''}
   </div>`;
 
-  // one under the other: Strengths → Focus items → Goals (goals are usually the longest)
-  return `<div class="qr">${kpis}${trend}${grid}<div class="qr-two qr-stack">${strengths}${focusBox}${goals}</div></div>`;
+  // one under the other: Strengths → Focus items → Recommendations → Goals (goals are usually the longest)
+  return `<div class="qr">${kpis}${trend}${grid}<div class="qr-two qr-stack">${strengths}${focusBox}${recommend}${goals}</div></div>`;
 }
 
 // Hover / tap a point on the trend line for its details.
@@ -440,11 +478,12 @@ async function personDialog(p) {
   let list = [];
   try { list = await api.records(p.id, year); } catch (e) { d.innerHTML = `<p class="error">${esc(e.message)}</p>`; return; }
   const self = p.id === ctx.me.id;
+  const goals = await goalsOf(p.id);
   d.innerHTML = `<div class="lh-form">
     <h2>${esc(nameOf(p))} <span class="chip">${esc(LEVEL[p.level] || p.level)}</span></h2>
     ${p.flag ? `<p class="sv-alert">${icon('help-circle')} The last 2 QCD sessions are both below ${LOW}. A supervisor decides whether to start a PIP.</p>` : ''}
     ${canRecord() && !self ? `<p><button type="button" class="primary" data-new>${icon('plus')} Record a QCD session</button></p>` : ''}
-    ${list.length ? `${await resultsHtml(list)}<h3 class="sv-listhead">Sessions</h3>${sessionList(list)}` : `<p class="muted">No QCD sessions in ${year}.</p>`}
+    ${list.length ? `${await resultsHtml(list, { goals, showRecs: true })}<h3 class="sv-listhead">Sessions</h3>${sessionList(list)}` : `<p class="muted">No QCD sessions in ${year}.</p>${goalsOnly(goals)}`}
     <div class="dlg-actions"><button type="button" data-close>Close</button></div>
   </div>`;
   d.classList.add('sv-wide');
@@ -483,6 +522,9 @@ function acceptHtml(r, who) {
     : `<p class="muted small">${icon('check')} Accepted by ${esc(who.id === ctx.me.id ? 'you' : nameOf(who))} on ${esc(fmtDate(new Date(r.accepted_at).toLocaleDateString('en-CA', { timeZone: 'Asia/Bangkok' })))}</p>`;
 }
 
+// The checklist's own note boxes; Recommendations is shown separately (last).
+const noteFields = (body) => (body.notes || []).filter((n) => n.key !== 'recommendations');
+
 async function viewDialog(r, { who, readOnly }) {
   const body = await bodyOf(r.form_version);
   const mineToEdit = !readOnly && (r.recorded_by === ctx.me.id || has('supervisor'));
@@ -496,7 +538,10 @@ async function viewDialog(r, { who, readOnly }) {
     ${itemsFor(body, r.level).map((s) => `<details class="sv-sec"><summary><strong>${esc(s.title)}</strong>
         <span class="sv-total small">${fmtScore(r.sections?.[s.key])}</span></summary>
       <ul class="sv-items">${s.items.map((i) => `<li><span>${esc(i.text)}${r.tallies?.[i.key]?.n ? ` <span class="muted small">(${r.tallies[i.key].c}/${r.tallies[i.key].n})</span>` : ''}</span><b class="sv-score s${esc(String(r.scores?.[i.key] ?? ''))}">${esc(label(r.scores?.[i.key]))}</b></li>`).join('')}</ul></details>`).join('')}
-    ${(body.notes || []).map((n) => (r.notes?.[n.key] ? `<p class="sv-note"><strong>${esc(n.label)}</strong><br>${esc(r.notes[n.key])}</p>` : '')).join('')}
+    ${noteFields(body).filter((n) => !(n.key === 'new_goals' && r.goals_new?.length)).map((n) => (r.notes?.[n.key] ? `<p class="sv-note"><strong>${esc(n.label)}</strong><br>${esc(r.notes[n.key])}</p>` : '')).join('')}
+    ${r.goal_marks?.length ? `<div class="sv-note"><strong>Previous goals</strong><ul class="qg-list">${r.goal_marks.map((g) => `<li><p>${esc(g.text)}</p><span class="chip ${g.mark === 'achieved' ? 'ok' : 'warn'}">${g.mark === 'achieved' ? 'Achieved' : 'Continue'}</span></li>`).join('')}</ul></div>` : ''}
+    ${r.goals_new?.length ? `<div class="sv-note"><strong>New goals</strong><ul class="qg-list">${r.goals_new.map((g) => `<li><p>${esc(g.text)}</p></li>`).join('')}</ul></div>` : ''}
+    ${r.notes?.recommendations ? `<p class="sv-note"><strong>Recommendations</strong><br>${esc(r.notes.recommendations)}</p>` : ''}
     ${acceptHtml(r, who)}
     <div class="dlg-actions">
       ${ownToAccept ? `<button type="button" class="primary" data-accept>${icon('check')} Accept</button>` : ''}
@@ -513,7 +558,7 @@ async function viewDialog(r, { who, readOnly }) {
     if (readOnly) { closeDlg(); drawMine(); } else { personDialog(who); }
   });
   d.querySelector('[data-del]')?.addEventListener('click', async () => {
-    if (!confirm('Remove this QCD session? This can’t be undone.')) return;
+    if (!confirm('Remove this QCD session? Its goal ticks go too, and goals set in it (unless a later session ticked them). This can’t be undone.')) return;
     try { await api.remove(r.id); await drawTeam(); personDialog(who); } catch (e) { alert(e.message); }
   });
 }
@@ -540,7 +585,20 @@ async function recordDialog(p, rec) {
     held_on: rec?.held_on || todayLocal(), case_code: rec?.case_code || '',
     scores: { ...(rec?.scores || {}) }, tallies: JSON.parse(JSON.stringify(rec?.tallies || {})),
     manual: [], notes: { ...(rec?.notes || {}) }, recent: [],
+    marks: Object.fromEntries((rec?.goal_marks || []).map((g) => [g.id, g.mark])),          // Portal 100
+    newGoals: (rec?.goals_new || []).map((g) => ({ id: g.id, text: g.text })),
   };
+  // Previous goals: a new session = every goal still open; an edited one = the goals ticked in it.
+  let openGoals = [];
+  if (rec) openGoals = rec.goal_marks || [];
+  else {
+    try { openGoals = (await api.goals(p.id)).filter((g) => !g.achieved_on); }
+    catch (e) { alert(`The goals could not be loaded, so this can’t start yet. Check the connection and try again.\n\n${e.message}`); return; }
+  }
+  const prevGoals = () => (rec ? openGoals : openGoals.filter((g) => g.set_on <= st.held_on));
+  // Older sessions wrote goals as free text: keep those boxes when editing one that has the text.
+  const oldText = (n) => (n.key === 'prev_goals' ? !!rec?.notes?.prev_goals : n.key === 'new_goals' ? !!rec?.notes?.new_goals && !rec.goals_new?.length : true);
+  const goalList = !rec || !oldText({ key: 'new_goals' });
   const autoScore = (t) => {
     const r = rule || DEFAULT_RULE;
     if (!t || t.n < (r.min ?? 3)) return undefined;
@@ -685,18 +743,35 @@ async function recordDialog(p, rec) {
         const v = sc[i.key]; const t = st.tallies[i.key];
         return `<li><span>${esc(i.text)}${t && t.n ? ` <span class="muted small">(${t.c}/${t.n})</span>` : ''}${st.manual.includes(i.key) ? ' <span class="muted small">· by hand</span>' : ''}</span><b class="sv-score s${esc(String(v ?? ''))}">${v === undefined ? '—' : v === 'na' ? 'N/A' : v}</b></li>`;
       }).join('')}</ul>`).join('')}</div>
-      ${(body.notes || []).map((n) => `<label>${esc(n.label)}<textarea data-note="${esc(n.key)}" rows="2" maxlength="1500">${esc(st.notes[n.key] || '')}</textarea></label>`).join('')}
+      ${noteFields(body).filter(oldText).map((n) => `<label>${esc(n.label)}<textarea data-note="${esc(n.key)}" rows="2" maxlength="1500">${esc(st.notes[n.key] || '')}</textarea></label>`).join('')}
+      ${prevGoals().length ? `<fieldset class="qg-set"><legend>Previous goals <span class="muted small">(tick one for each)</span></legend>
+        ${prevGoals().map((g) => `<div class="qg-row" data-goal="${esc(g.id)}"><p>${esc(g.text)}</p>
+          <span class="muted small">Set ${esc(fmtDate(g.set_on))}${g.continued?.length ? ` · continued ${times(g.continued.length)}` : ''}</span>
+          <div class="qg-ticks" role="group" aria-label="Was this goal achieved?">${[['achieved', 'Achieved'], ['continue', 'Continue']].map(([k, l]) => `<button type="button" class="small-btn" data-mark="${k}" aria-pressed="${st.marks[g.id] === k}">${l}</button>`).join('')}</div></div>`).join('')}</fieldset>` : ''}
+      ${goalList ? `<fieldset class="qg-set"><legend>New goals</legend><div data-newgoals></div>
+        <button type="button" class="small-btn" data-addgoal>${icon('plus')} Add another goal</button></fieldset>` : ''}
+      <label>Recommendations <span class="muted small">(the therapist sees this; it is not in the yearly review or year report)</span><textarea data-note="recommendations" rows="3" maxlength="1500">${esc(st.notes.recommendations || '')}</textarea></label>
       <p class="muted small">Please use case codes only, never a child’s name.</p>
       <p class="error" data-msg hidden></p>
       <div class="dlg-actions"><button type="button" class="primary" data-save>${icon('check')} Save QCD</button><button type="button" data-unreview>Back to scoring</button></div>`;
     for (const t of main.querySelectorAll('[data-note]')) t.addEventListener('input', () => { st.notes[t.dataset.note] = t.value; save(); });
+    paintNewGoals();
+  };
+  const paintNewGoals = (focus = false) => {
+    const box = main.querySelector('[data-newgoals]'); if (!box) return;
+    if (!st.newGoals.length) st.newGoals.push({ text: '' });
+    box.innerHTML = st.newGoals.map((g, i) => `<div class="qg-new"><textarea rows="2" maxlength="1500" aria-label="New goal ${i + 1}">${esc(g.text)}</textarea>
+      <button type="button" class="small-btn" data-dropgoal="${i}" aria-label="Remove new goal ${i + 1}">${icon('x')}</button></div>`).join('');
+    const ts = [...box.querySelectorAll('textarea')];
+    ts.forEach((t, i) => t.addEventListener('input', () => { st.newGoals[i].text = t.value; save(); }));
+    if (focus) ts[ts.length - 1].focus();
   };
 
   // events
   d.querySelector('.sv-live-head').addEventListener('input', (e) => {
     const f = e.target.dataset.f; if (!f) return;
     st[f] = e.target.value; save();
-    if (f === 'level') paintAll();
+    if (f === 'level' || (f === 'held_on' && reviewing)) paintAll();
   });
   side.addEventListener('click', (e) => { const b = e.target.closest('[data-view]'); if (!b || reviewing) return; view = b.dataset.view; query = ''; paintAll(); });
   main.addEventListener('click', async (e) => {
@@ -725,6 +800,15 @@ async function recordDialog(p, rec) {
     if (e.target.closest('[data-undo]') && history.length) {
       Object.assign(st, JSON.parse(history.pop())); save(); paintAll(); return;
     }
+    const mk = e.target.closest('[data-mark]');
+    if (mk) {
+      const row = mk.closest('[data-goal]'); st.marks[row.dataset.goal] = mk.dataset.mark; row.classList.remove('qg-miss');
+      for (const b of row.querySelectorAll('[data-mark]')) b.setAttribute('aria-pressed', String(b === mk));
+      save(); return;
+    }
+    if (e.target.closest('[data-addgoal]')) { st.newGoals.push({ text: '' }); save(); paintNewGoals(true); return; }
+    const dg = e.target.closest('[data-dropgoal]');
+    if (dg) { st.newGoals.splice(Number(dg.dataset.dropgoal), 1); save(); paintNewGoals(); return; }
     if (e.target.closest('[data-unreview]')) { reviewing = false; paintAll(); return; }
     if (e.target.closest('[data-save]')) {
       const msg = main.querySelector('[data-msg]'); const btn = e.target.closest('[data-save]');
@@ -732,9 +816,18 @@ async function recordDialog(p, rec) {
       const keys = new Set(flat().map((i) => i.key));
       const tallies = Object.fromEntries(Object.entries(st.tallies).filter(([k, v]) => keys.has(k) && v && v.n > 0 && modeOf(flat().find((i) => i.key === k)) === 'count'));
       const notes = Object.fromEntries(Object.entries(st.notes).map(([k, v]) => [k, String(v || '').trim()]).filter(([, v]) => v));
+      if (goalList) delete notes.new_goals;               // now in the goals list
+      const missed = prevGoals().filter((g) => !st.marks[g.id]);
+      for (const row of main.querySelectorAll('[data-goal]')) row.classList.toggle('qg-miss', missed.some((g) => g.id === row.dataset.goal));
+      if (missed.length) {
+        msg.textContent = `Tick “Achieved” or “Continue” for ${missed.length === 1 ? 'the previous goal' : `${missed.length} previous goals`} first.`; msg.hidden = false;
+        main.querySelector('.qg-miss')?.scrollIntoView({ block: 'center' }); return;
+      }
+      const goals = { marks: prevGoals().map((g) => ({ id: g.id, mark: st.marks[g.id] })),
+        new: goalList ? st.newGoals.map((g) => ({ ...(g.id ? { id: g.id } : {}), text: g.text.trim() })).filter((g) => g.text) : [] };
       btn.disabled = true;
       try {
-        await api.save({ id: rec?.id, who: p.id, held_on: st.held_on, case_code: st.case_code, level: st.level, scores: sc, notes, tallies });
+        await api.save({ id: rec?.id, who: p.id, held_on: st.held_on, case_code: st.case_code, level: st.level, scores: sc, notes, tallies, goals });
         clearTimeout(putTimer);
         dropDraft(p.id);
         if (!rec) await api.draftDelete(p.id).catch(() => {});
@@ -1246,7 +1339,7 @@ async function clinicalTab(d, p, head, wire) {
     <div><span class="muted small">Year-end review</span><b>${esc(dtText(g.end_review_at))}</b></div>
     ${has('admin') ? '<button type="button" class="small-btn" data-assign>Assign / change</button>' : ''}</div>`;
   // 2. reference: the year's QCD sessions + tally summary
-  const ref = p.rank === 'supervisor' ? '' : `<details class="sv-refbox"><summary>QCD sessions this year (${qcdList.length})</summary>${qcdList.length ? await resultsHtml(qcdList) : '<p class="muted small">None yet.</p>'}</details>
+  const ref = p.rank === 'supervisor' ? '' : `<details class="sv-refbox"><summary>QCD sessions this year (${qcdList.length})</summary>${qcdList.length ? await resultsHtml(qcdList, { goals: await goalsOf(p.id) }) : '<p class="muted small">None yet.</p>'}</details>
     <details class="sv-refbox"><summary>QCD item summary: all tallies added up</summary>${tallySummaryHtml(qcdList)}</details>`;
 
   // 3. scoring
@@ -1504,7 +1597,7 @@ async function yearReportHtml(rp) {
       ${num('HR performance', hr, [h1 != null ? `half 1 ${fmtScore(h1)}` : '', h2 != null ? `half 2 ${fmtScore(h2)}` : ''].filter(Boolean).join(' · '))}
       ${num('QCD average', mean(qT), `${rp.qcd.length} session${rp.qcd.length === 1 ? '' : 's'}`)}</div>
     <p class="yr-note">Scores 0–3. Final score = average of Clinical, HR performance and QCD average.</p>
-    <section class="yr-part"><h2>QCD sessions ${year}</h2>${rp.qcd.length ? await resultsHtml(rp.qcd) : '<p class="muted">No QCD sessions this year.</p>'}</section>
+    <section class="yr-part"><h2>QCD sessions ${year}</h2>${rp.qcd.length ? await resultsHtml(rp.qcd, { goals: await goalsOf(rp.id) }) : '<p class="muted">No QCD sessions this year.</p>'}</section>
     <section class="yr-part yr-break"><h2>Clinical checklist <span class="sv-total">${outOf(clin)}</span></h2>${clinHtml}</section>
     <section class="yr-part"><h2>Admin evaluation <span class="sv-total">${outOf(hr)}</span></h2>${admHtml}</section>
     <footer class="yr-sign">
@@ -1565,7 +1658,7 @@ async function closeYearDialog(list) {
   const tooEarly = year > thisYear || (year === thisYear && month < 12);
   const d = openDlg(`<div class="lh-form">
     <h2>Close ${year}</h2>
-    <p>This keeps <b>one summary line per person</b> (QCD average, clinical, HR performance, final score, lead and second, signed date) and <b>deletes the details of ${year}</b>: QCD sessions, clinical and admin scores, comments, reflections and assignments. It can’t be undone.</p>
+    <p>This keeps <b>one summary line per person</b> (QCD average, clinical, HR performance, final score, lead and second, signed date) and <b>deletes the details of ${year}</b>: QCD sessions, clinical and admin scores, comments, reflections and assignments. It can’t be undone. Each person’s QCD goals (open and achieved) are kept.</p>
     <ol class="sv-close-steps">
       <li><strong>Save the reports first.</strong> One PDF with everyone’s report, one person per page. Keep it in the CARE drive (not GitHub).
         <p class="row-actions"><button type="button" class="small-btn primary" data-all>${icon('file-text')} Save all reports as one PDF</button><span class="muted small" data-allmsg></span></p></li>

@@ -1111,3 +1111,14 @@ Why: new staff can read how the CARE Binder works, then practise in a safe copy.
 4. **Upload the practice binder:** Learning → **Manage topics** → bottom of the page → **Practice binder file** → choose the `CARE-binder-practice-….html` file. Admin and Portal manager only.
 5. **After each Binder update:** upload the new practice copy in the same place. It replaces the old one; everyone's practice starts fresh, and their ticks stay.
 6. **Test once** on a real iPhone and iPad: open it, tap a role, press Start over, and print a report.
+
+## Step 100 — QCD goals list + Recommendations (added 2026-12-23)
+
+Why: therapists asked for it. Goals are now a list: at each QCD session the scorer ticks every previous goal **Achieved** or **Continue** (continued goals come back next time) and can add new ones. The person sees the goals they are working on and the ones achieved. Each session also has a **Recommendations** box: the person sees it in their QCD results, but it is not in the yearly review or the year report. Same people as before: the person (their own), QCD, supervisors and Admin see them; QCD and supervisors write them.
+
+**Do this before closing 2026** (Supervision → Close the year): closing deletes the year's QCD sessions, and the goals written in them must be copied to the new list first. Goals in the new list are kept when a year is closed.
+
+1. **Run** `supabase/migrations/20261223010000_qcd_goals.sql` (after 099). The result must say `Portal 100 ready: QCD goals`, with the number of goals and people. The first run copies the "New goals" text of each person's latest session as their first open goal; running it again doesn't copy twice. Don't run 045, 048, 071 or 088 again afterwards.
+2. **Run** `supabase/checks/rls_check.sql`: it must return no rows.
+3. **Publish** the app (Q93) straight away.
+4. **Check** one person in Supervision → Team: their goal shows under **Goals → Working on now**. Then 2026 can be closed when you are ready.
