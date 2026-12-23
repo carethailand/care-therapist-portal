@@ -1139,3 +1139,11 @@ Why: Admin and the Portal manager can now choose rain or no rain for the team pe
 1. **Run** `supabase/migrations/20261223010200_pet_sky.sql` (after 101). The result must say `Portal 102 ready: pet rain choice`. Safe to run again. Changes no existing data. Don't run 080, 081 or 082 again afterwards.
 2. **Run** `supabase/checks/rls_check.sql`: it must return no rows.
 3. **Publish** the app (Q97). Before the SQL is run, the shower works and the rain buttons show an error.
+
+## Step 103 — Pet snow choice (added 2026-12-23)
+
+Why: the choices in Pet settings are now **Follow the season** (only the background changes, nothing falls), **Rain** and **Snow**. Rain or snow lasts for today.
+
+1. **Run** `supabase/migrations/20261223010300_pet_snow.sql` (after 102). The result must say `Portal 103 ready: pet snow choice`. Safe to run again. Don't run 102 again afterwards.
+2. **Run** `supabase/checks/rls_check.sql`: it must return no rows.
+3. **Publish** the app (Q98). Before the SQL is run, the Snow button shows an error.

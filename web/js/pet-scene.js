@@ -18,7 +18,7 @@ let seq = 0;
 export const SEASON_PIC = { summer: 'scene/garden-hot.jpg', autumn: 'scene/garden-rainy.jpg', winter: 'scene/garden-cool.jpg' };
 const FLOWERS = [['flower-1', 40, 618, 60, 78], ['flower-5', 772, 596, 34, 63], ['flower-1', 688, 652, 44, 57], ['flower-5', 418, 694, 30, 56], ['flower-1', 556, 700, 36, 47]];
 // Q97 (Songg): the winter picture has snowflakes painted in that just hang there. These flat patches
-// (the picture's own sky and mountain colours) cover them; real snow falls instead (setWeather).
+// (the picture's own sky and mountain colours) cover them; moving snow falls only when it's chosen (setWeather).
 const NO_FLAKES = `<g data-r="noFlakes" style="display:none" pointer-events="none"><g fill="#d2e8f7"><rect x="34" y="250" width="84" height="92"/><circle cx="195.5" cy="283" r="14"/><circle cx="391.5" cy="258" r="14"/><rect x="843" y="188" width="84" height="92"/></g>
 <g fill="#aad7f6"><path d="M842 243.5 Q887 266 928 300 V312 H842Z"/><circle cx="714" cy="309" r="14"/><circle cx="49" cy="494.5" r="14"/><circle cx="938.5" cy="587" r="11"/><rect x="844" y="490" width="54" height="60"/></g></g>`;
 const DOOR = { summer: [604, 600, 76, 150], autumn: [586, 600, 76, 150], winter: [589, 627, 76, 150] };
@@ -213,7 +213,6 @@ export function makeScene(kind, art, opt = {}) {
   let busy = false, visiting = false, live = null, dishSeen = null;
   let running = false, paused = true, lastT = 0, dead = false;
   const FXL = [], RAIN = [], SNOW = [];
-  let falling = 'clear';   // what falls: 'rain', 'snow' (winter) or 'clear'
   let BATH = null, fresh = false, freshT = 0;   // Q97
 
   const setPose = (p) => { if (p === pose) return; pose = p; for (const k in POSES) POSES[k].g.style.display = k === p ? '' : 'none'; };
@@ -543,12 +542,11 @@ export function makeScene(kind, art, opt = {}) {
   }
   function setWeather(w) {
     wx = w;
-    falling = w === 'rain' ? 'rain' : season === 'winter' ? 'snow' : 'clear';   // Q97: it snows in the cool season
     const g = R('weather');
     g.innerHTML = '';
     RAIN.length = SNOW.length = 0;
-    if (falling === 'snow') setSnow(g);
-    if (falling !== 'rain') return;
+    if (w === 'snow') setSnow(g);   // Q98: only when it's chosen
+    if (w !== 'rain') return;
     // Q97 (Songg): the rain is only an effect: the season's garden and sky stay as they are, no clouds
     g.innerHTML = Array.from({ length: IN ? 0 : 16 }, (_, i) => `<g class="pet-splash" style="animation-delay:${(-i * 0.37 % 1.4).toFixed(2)}s"><ellipse cx="${40 + i * 137 % 900}" cy="${748 + i * 53 % 190}" rx="13" ry="4" fill="none" stroke="#7fb0da" stroke-width="2.2"/></g>`).join('');
     const n = IN ? 60 : 130;   // Q97: fuller rain, little splashes
@@ -995,7 +993,7 @@ export function makeScene(kind, art, opt = {}) {
         R('winNight').setAttribute('opacity', night ? 0.6 : 0);
       }
       R('noFlakes').style.display = s === 'winter' ? '' : 'none';
-      if (w !== wx || (falling !== 'rain' && (falling === 'snow') !== (s === 'winter'))) setWeather(w);
+      if (w !== wx) setWeather(w);
       drawLight();
       if (night !== nightWas) goNight(night);
       kick();

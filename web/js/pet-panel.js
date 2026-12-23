@@ -28,11 +28,9 @@ function envNow(sky) {
   // Q59 (Songg): morning 6-14, afternoon 14-17 (golden light, fire lit), evening 17-19, night 19-6.
   const t = hour >= 6 && hour < 14 ? 'morning' : hour >= 14 && hour < 17 ? 'afternoon' : hour >= 17 && hour < 19 ? 'evening' : 'night';
   const s = month >= 3 && month <= 5 ? 'summer' : month >= 6 && month <= 10 ? 'autumn' : 'winter';   // hot / rainy / cool
-  // Rainy season: some afternoons it rains (picked from the date, so everyone sees the same sky).
-  let h = 0;
-  for (const c of day) h = (h * 31 + c.charCodeAt(0)) % 1000;
-  // Q97: Admin / Portal manager can choose today's sky for everyone.
-  const w = sky === 'rain' || sky === 'clear' ? sky : s === 'autumn' && hour >= 14 && hour < 18 && h % 10 < 4 ? 'rain' : 'clear';
+  // Q98 (Songg): the season only changes the background. Rain or snow falls only when Admin / the
+  // Portal manager chooses it for today (the same for everyone).
+  const w = sky === 'rain' || sky === 'snow' ? sky : 'clear';
   return { t, s, w };
 }
 
@@ -345,7 +343,7 @@ export async function mountPet(box, { onError } = {}) {
       ${anyUp ? `<p><button type="button" class="small-btn" data-decor="${ds.map((d) => esc(d.key)).join(',')}" data-to="0">Put all Christmas away</button></p>` : ''}`;
   }
   $('[data-admin]').addEventListener('click', () => openAdmin());
-  const SKY = [['auto', 'Follow the season'], ['rain', '🌧️ Rain'], ['clear', '☀️ No rain']];
+  const SKY = [['auto', 'Follow the season'], ['rain', '🌧️ Rain'], ['snow', '❄️ Snow']];
   function openAdmin() {
     const sky = st.pet?.sky || 'auto';
     const bought = (st.gifts || []).filter((g) => g.bought);
@@ -354,8 +352,8 @@ export async function mountPet(box, { onError } = {}) {
       <form data-name-form class="pet-form"><label>The pet's name
         <input name="name" maxlength="30" value="${esc(st.pet?.name || '')}" placeholder="Leave empty for “Our team pet”"></label>
         <button type="submit" class="small-btn primary">Save name</button></form>
-      <h3>Rain</h3>
-      <p class="muted small">Everyone sees the same sky. Your choice is for today; tomorrow it follows the season again. When it rains, the pet stays inside. In the cool season (November to February) it snows gently unless you choose rain.</p>
+      <h3>Rain or snow</h3>
+      <p class="muted small">Everyone sees the same. “Follow the season” changes only the background; nothing falls. Rain or snow is for today, then it follows the season again. When it rains, the pet stays inside.</p>
       <p class="pet-sky">${SKY.map(([k, n]) => `<button type="button" class="small-btn${sky === k ? ' primary' : ''}" data-sky="${k}" aria-pressed="${sky === k}">${n}</button>`).join(' ')}</p>
       <h3>Shower time</h3>
       <p class="muted small">Once a day. Everyone who opens the pet today sees the shower.</p>
@@ -394,8 +392,8 @@ export async function mountPet(box, { onError } = {}) {
         try { await setSky(b.dataset.sky); } catch (x) { err(x.message); return; }
         await reload();
         dlg.close();
-        if (env.w === 'rain') go('out');
-        say(b.dataset.sky === 'rain' ? "It's raining for everyone today. The pet is dry inside. 🌧️" : b.dataset.sky === 'clear' ? 'No rain today. ☀️' : 'The sky follows the season again.');
+        if (env.w !== 'clear') go('out');
+        say(b.dataset.sky === 'rain' ? "It's raining for everyone today. The pet is dry inside. 🌧️" : b.dataset.sky === 'snow' ? "It's snowing for everyone today. ❄️" : 'Following the season. Nothing is falling.');
       });
     }
     for (const b of dlg.querySelectorAll('[data-decor]')) {

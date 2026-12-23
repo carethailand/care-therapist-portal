@@ -19,7 +19,7 @@ export const giveTreat = () => supa.rpc('pet_give_treat').then(must);
 // Admin + Portal manager only (the database checks)
 export const setName = (name) => supa.rpc('pet_set_name', { p_name: name, p_animal: null }).then(must);
 export const giftShow = (key, shown) => supa.rpc('pet_gift_show', { p_key: key, p_shown: !!shown }).then(must);
-// Q97: today's sky: 'auto' (follows the season), 'rain' or 'clear'. Back to auto the next day.
+// Q97: today's sky: 'auto' (follows the season, nothing falls), 'rain' or 'snow'. Back to auto the next day.
 export const setSky = (sky) => supa.rpc('pet_set_sky', { p_sky: sky }).then(must);
 export const bath = () => supa.rpc('pet_bath').then(must);
 export const decorShow = (key, shown) => supa.rpc('pet_decor_show', { p_key: key, p_shown: !!shown }).then(must);
