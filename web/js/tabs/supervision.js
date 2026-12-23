@@ -12,7 +12,7 @@ import { supa } from '../supabase.js';
 import { rankOf } from '../labels.js';
 import { esc, fmtDate, todayLocal, byName, todoDot } from '../ui.js';
 import { icon } from '../icons.js';
-import { supRole, drawSupTeam, drawMySup } from './sup-eval.js';
+import { supRole, drawSupTeam, drawMySup, drawSupChecklist } from './sup-eval.js';
 import { oeRole, drawOfficeTeam, drawMyOffice } from './office-eval.js';
 import { drawMyAbat, drawAbatConfirm, drawAbatTeam } from '../hours-ui.js';
 import { drawMyRoadmap, drawRoadmapConfirm, drawRoadmapTeam } from '../abat-roadmap.js';
@@ -132,7 +132,7 @@ function draw() {
     <div data-pane="mine"${mine ? '' : ' hidden'}><div id="sv-mine"><p class="muted">Loading…</p></div></div>
     <div data-pane="team"${team ? '' : ' hidden'}>
       ${isTeam() && yearlyTeam() ? `<div class="seg sv-teamview" role="tablist" id="sv-teamview">
-        <button type="button" role="tab" data-tv="qcd">QCD sessions</button><button type="button" role="tab" data-tv="yearly">Yearly review</button><button type="button" role="tab" data-tv="hours">ABAT hours</button>${supEval ? '<button type="button" role="tab" data-tv="supeval">Supervisor evaluations</button>' : ''}${officeGm ? '<button type="button" role="tab" data-tv="office">Office evaluations</button>' : ''}</div>` : ''}
+        <button type="button" role="tab" data-tv="qcd">QCD sessions</button><button type="button" role="tab" data-tv="yearly">Yearly review</button><button type="button" role="tab" data-tv="hours">ABAT hours</button><button type="button" role="tab" data-tv="supeval">${supEval ? 'Supervisor evaluations' : 'Supervisor checklist'}</button>${officeGm ? '<button type="button" role="tab" data-tv="office">Office evaluations</button>' : ''}</div>` : ''}
       <div id="sv-team"${isTeam() ? '' : ' hidden'}><p class="muted">Loading…</p></div>
       <div id="sv-yearly" hidden></div>
       <div id="sv-supeval" hidden></div>
@@ -156,7 +156,6 @@ function draw() {
   if (team) {
     if (!isTeam()) teamView = 'yearly';
     if (!yearlyTeam()) teamView = 'qcd';
-    if (teamView === 'supeval' && !supEval) teamView = 'qcd';
     if (teamView === 'office' && !officeGm) teamView = 'qcd';
     if (!isTeam() && !yearlyTeam()) teamView = 'office';
     if (teamView === 'hours' && !(isTeam() && yearlyTeam())) teamView = isTeam() ? 'qcd' : 'yearly';
@@ -175,7 +174,8 @@ function draw() {
       }
       if (v === 'yearly') drawYearly();
       if (v === 'office') drawOfficeTeam(panelEl.querySelector('#sv-office'), { panelEl, ctx, openDlg, closeDlg, printReports, year });
-      if (v === 'supeval') drawSupTeam(panelEl.querySelector('#sv-supeval'), { panelEl, ctx, openDlg, closeDlg, printReports, role: supEval });
+      if (v === 'supeval' && !supEval) drawSupChecklist(panelEl.querySelector('#sv-supeval'));     // blank list only
+      else if (v === 'supeval') drawSupTeam(panelEl.querySelector('#sv-supeval'), { panelEl, ctx, openDlg, closeDlg, printReports, role: supEval });
     };
     tv?.addEventListener('click', (e) => { const b = e.target.closest('[data-tv]'); if (b) setTv(b.dataset.tv); });
     if (isTeam()) drawTeam();
