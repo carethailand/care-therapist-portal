@@ -1147,3 +1147,12 @@ Why: the choices in Pet settings are now **Follow the season** (only the backgro
 1. **Run** `supabase/migrations/20261223010300_pet_snow.sql` (after 102). The result must say `Portal 103 ready: pet snow choice`. Safe to run again. Don't run 102 again afterwards.
 2. **Run** `supabase/checks/rls_check.sql`: it must return no rows.
 3. **Publish** the app (Q98). Before the SQL is run, the Snow button shows an error.
+
+## Step 104 — CARE Binder lessons and checklist update (added 2026-12-26)
+
+Why: the CARE Binder changed (v2026-12-25-FS). The lessons for all three levels are new, and the practice checklist has 3 more therapist items and 4 more supervisor items. Old ticks stay; anyone who had finished shows as not finished until they tick the new items.
+
+1. **Run** `supabase/migrations/20261226010400_binder_checklist_items.sql` (after 103), **before** publishing. The result must say `Portal 104 ready: CARE Binder checklist` with 9, 8 and 3 items. Safe to run again. Changes no saved data. Don't run 099 again afterwards.
+2. **Run** `supabase/checks/rls_check.sql`: it must return no rows.
+3. **Publish** the app (Q99). If it is published before the SQL, ticking a new item shows an error.
+4. **Upload the new practice file:** Learning → **Manage topics** → **Practice binder file** → `CARE-binder-practice-v2026-12-25-FS.html`. Then open it: Practice Child A, Behavior tab, must show three plans.
