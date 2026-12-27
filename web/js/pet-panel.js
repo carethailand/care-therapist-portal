@@ -174,6 +174,7 @@ export async function mountPet(box, { onError } = {}) {
       }
       from.el.classList.add('off');
       from.pause(true);
+      if (view === 'in' && visit) S.in.endVisit?.();   // ?. : an old saved pet-scene.js has no endVisit yet
     }
     to.el.style.transform = '';
     to.el.classList.remove('off');

@@ -881,6 +881,7 @@ Run `supabase/migrations/20261120005800_care_board.sql` after Step 57, then publ
 
 - **Sky and seasons follow the Thailand clock:** morning, afternoon, evening, night; hot (Mar–May), rainy (Jun–Oct, some afternoons it rains), cool (Nov–Feb). At night or in the rain the pet stays inside by the fire.
 - **Phones:** a still picture; it moves only after a tap, a treat or a trick.
+- **By itself (Q101, no SQL):** on computers the pet also does a trick alone every 3 to 5 minutes (the first after about a minute), only tricks the team has already taught, never at night. For a room trick it pops inside while someone is looking at the room.
 
 - **Who sees it:** everyone signed in. **Who controls it:** Admin + Portal manager (name the pet, put room gifts out or away, bath time, prices).
 - **Hearts:** a posted kudos gives the sender 2 and the person it's for 1 (named and anonymous kudos). They arrive once a week, each Monday (Thailand time), counting kudos from the week this step was first run. Only your own total is stored and only you can see it.

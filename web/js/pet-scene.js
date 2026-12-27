@@ -214,6 +214,8 @@ export function makeScene(kind, art, opt = {}) {
   let running = false, paused = true, lastT = 0, dead = false;
   const FXL = [], RAIN = [], SNOW = [];
   let BATH = null, fresh = false, freshT = 0;   // Q97
+  let nextSolo = performance.now() + 60000, lastSolo = null;   // Q101: next trick the pet does by itself
+  let trickRun = 0;   // Q101: goes up when a visit is cut short, so its old timers do nothing
 
   const setPose = (p) => { if (p === pose) return; pose = p; for (const k in POSES) POSES[k].g.style.display = k === p ? '' : 'none'; };
   const play = (m) => { act = { m, t0: performance.now() }; kick(); };
@@ -466,8 +468,10 @@ export function makeScene(kind, art, opt = {}) {
     let want = night ? 'sleep' : 'sit', lift = 0, wig = 0;
     if (BATH) { joy = BATH.t > BT.foam && BATH.t < BT.off; shut = BATH.t > BT.shake; tail = 7 * Math.sin(now / 260); [lift, wig] = bathTick(dt); }
     else if (fresh && !still && !away && !night && now > freshT) { freshT = now + 2600 + Math.random() * 2200; twinkle(0, 0.9); }
+    if (away && IN && !still && !night && !busy && now > nextSolo && soloTrick(now)) return;   // Q101: pops inside to play
     if (!still && !act && !night && !away && !busy && now > nextIdle) {
       nextIdle = now + 40000;
+      if (now > nextSolo && soloTrick(now)) return;
       if (Math.random() < 0.3) act = { m: 'nap', t0: now }; else { idleWalk(); return; }
     }
     if (act) {
@@ -922,7 +926,7 @@ export function makeScene(kind, art, opt = {}) {
       if (opt.leftAgain) opt.leftAgain();
     });
   }
-  function startTrick(k) {
+  function startTrick(k, solo = false) {
     if (!TG[k]) return false;
     if (night) { say('Shh, the pet is sleeping. Try again in the morning.'); return false; }
     if (busy || FEED || WALK) return false;
@@ -932,24 +936,52 @@ export function makeScene(kind, art, opt = {}) {
       visiting = true;
       opt.comeIn();
       X = -140; FLOOR = 808; where = 'house';
-      say('Your pet heard you and is coming in! 🐾');
+      say(solo ? 'Your pet is popping in to play! 🐾' : 'Your pet heard you and is coming in! 🐾');
     }
     busy = true;
     act = null;
     nextIdle = performance.now() + 90000;
     const go = TRICK_GO[k] || [[X, FLOOR]];
+    const run = ++trickRun;
     const pts = (visiting && IN && go[0][0] > 600) ? [[600, 808], ...go] : go;
     path(pts, visiting, () => {
       showTrickPose(k, true);
       setTimeout(() => {
+        if (run !== trickRun) return;
         showTrickPose(k, false);
         play('happy');
         busy = false;
         nextIdle = performance.now() + 40000;
-        if (visiting) setTimeout(leave, 2600);
+        if (visiting) setTimeout(() => { if (run === trickRun) leave(); }, 2600);
       }, 6500);
     });
     kick();
+    return true;
+  }
+
+  // Q101: the person went back to the garden mid-visit, so the pet goes back out straight away
+  // (this scene is paused then, and the visit would never finish). A treat is always eaten first.
+  function endVisit() {
+    if (!visiting || FEED || pendingFeed) return;
+    trickRun++;
+    if (live) showTrickPose(live, false);
+    WALK = null; act = null;
+    busy = visiting = false;
+    if (opt.leftAgain) opt.leftAgain();
+  }
+
+  // Q101: now and then the pet does a trick by itself, only ones the team has already taught.
+  // Called from step() only: never at night and never on still phones / reduced motion. In the
+  // day the pet lives in the garden, so for a room trick it pops inside, then goes back out.
+  function soloTrick(now) {
+    if (BATH || pendingFeed || (wx === 'rain' && !IN)) return false;
+    const known = Object.keys(TG).filter((k) => learned[k]);
+    if (!known.length) return false;
+    const others = known.filter((k) => k !== lastSolo), pick = others.length ? others : known;
+    const k = pick[Math.floor(Math.random() * pick.length)];
+    if (!startTrick(k, true)) return false;
+    lastSolo = k;
+    nextSolo = now + 180000 + Math.random() * 120000;   // every 3 to 5 minutes
     return true;
   }
 
@@ -1007,7 +1039,8 @@ export function makeScene(kind, art, opt = {}) {
     setGifts,
     setLearned(list) { learned = Object.fromEntries(list.filter((t) => t.learned).map((t) => [t.key, true])); },
     hasTrick: (k) => !!TG[k],
-    trick: startTrick,
+    trick: (k) => startTrick(k),
+    endVisit,
     feed() { if (night) return false; if (busy || FEED) pendingFeed = true; else feedNow(); kick(); return true; },
     happy() { play('happy'); },
     bubbles,
@@ -1015,7 +1048,7 @@ export function makeScene(kind, art, opt = {}) {
     setFresh(v) { fresh = !!v; },
     hearts(n = 6) { heartsFx(X, FLOOR - PS * 75, n); },
     spot(key) { const b = GIFT_SPOTS[key]; if (b) heartsFx(b[0] + b[2] / 2, b[1] + 10, 4); },
-    pause(p) { paused = !!p; host.classList.toggle('pet-paused', paused); if (!paused) kick(); },
+    pause(p) { if (paused && !p) nextSolo = Math.max(nextSolo, performance.now() + 20000); paused = !!p; host.classList.toggle('pet-paused', paused); if (!paused) kick(); },
     setDecor,
     setNewYear,
     destroy() { dead = true; host.remove(); },
