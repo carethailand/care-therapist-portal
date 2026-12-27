@@ -70,3 +70,5 @@ Hand-given badges (Supervisor / QCD / admin give them in Our Team) and Kudos rec
 | `../milestones/thanked-*.svg` (kudos received) | Heart with small hearts, bottom-left of an 8-heart sheet (Illustrator file; Vecteezy ID: add) | Silver / gold / holographic round frame; stars 1 / 2 / 3; THANKS ribbon |
 | `../milestones/scheduler.svg` (office badge) | "Calendar mascot illustration holding a golden badge", Vecteezy ID 3270179 | White background removed; peach round frame |
 | `../milestones/centre-manager.svg` (office badge) | "Badge of honor icon set representing employee award", Vecteezy ID 80778759 (solid version) | Person recoloured slate blue, rosette gold; cream round frame |
+
+Round 5 (Portal 105): `growth-seeker`, `shining-ray`, `helping-hand`, `aac-experience`, `bip-master` and `binder-training` in `../milestones/` are plain drawings made for the Portal. The versions with licensed Magnific art live only in the private `pet-art` store. `probation.svg` is the same Vecteezy shield as before, recoloured shiny green and gold, with rays drawn for the Portal.

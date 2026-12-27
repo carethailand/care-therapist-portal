@@ -32,15 +32,20 @@ const FAMILY = [
   { key: 'thanked', label: (n) => (n === 1 ? 'Received a kudos' : `Received ${n} kudos`), lock: (n) => `Receive ${plural(n, 'thank-you', 'thank-yous')} in CARE Connect (with the sender's name)` },
 ];
 // Hand-given badges (Portal 055): Supervisor / QCD / admin give them in Our Team.
-// They only appear once given — never as locked badges. (Art still to come: growth-seeker,
-// shining-ray, bip-master, helping-hand.)
+// They only appear once given — never as locked badges.
 // `about` = what the badge means (shown when giving it, in My Journey and on the card).
 // by: 'admin' = only Admin / the Portal manager give it (office badges).
+// by: 'sup' = Supervisors and Admin / the Portal manager, not QCD (Portal 105).
 export const GIVEN = [
   { key: 'school-shadow', label: 'School shadow', about: 'Did a great job at school: the school team was happy and gave compliments' },
   { key: 'supporter', label: 'Supporter', about: 'Always cheering the team on: lifts people up and backs them when it’s hard' },
   { key: 'stimuli-master', label: 'Stimuli Master', about: 'Makes creative, eye-catching stimuli that bring fresh ideas to the cases' },
   { key: 'unshakable', label: 'Unshakable', about: 'Great spirit in hard sessions: no complaints, calm with big behaviour, focused on solutions' },
+  { key: 'growth-seeker', label: 'Growth seeker', about: 'Keen to learn: always asks seniors, QCD and supervisors for advice and uses it', by: 'sup' },
+  { key: 'shining-ray', label: 'Shining ray', about: 'Lights up the room: brings good energy to the team and the sessions', by: 'sup' },
+  { key: 'helping-hand', label: 'Helping hand', about: 'Reaches out when someone is stuck and helps pull them through', by: 'sup' },
+  { key: 'aac-experience', label: 'AAC experience', about: 'Has worked with children who use AAC to communicate', by: 'sup' },
+  { key: 'bip-master', label: 'BIP Master', about: 'Follows behaviour plans like a pro: calm, safe and consistent with physical behaviour', by: 'sup' },
   { key: 'scheduler', label: 'Scheduler', about: 'Keeps CARE’s schedule running smoothly: sessions, cover and changes, with great attention to detail', by: 'admin' },
   { key: 'centre-manager', label: 'Centre manager', about: 'Leads the CARE centre and the office team, keeping everything running well', by: 'admin' },
   { key: 'assistant', label: 'Assistant', about: 'The office team’s helping hand: always ready to help, sorts things out and keeps the day running smoothly', by: 'admin' },
@@ -53,6 +58,7 @@ export const givenImg = (key) => file(key);
 const NAMED_ABOUT = {
   explorer: 'Opened every tab in the Portal',
   'all-set': 'Team card complete: photo, “about me” and chosen badges',
+  'binder-training': 'Finished the whole CARE Binder practice checklist',
 };
 // Every achievement for the collection: for the 1/5/10 families, the highest
 // level reached plus the next one (locked). { key, label, img, earned, lockText }
@@ -70,6 +76,9 @@ function achievements(a = {}, clinical = true) {
     out.push({ key: 'abat', label: 'ABAT passed', img: file('abat'), earned: !!a.abat, on: null, lockText: 'Unlocks when you pass ABAT' });
     out.push({ key: 'safmeds', label: 'SAFMEDS master', img: file('safmeds'), earned: !!a.safmeds, on: null, lockText: 'Master a SAFMEDS set' });
   }
+  // CARE Binder training (Portal 105): a.binder = true finished, false not yet, empty = no Binder lessons.
+  if (a.binder != null) out.push({ key: 'binder-training', label: 'Binder training complete', img: file('binder-training'), earned: !!a.binder, on: null,
+    about: NAMED_ABOUT['binder-training'], lockText: 'Tick everything on your CARE Binder practice checklist (Learning Hub)' });
   for (const g of GIVEN) {
     if (Number(a.gifts?.[g.key]) > 0) out.push({ key: g.key, label: g.label, img: file(g.key), earned: true, on: null, lockText: 'Given', about: g.about });
   }
@@ -183,7 +192,7 @@ export async function isLongest(me) {
 // 5 to show; badges not earned are never shown, even if chosen.
 // ---------------------------------------------------------------------------
 export const SHOW_MAX = 5;
-const ACH_KEY = /^(explorer|all-set|abat|safmeds|(resources|logs|kudos|thanked|hours)-\d+|school-shadow|supporter|stimuli-master|unshakable|scheduler|centre-manager|assistant)$/;   // newest is shown with longest
+const ACH_KEY = /^(explorer|all-set|abat|safmeds|(resources|logs|kudos|thanked|hours)-\d+|school-shadow|supporter|stimuli-master|unshakable|growth-seeker|shining-ray|helping-hand|aac-experience|bip-master|binder-training|scheduler|centre-manager|assistant)$/;   // newest is shown with longest
 const TRAINING = [
   { key: 'supervisor', label: 'Supervisor Training' },
   { key: 'qcd-training', label: 'QCD Training' },
@@ -236,7 +245,7 @@ export function cardBadges(p, extra = {}) {
 const NAMED = {
   probation: 'Passed probation', longest: 'Longest-serving therapist', newest: 'Newest therapist',
   'senior-training': 'Senior Therapist Training', 'qcd-training': 'QCD Training', supervisor: 'Supervisor Training',
-  abat: 'ABAT passed', safmeds: 'SAFMEDS master', explorer: 'Explorer', 'all-set': 'All set',
+  abat: 'ABAT passed', safmeds: 'SAFMEDS master', explorer: 'Explorer', 'all-set': 'All set', 'binder-training': 'Binder training complete',
 };
 export function badgeInfo(key) {
   const g = GIVEN.find((x) => x.key === key);

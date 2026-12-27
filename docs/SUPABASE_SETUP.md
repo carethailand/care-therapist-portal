@@ -1156,3 +1156,12 @@ Why: the CARE Binder changed (v2026-12-25-FS). The lessons for all three levels 
 2. **Run** `supabase/checks/rls_check.sql`: it must return no rows.
 3. **Publish** the app (Q99). If it is published before the SQL, ticking a new item shows an error.
 4. **Upload the new practice file:** Learning → **Manage topics** → **Practice binder file** → `CARE-binder-practice-v2026-12-25-FS.html`. Then open it: Practice Child A, Behavior tab, must show three plans.
+
+## Step 105 — New badges (added 2026-12-27)
+
+Why: five new hand-given badges (Growth seeker, Shining ray, Helping hand, AAC experience, BIP Master), given by Supervisors and Admin / Portal manager. **Binder training complete** comes by itself when someone has ticked their whole CARE Binder practice checklist. Passed probation has a new shiny picture (no SQL needed for that).
+
+1. **Run** `supabase/migrations/20261227010500_new_badges.sql` (after 104), **before** publishing. The result must say `Portal 105 ready: new badges`. Safe to run again. Changes no saved data. Don't run 055, 079, 086, 096 or 099 again afterwards.
+2. **Run** `supabase/checks/rls_check.sql`: it must return no rows.
+3. **Upload the art** (licensed, so never in GitHub): Storage → `pet-art` → `badges` → upload the 6 files from `Portal stickers/New badges – drop art here/out-round5/upload to pet-art badges/`. Keep the names. Until then the Portal shows plain versions.
+4. **Publish** the app (Q100). If it is published before the SQL, giving AAC experience shows an error and the Binder badge doesn't appear.

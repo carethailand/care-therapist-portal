@@ -5,7 +5,9 @@
 import { supa } from './supabase.js';
 
 const BUCKET = 'pet-art';
-const FILES = { bcba: 'badges/bcba.svg' };   // badge key -> file in the store
+// badge key -> file in the store
+const FILES = Object.fromEntries(['bcba', 'growth-seeker', 'shining-ray', 'helping-hand', 'aac-experience', 'bip-master', 'binder-training']
+  .map((k) => [k, `badges/${k}.svg`]));
 let urls = {};
 
 // The private picture's link for a badge key, or null (then the repo drawing is used)
